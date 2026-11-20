@@ -1,0 +1,22 @@
+import {useEffect} from 'react';
+import {BrowserRouter,Routes,Route,useLocation} from 'react-router-dom';
+import {Header} from './components/layout/Header';
+import {Footer} from './components/layout/Footer';
+import {PageArtLayer} from './components/branding/PageArtLayer';
+import {HomePage} from './pages/HomePage';
+import {MenuPage} from './pages/MenuPage';
+import {CartPage} from './pages/CartPage';
+import {CheckoutPage} from './pages/CheckoutPage';
+import {AdminPage} from './pages/AdminPage';
+import {AccountPage} from './pages/AccountPage';
+import {AboutPage} from './pages/AboutPage';
+import {ContactPage} from './pages/ContactPage';
+import {CartProvider} from './lib/cart';
+import {AuthProvider} from './lib/auth';
+import './App.css';
+import './styles/redesign.css';
+// Every route now starts at the top. /about and /contact used to render the
+// homepage and scroll to an anchor inside it.
+function ScrollPosition(){const {pathname}=useLocation();useEffect(()=>{window.scrollTo(0,0);},[pathname]);return null;}
+function App(){return <BrowserRouter><AuthProvider><CartProvider><ScrollPosition/><div className="app"><Header/><PageArtLayer/><main className="main-content" id="main-content" tabIndex={-1}><Routes><Route path="/" element={<HomePage/>}/><Route path="/menu" element={<MenuPage/>}/><Route path="/cart" element={<CartPage/>}/><Route path="/checkout" element={<CheckoutPage/>}/><Route path="/about" element={<AboutPage/>}/><Route path="/contact" element={<ContactPage/>}/><Route path="/orders" element={<AccountPage/>}/><Route path="/account" element={<AccountPage/>}/><Route path="/admin" element={<AdminPage/>}/><Route path="*" element={<HomePage/>}/></Routes></main><Footer/></div></CartProvider></AuthProvider></BrowserRouter>;}
+export default App;

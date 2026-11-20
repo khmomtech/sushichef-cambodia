@@ -1,0 +1,254 @@
+.cart-page {
+  padding: var(--spacing-3xl) 0;
+  min-height: 70vh;
+
+  h1 {
+    margin-bottom: var(--spacing-2xl);
+  }
+}
+
+.cart__grid {
+  display: grid;
+  grid-template-columns: 1fr 350px;
+  gap: var(--spacing-2xl);
+}
+
+.cart__items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.cart-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.cart-item__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-md);
+  width: 100%;
+
+  h3 {
+    margin: 0;
+    flex: 1;
+  }
+}
+
+.btn-remove {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  color: #DC2626;
+  padding: var(--spacing-sm);
+  transition: all var(--transition-base);
+
+  &:hover {
+    color: #991B1B;
+    transform: scale(1.2);
+  }
+}
+
+.cart-item__controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-top: var(--spacing-md);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--border);
+}
+
+.quantity-control {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  gap: 0;
+
+  button {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-size: 18px;
+    color: var(--brand-primary);
+    transition: all var(--transition-base);
+
+    &:hover {
+      background-color: var(--surface);
+    }
+  }
+
+  input {
+    width: 50px;
+    text-align: center;
+    border: none;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    outline: none;
+    font-weight: 600;
+  }
+}
+
+.cart-item__price {
+  font-weight: 700;
+  font-size: var(--text-lg);
+  color: var(--brand-primary);
+}
+
+.cart__summary {
+  height: fit-content;
+  position: sticky;
+  top: 100px;
+}
+
+.summary__row {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--spacing-md) 0;
+  border-bottom: 1px solid var(--border);
+
+  span {
+    color: var(--text-secondary);
+  }
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.summary__divider {
+  height: 1px;
+  background-color: var(--border);
+  margin: var(--spacing-md) 0;
+}
+
+.summary__total {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: var(--text-lg);
+  color: var(--foreground);
+  padding: var(--spacing-md) 0;
+}
+
+/* ---------- Cart list ----------
+   Dishes are rows inside one card, separated by hairlines, rather than a card
+   each: the 350px summary column leaves the list ~780px wide, which is far more
+   than one dish name needs. */
+.cart-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--spacing-lg);
+  padding: 1.15rem 0;
+  border-bottom: 1px solid #eef0f2;
+}
+
+.cart-row:first-child {
+  padding-top: 0;
+}
+
+.cart-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.cart-row h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.cart-row__cat {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #9ca3af;
+}
+
+/* One line under the list explaining where the money goes, so the $2 fee in the
+   summary is not a surprise. */
+.cart__hint {
+  margin: 0.85rem 0 0;
+  font-size: 0.82rem;
+  color: #9ca3af;
+}
+
+.cart__continue {
+  display: block;
+  margin-top: 0.6rem;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #595563;
+  text-decoration: none;
+}
+.cart__continue:hover {
+  color: var(--brand-primary, #7a1fa2);
+}
+
+.cart-row .btn-remove {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #e5e7eb;
+  border-radius: 50%;
+  background: #fff;
+  color: #595563;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.cart-row .btn-remove:hover {
+  border-color: #dc2626;
+  color: #dc2626;
+  transform: none;
+}
+
+/* Below this width the four columns cannot share a line without the dish name
+   wrapping to two lines at a time. */
+@media (max-width: 700px) {
+  .cart-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 0.85rem;
+  }
+
+  .cart-row h3 {
+    grid-column: 1 / -1;
+  }
+}
+
+.empty-cart {
+  text-align: center;
+  padding: var(--spacing-3xl) var(--spacing-lg);
+
+  p {
+    font-size: var(--text-lg);
+    margin-bottom: var(--spacing-lg);
+  }
+}
+
+@media (max-width: 768px) {
+  .cart__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cart__summary {
+    position: static;
+    order: -1;
+  }
+}

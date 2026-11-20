@@ -1,0 +1,365 @@
+/* Account: sign-in and order history. Same restrained language as the rest of
+   the site — hairlines, uppercase kickers, one primary action per view. */
+
+.account {
+  padding: 2.5rem 0 4rem;
+  min-height: 70vh;
+  background: #fff;
+}
+
+.account h1 {
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  margin: 0.25rem 0 0.4rem;
+}
+
+.account__muted {
+  /* Was #9ca3af — 3.0:1 on white, which fails WCAG AA for body text. */
+  color: #595563;
+  font-size: 0.875rem;
+}
+
+.account__sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  color: #595563;
+  font-size: 0.9rem;
+}
+
+.account__dot {
+  color: #bcb6c2;
+}
+
+.account__tag {
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #f4ecfa;
+  color: #5c1680;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.account__gate {
+  max-width: 520px;
+}
+
+.account__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  align-items: flex-start;
+  margin-top: 1.5rem;
+}
+
+.account__form > * {
+  width: 100%;
+}
+
+.account__form .btn {
+  width: 100%;
+}
+
+.account__sent {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.account__dev {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  background: #f4ecfa;
+  border: 1px solid #e2cdf2;
+  color: #5c1680;
+  font-size: 0.85rem;
+}
+
+.account__link {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.82rem;
+  color: #595563;
+  text-decoration: underline;
+  cursor: pointer;
+  width: auto;
+}
+
+.account__error {
+  margin: 1rem 0 0;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  background: #fdf2f8;
+  border: 1px solid #f0c9e0;
+  color: #8a1c5c;
+  font-size: 0.88rem;
+}
+
+.account__bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.account__h2 {
+  margin: 2rem 0 1rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #111;
+}
+
+/* ---------- Details card ----------
+   The name used to be repeated under the page title in a lighter grey; the card
+   now carries each field once, as a labelled row. */
+
+.account__card {
+  margin-top: 1.75rem;
+  padding: 1.35rem 1.4rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.account__card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.account__card-head .account__h2 {
+  margin: 0;
+}
+
+.account__rows {
+  margin: 1rem 0 0;
+}
+
+.account__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid #f1f2f4;
+}
+
+.account__row:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.account__row dt {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #595563;
+}
+
+.account__row dd {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #111;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.account__form-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.account__form-actions .btn {
+  width: auto;
+}
+
+.account__orders {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.account__order {
+  padding: 1.1rem 1.25rem;
+  border-bottom: 1px solid #f1f2f4;
+}
+
+.account__order:last-child {
+  border-bottom: none;
+}
+
+.account__order-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.account__order-items {
+  margin: 0.4rem 0 0.2rem;
+  font-size: 0.92rem;
+}
+
+.account__status {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: #f4ecfa;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5c1680;
+}
+
+.account__total {
+  margin-left: auto;
+  font-size: 0.95rem;
+}
+
+.account__order-meta {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6b6b76;
+}
+
+.account__status.is-confirmed,
+.account__status.is-preparing,
+.account__status.is-ready,
+.account__status.is-delivering {
+  color: var(--brand-primary, #7a1fa2);
+}
+
+.account__status.is-cancelled {
+  background: #fdf3f2;
+  color: #b42318;
+}
+
+/* ---------- Live status stepper ----------
+   Shows how far along an order is, and which step is current. The dot for the
+   current step is filled in the brand colour; completed steps keep a solid dot
+   with a muted label. */
+
+.account__live {
+  margin-left: 0.6rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: #f4ecfa;
+  color: #5c1680;
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+}
+
+.account__steps {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+}
+
+.account__step {
+  position: relative;
+  padding-left: 1rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  /* #b9bcc4 was 2.1:1 — the pending steps were effectively invisible. */
+  color: #6b6b76;
+}
+
+.account__step > span {
+  position: absolute;
+  left: 0;
+  top: 0.28rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  border: 1px solid #d6d8de;
+  background: #fff;
+}
+
+.account__step.is-done {
+  color: #595563;
+}
+
+/* ---------- Danger zone ----------
+   Separated from the details card on purpose: the destructive control used to
+   sit immediately beside "Edit details". */
+
+.account__danger {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.account__danger .account__h2 {
+  margin: 0 0 0.5rem;
+}
+
+.account__danger p {
+  max-width: 46ch;
+  margin: 0 0 1rem;
+}
+
+.account__danger-btn {
+  color: #b42318;
+  border-color: #f2c3bf;
+}
+
+.account__danger-btn:hover:not(:disabled) {
+  background: #fdf3f2;
+  border-color: #b42318;
+  color: #b42318;
+}
+
+.account__step.is-done > span {
+  background: #cbb4dd;
+  border-color: #cbb4dd;
+}
+
+.account__step.is-now {
+  color: var(--brand-primary, #7a1fa2);
+}
+
+.account__step.is-now > span {
+  background: var(--brand-primary, #7a1fa2);
+  border-color: var(--brand-primary, #7a1fa2);
+  box-shadow: 0 0 0 3px #f0e3f9;
+}
+
+@media (max-width: 560px) {
+  /* The sign-out button used to sit level with a multi-line h1 and squeeze it. */
+  .account__bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.85rem;
+  }
+
+  .account__step {
+    /* Five uppercase steps at 0.35rem/1.1rem gaps wrapped one word per line. */
+    font-size: 0.66rem;
+    padding-left: 0.85rem;
+  }
+
+  .account__steps {
+    gap: 0.4rem 0.75rem;
+  }
+}

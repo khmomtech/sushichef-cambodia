@@ -1,0 +1,169 @@
+.menu-page {
+  padding: var(--spacing-3xl) 0;
+
+  h1 {
+    margin-bottom: var(--spacing-2xl);
+    text-align: center;
+  }
+}
+
+.menu__controls {
+  margin-bottom: var(--spacing-2xl);
+  max-width: 500px;
+}
+
+.menu__categories {
+  display: flex;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-2xl);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.category-btn {
+  padding: 8px 16px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--background);
+  color: var(--foreground);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-base);
+
+  &:hover {
+    border-color: var(--brand-primary);
+    color: var(--brand-primary);
+  }
+
+  &.active {
+    background-color: var(--brand-primary);
+    border-color: var(--brand-primary);
+    color: white;
+  }
+}
+
+.menu__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: var(--spacing-lg);
+}
+
+.menu-item__image {
+  width: 100%;
+  height: 200px;
+  background-color: var(--surface);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+  margin-bottom: var(--spacing-md);
+  font-weight: 600;
+}
+
+.menu-item__description {
+  font-size: var(--text-sm);
+  margin-bottom: var(--spacing-md);
+}
+
+.menu-item__footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding-top: var(--spacing-md);
+  margin-top: var(--spacing-md);
+}
+
+.price {
+  font-weight: 700;
+  font-size: var(--text-lg);
+  color: var(--brand-primary);
+}
+
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: var(--spacing-3xl) var(--spacing-lg);
+
+  p {
+    font-size: var(--text-lg);
+    color: var(--text-secondary);
+  }
+}
+
+@media (max-width: 768px) {
+  .menu-page {
+    padding: var(--spacing-2xl) 0;
+  }
+
+  .menu__controls {
+    margin-bottom: var(--spacing-lg);
+  }
+
+  .menu__categories {
+    gap: var(--spacing-sm);
+  }
+
+  .menu__grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: var(--spacing-md);
+  }
+}
+
+/* ---------- Sectioned menu with a sticky category bar ----------
+   The bar sticks directly under the site header (--site-header-h is measured by
+   Header.tsx) and the sections scroll beneath it. */
+
+.menu__categories {
+  position: sticky;
+  top: var(--site-header-h, 72px);
+  z-index: 20;
+  background: #fff;
+  padding-block: 0.65rem;
+  border-bottom: 1px solid #eef0f2;
+  /* Slides horizontally on narrow screens; see editorial-chrome.css. */
+}
+
+.menu__section {
+  /* Clears the sticky header + bar when jumped to by a pill or a deep link. */
+  scroll-margin-top: calc(var(--site-header-h, 72px) + 58px);
+  padding-top: 1.25rem;
+}
+
+.menu__section-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #111;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid #eef0f2;
+}
+
+.menu__section-title span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #9ca3af;
+}
+
+/* The results count sits between the sticky bar and the sections, so give it
+   room not to look glued to the bar. */
+.menu__categories + .results-count {
+  margin: 0.75rem 0 0;
+}
+
+@media (max-width: 760px) {
+  .menu__categories {
+    /* Full-bleed on phones so pills can slide off both edges without the
+       container's padding clipping them. */
+    margin-inline: -12px;
+    padding-inline: 12px;
+    border-bottom: 1px solid #eef0f2;
+  }
+}

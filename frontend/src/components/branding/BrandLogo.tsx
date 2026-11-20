@@ -1,0 +1,1 @@
+export function BrandLogo(){return <span className="brand-logo"><span className="brand-emblem"><img src="/branding/identity-board.png" alt="Sushi Chef fish and chef hat emblem" width="1254" height="1254"/></span><span className="brand-logo__text"><strong>SUSHI CHEF</strong><small>CAMBODIA</small></span></span>;}

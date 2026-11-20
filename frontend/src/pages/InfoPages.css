@@ -1,0 +1,930 @@
+/* About and Contact. Both are reading pages, so they share one restrained
+   measure and one set of hairlines rather than inventing a second language. */
+
+.about-page,
+.contact-page {
+  padding-bottom: 4rem;
+  background: #fff;
+}
+
+.page-heading {
+  padding-bottom: 1.75rem;
+}
+
+/* ---------- About ---------- */
+.about-page__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  align-items: start;
+  padding-top: 0.5rem;
+}
+
+.about-page__body p {
+  margin: 0 0 1rem;
+  max-width: 62ch;
+  font-size: 1.02rem;
+  line-height: 1.7;
+  color: #3f3b47;
+}
+
+.about-page__facts {
+  margin: 0;
+  border-top: 1px solid #e5e7eb;
+}
+
+.about-page__facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid #f1f2f4;
+}
+
+.about-page__facts dt {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #595563;
+}
+
+.about-page__facts dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--brand-primary, #7a1fa2);
+}
+
+.about-page__close {
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+  padding-top: 1.75rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.about-page__close h2 {
+  margin: 0 0 1.25rem;
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+
+.about-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* ---------- Contact ---------- */
+.contact-page__muted {
+  color: #9ca3af;
+  font-size: 0.9rem;
+}
+
+/* ---------- Branch locator ---------- */
+.branches {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+/* Address search — type-ahead or "near me". */
+.branch-search {
+  position: relative;
+}
+
+.branch-search__bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.08);
+}
+
+.branch-search__bar:focus-within {
+  border-color: #c9a2de;
+  box-shadow: 0 0 0 3px #f4ecfa;
+}
+
+.branch-search__icon {
+  display: grid;
+  place-items: center;
+  color: #9ca3af;
+}
+
+.branch-search__input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: none;
+  background: none;
+  font-size: 0.95rem;
+  color: #202124;
+}
+
+.branch-search__input:focus {
+  outline: none;
+}
+
+.branch-search__clear {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.branch-search__clear:hover {
+  background: #f1f3f4;
+}
+
+.branch-search__geo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  /* Never let the input squeeze this: without it the button collapses to its
+     24px of padding and the label appears to vanish. */
+  flex: 0 0 auto;
+  height: 38px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background: var(--brand-primary, #7a1fa2);
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.branch-search__geo:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.branch-search__list {
+  position: absolute;
+  z-index: 1200;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 280px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 2px 4px rgba(60, 64, 67, 0.2), 0 10px 28px rgba(60, 64, 67, 0.18);
+}
+
+.branch-search__item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: #3c4043;
+  text-align: left;
+  cursor: pointer;
+}
+
+.branch-search__item:hover,
+.branch-search__item.is-active {
+  background: #f6ecfb;
+}
+
+.branch-search__message {
+  margin: 0.5rem 0 0;
+  font-size: 0.82rem;
+  color: #9ca3af;
+}
+
+/* Filter row. */
+.branches__filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.branches__filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #ffffff;
+}
+
+.branches__filter input {
+  width: 190px;
+  max-width: 46vw;
+  border: none;
+  background: none;
+  font-size: 0.85rem;
+}
+
+.branches__filter input:focus {
+  outline: none;
+}
+
+.branches__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #3c4043;
+  cursor: pointer;
+}
+
+.branches__chip.is-on {
+  border-color: #d5b6e7;
+  background: #f4ecfa;
+  color: var(--brand-primary, #7a1fa2);
+}
+
+.branches__count {
+  margin: 0 0 0 auto;
+  font-size: 0.8rem;
+  color: #9ca3af;
+}
+
+/* One tile per branch, scrolling sideways so the fold never grows. */
+.branch-strip {
+  display: flex;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 2px 2px 0.5rem;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.branch-strip__empty {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #9ca3af;
+}
+
+.branch-tile {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  min-width: 250px;
+  max-width: 300px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #ffffff;
+  scroll-snap-align: start;
+}
+
+.branch-tile.is-selected {
+  border-color: var(--brand-primary, #7a1fa2);
+  box-shadow: 0 0 0 1px var(--brand-primary, #7a1fa2), 0 6px 16px rgba(122, 31, 162, 0.14);
+}
+
+.branch-tile__main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 8px 14px 16px;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.branch-tile__name {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #202124;
+}
+
+.branch-tile__address {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #5f6368;
+}
+
+.branch-tile__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.branch-tile__distance {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--brand-primary, #7a1fa2);
+}
+
+.branch-tile__status {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.branch-tile__status.is-open {
+  color: #15803d;
+}
+
+.branch-tile__status.is-closed {
+  color: #b91c1c;
+}
+
+.branch-tile__dots {
+  align-self: flex-start;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 8px 8px 0 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: #5f6368;
+  cursor: pointer;
+}
+
+.branch-tile__dots:hover {
+  background: #f1f3f4;
+}
+
+/* "…" menu — portalled to <body> because the strip clips its overflow. */
+.branch-menu {
+  position: fixed;
+  z-index: 1400;
+  padding: 6px;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 2px 4px rgba(60, 64, 67, 0.2), 0 10px 28px rgba(60, 64, 67, 0.18);
+}
+
+.branch-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #3c4043;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.branch-menu__item:hover {
+  background: #f6ecfb;
+  color: var(--brand-primary, #7a1fa2);
+}
+
+/* The visitor's own position, when they shared it. */
+.branch-origin {
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: 2px;
+  border-radius: 50%;
+  background: #1a73e8;
+  box-shadow: 0 0 0 3px #ffffff, 0 0 0 8px rgba(26, 115, 232, 0.22);
+}
+
+@media (max-width: 640px) {
+  .branch-tile {
+    min-width: min(78vw, 280px);
+  }
+
+  .branches__count {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Tighter padding, but the label stays: an icon-only pill read as a bug. */
+  .branch-search__geo {
+    padding: 0 13px;
+    gap: 4px;
+  }
+}
+
+.contact-page__help {
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+  padding-top: 1.75rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.contact-page__help h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.contact-page__help p {
+  margin: 0 0 0.75rem;
+  max-width: 60ch;
+  color: #595563;
+}
+
+@media (max-width: 860px) {
+  .about-page__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .branch-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Contact: list + map ----------
+   Two columns above 900px: the list scrolls with the page, the map sticks. On a
+   phone the map comes first, because it is the thing that answers "where". */
+
+/* The map is a direct child of .branches and spans the container width. */
+
+.branch-map {
+  position: relative;
+  border: none;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #f1f3f4;
+  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.18), 0 6px 18px rgba(60, 64, 67, 0.1);
+}
+
+.branch-map__canvas {
+  width: 100%;
+  /* Taller than before: a locator map wants vertical room, as an embed has. */
+  height: clamp(380px, 64vh, 700px);
+  background: #e8eaed;
+  /* Leaflet positions its panes against the map container. */
+  position: relative;
+}
+
+/* --- Leaflet chrome, restyled to read like a Google Maps embed ------------- */
+
+.leaflet-container {
+  font: inherit;
+  background: #e8eaed;
+}
+
+.leaflet-control-zoom {
+  border: none;
+  box-shadow: 0 1px 4px rgba(60, 64, 67, 0.3);
+}
+
+.leaflet-control-zoom a {
+  width: 34px;
+  height: 34px;
+  line-height: 34px;
+  border: none;
+  color: #444746;
+  background: #ffffff;
+  font-size: 20px;
+}
+
+.leaflet-control-zoom a:hover {
+  background: #f1f3f4;
+  color: #202124;
+}
+
+.leaflet-control-zoom-in {
+  border-radius: 10px 10px 0 0 !important;
+}
+
+.leaflet-control-zoom-out {
+  border-radius: 0 0 10px 10px !important;
+  border-top: 1px solid #e8eaed !important;
+}
+
+.leaflet-control-attribution {
+  font-size: 10px;
+  line-height: 1.4;
+  padding: 0 6px;
+  background: #ffffffd9;
+  color: #5f6368;
+}
+
+.leaflet-control-attribution a {
+  color: #5f6368;
+}
+
+/* --- the pin: the site's own emblem, cropped exactly like the header ------- */
+
+.branch-pin-wrap {
+  background: transparent;
+  border: 0;
+}
+
+.branch-pin {
+  display: block;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  /* A ring drawn outside the clip: a border would shrink the crop box and
+     throw the emblem off-centre. */
+  box-shadow: 0 0 0 2px #ffffff, 0 2px 8px rgba(38, 8, 58, 0.35);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+/* Same crop the site header uses on /branding/identity-board.png.
+   The extra `.leaflet-marker-icon` step out-specifies Leaflet's own
+   `.leaflet-container .leaflet-marker-pane img { width: auto }`. */
+.branch-map .leaflet-marker-icon .branch-pin img {
+  position: absolute;
+  width: 172%;
+  max-width: none;
+  left: -9.6%;
+  top: -8.2%;
+}
+
+.branch-pin:hover {
+  transform: scale(1.08);
+}
+
+.branch-pin.is-selected {
+  transform: scale(1.16);
+  box-shadow: 0 0 0 3px #7a1fa2, 0 4px 14px rgba(122, 31, 162, 0.45);
+}
+
+/* --- the info box that opens from a pin (a Leaflet popup) ----------------- */
+
+.branch-popup .leaflet-popup-content-wrapper {
+  padding: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(38, 8, 58, 0.18), 0 14px 34px rgba(38, 8, 58, 0.22);
+}
+
+.branch-popup .leaflet-popup-content {
+  margin: 0;
+  /* No width override here: Leaflet sizes this from maxWidth/minWidth. Forcing
+     `width: auto` collapsed the box to 159px and made the text wrap into a
+     430px-tall popup that opened off the top of the screen. */
+  font: inherit;
+  line-height: 1.45;
+}
+
+.branch-popup .leaflet-popup-tip {
+  box-shadow: none;
+}
+
+/* The close button sits on the plum header band, so it needs to be light.
+   Leaflet ships `.leaflet-container a.leaflet-popup-close-button` (0,2,2); the
+   extra `.branch-map` step is what actually wins. */
+.branch-map .branch-popup a.leaflet-popup-close-button {
+  top: 6px;
+  right: 6px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 26px;
+  color: #ffffff;
+  border-radius: 50%;
+}
+
+.branch-map .branch-popup a.leaflet-popup-close-button:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+/* --- the card itself ------------------------------------------------------ */
+
+/* Leaflet ships `.leaflet-popup-content p { margin: 1.3em 0 }` (0,1,1). That one
+   rule was adding 12–21px around every line and inflating the header to 166px,
+   so the popup is 400px tall. This scoped reset out-specifies it. */
+.branch-map .bp p {
+  margin: 0;
+}
+
+.bp {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  text-align: left;
+}
+
+/* Brand band: plum, with a soft light source in the top-right corner. */
+.bp__hero {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 42px 11px 12px;
+  background:
+    radial-gradient(circle at 92% 0%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 58%),
+    linear-gradient(135deg, #2b0b40 0%, #55146f 55%, #7a1fa2 100%);
+}
+
+/* Same emblem crop as the header, the pin and the strip. */
+.bp__logo {
+  position: relative;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55);
+}
+
+.bp__logo img {
+  position: absolute;
+  width: 172%;
+  max-width: none;
+  left: -9.6%;
+  top: -8.2%;
+}
+
+.bp__head {
+  min-width: 0;
+}
+
+.bp__kicker {
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: #e3c7f5;
+}
+
+.bp__name {
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #ffffff;
+}
+
+.bp__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.bp__status.is-open {
+  color: #9ff0b4;
+}
+
+.bp__status.is-closed {
+  color: #ffb4a9;
+}
+
+.bp__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14);
+}
+
+.bp__body {
+  padding: 11px 14px 13px;
+  background: #ffffff;
+}
+
+/* The address: a dot in its own flex column so a wrapped second line hangs
+   under the text instead of under the bullet. */
+.bp__line {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-bottom: 5px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #3c4043;
+}
+
+.bp__pin {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  /* 5px puts the dot on the first line's optical centre at 11.9px line height. */
+  margin-top: 5px;
+  border-radius: 50%;
+  background: #7a1fa2;
+}
+
+.bp__text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Indented to the same 13px (7px gap + 6px dot) so the block reads as one column. */
+.bp__hours {
+  margin-bottom: 7px;
+  padding-left: 13px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #6b6773;
+}
+
+.bp__distance {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f4ecfa;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #5d1780;
+}
+
+.bp__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.bp__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  height: 34px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.bp__btn:hover {
+  transform: translateY(-1px);
+}
+
+/* Leaflet ships `.leaflet-container a { color: #0078A8 }` (0,1,1), which beats a
+   single class — hence the `.branch-map .branch-popup` prefix on every button
+   colour here. The SVG inside uses fill="currentColor", so this sets both. */
+.branch-map .branch-popup .bp__btn--ghost {
+  border: 1px solid #e2d2ee;
+  background: #faf5fe;
+  color: #5d1780;
+}
+
+.branch-map .branch-popup .bp__btn--ghost:hover {
+  background: #f2e4fb;
+  border-color: #cfa9e4;
+  color: #4a1168;
+}
+
+.branch-map .branch-popup .bp__btn--solid {
+  border: 1px solid transparent;
+  background: linear-gradient(135deg, #7a1fa2, #a445c1);
+  color: #ffffff;
+}
+
+.branch-map .branch-popup .bp__btn--solid:hover {
+  background: linear-gradient(135deg, #6a1490, #9640b3);
+  color: #ffffff;
+}
+
+/* --- end pin styles --- */
+
+.branch-map__overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #ffffffcc;
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #595563;
+}
+
+.branch-map__hint {
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.78rem;
+  color: #9ca3af;
+  background: #fff;
+  border-top: 1px solid #eef0f2;
+}
+
+.branch-map__hint--float {
+  position: absolute;
+  /* Bottom-left: the place card owns the top-left corner. */
+  left: 12px;
+  bottom: 12px;
+  z-index: 900;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #ffffffe6;
+}
+
+.branch-map--note {
+  padding: 1.5rem;
+  border-radius: 18px;
+  border: 1px dashed #d8d8e0;
+  background: #fafafc;
+}
+
+.branch-map--note h3 {
+  margin: 0 0 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.branch-map--note p {
+  margin: 0 0 0.6rem;
+  font-size: 0.9rem;
+  color: #595563;
+  line-height: 1.6;
+}
+
+.branch-map--note code {
+  font-size: 0.82rem;
+  background: #f1e6f8;
+  padding: 0.1rem 0.3rem;
+  border-radius: 5px;
+}
+
+/* The whole card is the selection target. */
+.branch__select {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.branch.is-selected {
+  border-color: var(--brand-primary, #7a1fa2);
+  box-shadow: 0 0 0 3px #f0e3f9;
+}
+
+.branch__nopin {
+  font-size: 0.76rem;
+  color: #b45309;
+}
+
+.branch__address,
+.branch__hours {
+  display: block;
+}
+
+@media (max-width: 900px) {
+  .branch-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .branch-layout__map {
+    position: static;
+    order: -1;
+  }
+  .branch-map__canvas {
+    height: 300px;
+  }
+}

@@ -1,0 +1,123 @@
+import Fastify from 'fastify';
+import cors from '@fastify/cors';
+import jwt from '@fastify/jwt';
+import fastifyStatic from '@fastify/static';
+import path from 'node:path';
+import authRoutes from './routes/auth';
+import menuRoutes from './routes/menu';
+import orderRoutes from './routes/orders';
+import loyaltyRoutes from './routes/loyalty';
+import adminRoutes from './routes/admin';
+import artRoutes from './routes/art';
+import { hoursEnforced } from './hours';
+import { adminEnabled } from './adminAuth';
+import { advanceEnabled, walletTopUpEnabled } from './demo';
+import { authStatus } from './auth/status';
+import { pushStatus } from './push';
+import { startTelegramPolling, telegramStatus } from './telegram';
+import { supportChats } from './support';
+import { aiEnabled } from './ai';
+import { sttEnabled } from './stt';
+
+const PORT = Number(process.env.PORT ?? 4000);
+const HOST = process.env.HOST ?? '0.0.0.0';
+
+const app = Fastify({
+  logger: {
+    level: process.env.LOG_LEVEL ?? 'info',
+  },
+});
+
+// A default secret in production means anyone can forge a 30-day token for any
+// user, so the server refuses to start rather than quietly being insecure.
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET && process.env.NODE_ENV === 'production') {
+  throw new Error('JWT_SECRET is required when NODE_ENV=production');
+}
+
+await app.register(cors, {
+  // Comma-separated allowlist in CORS_ORIGINS; permissive in development only.
+  origin: process.env.CORS_ORIGINS
+    ? process.env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
+    : true,
+});
+
+// Menu photography downloaded by scripts/fetch-menu-images.sh.
+await app.register(fastifyStatic, {
+  root: path.join(process.cwd(), 'public'),
+  prefix: '/',
+});
+
+await app.register(jwt, {
+  secret: JWT_SECRET ?? 'sushichef-dev-secret-not-for-production',
+});
+
+/**
+ * Shared Bearer-token guard. Applied as a route preHandler:
+ *   app.get('/x', { preHandler: app.authed }, handler)
+ */
+app.decorate('authed', async (request: any, reply: any) => {
+  try {
+    await request.jwtVerify();
+  } catch {
+    return reply.code(401).send({ error: 'unauthorized' });
+  }
+});
+
+await app.register(authRoutes, { prefix: '/api' });
+await app.register(menuRoutes, { prefix: '/api' });
+await app.register(orderRoutes, { prefix: '/api' });
+await app.register(loyaltyRoutes, { prefix: '/api' });
+// Seasonal decorations: a public read (active art for one page) plus the
+// token-guarded CRUD the admin panel writes through.
+await app.register(artRoutes, { prefix: '/api' });
+// Write surface for the admin panel. Its routes answer 503 until ADMIN_TOKEN is
+// set, so registering it unconditionally cannot leave an anonymous admin API.
+await app.register(adminRoutes, { prefix: '/api' });
+
+app.get('/health', async () => ({
+  ok: true,
+  service: 'sushichef-api',
+  // false means ORDERS_IGNORE_HOURS=1 is set: orders are accepted 24h. Surfaced
+  // here so a demo run can never be mistaken for real opening-hours behaviour.
+  hoursEnforced: hoursEnforced(),
+  // True when a Firebase service account loaded, so push can leave the server.
+  pushEnabled: pushStatus().enabled,
+  // True when a bot token is set; staffChats is 0 until TELEGRAM_CHAT_IDS is set,
+  // and with no staff chats the bot refuses to move any order.
+  telegram: telegramStatus(),
+  // Customer auto-replies: `chats` is 0 until TELEGRAM_SUPPORT_CHAT_IDS is set,
+  // `ai` is false when no AI_CHAT_URL/AI_API_KEY pair is configured, which means
+  // only the written answers are available, and `voice` is false until an
+  // AI_STT_URL/AI_STT_KEY pair is set, which means voice notes get the
+  // "please type it" notice instead of an answer.
+  support: { chats: supportChats().length, ai: aiEnabled(), voice: sttEnabled() },
+  // Demo escape hatches. All must read false in a production deployment; a true
+  // here means the server is accepting orders outside hours, letting a customer
+  // advance their own order, or handing out wallet balance with no payment.
+  demoAdvance: advanceEnabled(),
+  wallet: { topUp: walletTopUpEnabled() },
+  // True when ADMIN_TOKEN is set. False means every /api/admin route answers 503.
+  admin: { enabled: adminEnabled() },
+  // Which sign-in methods this deployment can actually complete. The app renders
+  // only these buttons, so a missing credential is a hidden button rather than a
+  // dead one.
+  auth: authStatus(),
+}));
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, async () => {
+    app.log.info({ signal }, 'shutting down');
+    await app.close();
+    process.exit(0);
+  });
+}
+
+try {
+  await app.listen({ port: PORT, host: HOST });
+  // Long-polls Telegram for staff button presses; no public webhook needed.
+  startTelegramPolling();
+} catch (error) {
+  app.log.error(error);
+  process.exit(1);
+}

@@ -1,0 +1,295 @@
+// Sushi Chef Cambodia — ordering API schema
+//
+// One MySQL database serves both clients: the storefront (`frontend/`) and the
+// Flutter app (`mobile-app/`) are HTTP clients of this API, so neither holds a
+// copy of menu, price or branch data.
+//
+// Enum-like fields (order status, wallet kind, art motif) stay `String` and are
+// validated in code (`src/flow.ts`, `src/pageArt.ts`), so adding a status never
+// needs a migration.
+//
+// Column notes for MySQL:
+// - Free text (dish description, kitchen note, address) is `@db.Text`; the
+//   Prisma default of VARCHAR(191) would truncate it.
+// - `DeviceToken.token` is VARCHAR(255): FCM registration tokens run past 191.
+// - `idempotencyKey` stays nullable inside a unique index — MySQL allows many
+//   NULLs there, so clients that send no key are unaffected.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  // Nullable since social sign-in: a Telegram/Google account exists before it
+  // has a phone number. MySQL allows many NULLs in a unique index, so the
+  // "one account per number" rule still holds for real numbers.
+  phone        String?   @unique
+  name         String?
+  email        String?
+  balanceCents Int       @default(0)
+  points       Int       @default(0)
+  // Soft delete for the Play Store "delete my account" requirement: orders and
+  // wallet history must survive, but the person and their identities are gone.
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  orders       Order[]
+  walletTxns   WalletTransaction[]
+  redemptions  Redemption[]
+  deviceTokens DeviceToken[]
+  identities   AuthIdentity[]
+}
+
+/// One way to prove who you are. A user can hold several (Telegram + phone, or
+/// Google + phone), and every sign-in looks up this table first.
+model AuthIdentity {
+  id             String   @id @default(cuid())
+  // 'phone' | 'google' | 'facebook' | 'telegram' | 'apple'
+  provider       String   @db.VarChar(20)
+  // E.164 number, Google sub, Facebook id, Telegram user id, Apple sub.
+  providerUserId String   @db.VarChar(190)
+  userId         String
+  email          String?  @db.VarChar(190)
+  // False while we act on a phone number nothing has proven yet (no SMS
+  // channel at launch) — never use it for account recovery.
+  verified       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  lastLoginAt    DateTime @default(now())
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+}
+
+/// One "sign in with Telegram" attempt started from a device. The bot fills in
+/// `telegramUserId` when the customer presses Start, and the app polls until it
+/// is filled. The id doubles as the capability: it is 256 random bits.
+model LoginNonce {
+  id               String   @id
+  provider         String   @default("telegram") @db.VarChar(20)
+  telegramUserId   String?  @db.VarChar(190)
+  telegramUsername String?  @db.VarChar(120)
+  telegramName     String?  @db.VarChar(190)
+  // Set once the app has exchanged the nonce for a token, so a replayed poll
+  // cannot mint a second session.
+  consumed         Boolean  @default(false)
+  expiresAt        DateTime
+  createdAt        DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
+model OtpCode {
+  id        String   @id @default(cuid())
+  phone     String
+  code      String
+  expiresAt DateTime
+  consumed  Boolean  @default(false)
+  // Wrong guesses against this code. Capped so a 6-digit code cannot be
+  // brute-forced inside its five-minute life.
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([phone])
+}
+
+/// One push target per install. A user can have several (phone + tablet), and a
+/// reinstall produces a new token, so tokens are unique on their own value.
+model DeviceToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique @db.VarChar(255)
+  platform  String   @default("android") @db.VarChar(20)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model Store {
+  id        String    @id
+  name      String
+  city      String
+  address   String
+  phone     String?
+  // Human-facing copy shown in the app, e.g. '11:00–22:00 · last order 21:30'.
+  // Never used for logic — see the *Minutes fields below.
+  hours     String?
+  // Minutes since local midnight (Asia/Phnom_Penh). 660 = 11:00, 1320 = 22:00.
+  openMinutes      Int @default(660)
+  closeMinutes     Int @default(1320)
+  lastOrderMinutes Int @default(1290)
+  // Map position. Nullable on purpose: a branch with no verified coordinate
+  // gets no pin, rather than a pin somewhere approximate that looks precise.
+  lat       Float?
+  lng       Float?
+  isDefault Boolean   @default(false)
+  orders    Order[]
+}
+
+model Category {
+  id        String     @id
+  name      String
+  slug      String     @unique
+  sortOrder Int        @default(0)
+  items     MenuItem[]
+}
+
+model MenuItem {
+  id          String   @id
+  name        String
+  description String   @db.Text
+  priceCents  Int
+  pieces      Int?
+  imageKey    String   @default("sushi")
+  // Path on this API, e.g. /menu/sn9.png. Null when no photo was archived.
+  imageUrl    String?
+  available   Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id])
+
+  orderItems  OrderItem[]
+
+  @@index([categoryId])
+}
+
+model Order {
+  id               String      @id @default(cuid())
+  code             String      @unique
+  userId           String
+  storeId          String
+  mode             String // PICKUP | DELIVERY
+  status           String // CONFIRMED | PREPARING | READY | DELIVERING | COMPLETED | CANCELLED
+  subtotalCents    Int
+  deliveryFeeCents Int
+  taxCents         Int
+  totalCents       Int
+  contactName      String
+  contactPhone     String
+  address          String?     @db.Text
+  note             String?     @db.Text
+  paidWithBalance  Boolean     @default(false)
+  // Client-supplied key so a retried POST returns the original order instead of
+  // charging twice. Null for clients that do not send one.
+  idempotencyKey   String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  user             User        @relation(fields: [userId], references: [id])
+  store            Store       @relation(fields: [storeId], references: [id])
+  items            OrderItem[]
+  // Telegram cards posted for this order, one per chat. Persisted rather than
+  // held in memory so a status change still edits the original card after a
+  // restart instead of posting a duplicate with the old button still live.
+  telegramCards    OrderCard[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId])
+}
+
+model OrderCard {
+  id        String   @id @default(cuid())
+  orderId   String
+  chatId    String
+  messageId Int
+  createdAt DateTime @default(now())
+
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, chatId])
+  @@index([orderId])
+}
+
+model OrderItem {
+  id             String   @id @default(cuid())
+  orderId        String
+  menuItemId     String
+  nameSnapshot   String
+  unitPriceCents Int
+  quantity       Int
+  note           String?  @db.Text
+
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem       MenuItem @relation(fields: [menuItemId], references: [id])
+
+  @@index([orderId])
+}
+
+model Reward {
+  id          String       @id
+  title       String
+  description String       @db.Text
+  pointsCost  Int
+  kind        String // DISCOUNT | FREE_ITEM | VOUCHER
+  valueCents  Int?
+  active      Boolean      @default(true)
+  sortOrder   Int          @default(0)
+
+  redemptions Redemption[]
+}
+
+model Redemption {
+  id        String   @id @default(cuid())
+  userId    String
+  rewardId  String
+  code      String   @unique
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
+  reward    Reward   @relation(fields: [rewardId], references: [id])
+}
+
+model WalletTransaction {
+  id          String   @id @default(cuid())
+  userId      String
+  kind        String // TOPUP | PAYMENT | REFUND
+  amountCents Int // positive = credit, negative = debit
+  note        String
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+/// Seasonal / holiday decoration that floats over the storefront.
+///
+/// Deliberately a curated set of vector motifs (`motif`) rather than uploaded
+/// images: the panel cannot break the page with a 4MB JPEG, and every motif is
+/// drawn in brand colour so the result still looks like this restaurant.
+/// One row = one decoration; `page` scopes it to a route ('all' = every page)
+/// and the optional date window lets a campaign expire on its own.
+/// SQLite has no enums, so motif/page/placement/intensity are validated in code
+/// (src/pageArt.ts) — same convention as Order.status.
+model PageArt {
+  id        String    @id
+  title     String
+  motif     String // sakura | lanterns | fireworks | confetti | gift | sparkle
+  page      String    @default("all") // all | home | menu | cart | checkout | about | contact | orders
+  // Comma-separated placements for ONE event, e.g. "corners,logo,footer".
+  // Every placement draws the same motif, so a campaign reads as one signature
+  // instead of three unrelated flowers.
+  placements String   @default("corners") // corners | top | bottom | edges | logo | footer
+  intensity String    @default("subtle") // subtle | medium | bold
+  // Null = no bound. The public route filters on these, so an expired
+  // decoration stays in the panel but stops rendering.
+  startsAt  DateTime?
+  endsAt    DateTime?
+  enabled   Boolean   @default(true)
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([enabled, page])
+}

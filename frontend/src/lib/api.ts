@@ -1,0 +1,493 @@
+/**
+ * Thin client for the Sushi Chef API.
+ *
+ * Two rules learned the hard way on the backend smoke test:
+ * 1. Only send `content-type: application/json` when there IS a body. Fastify
+ *    rejects a bodyless DELETE that declares JSON *before* the route runs, which
+ *    looks exactly like a 400 from the handler.
+ * 2. Never invent data when a request fails. Callers get a thrown ApiError and
+ *    decide what to show — the storefront must not quietly fall back to the old
+ *    hardcoded sample menu, because then nothing on the page is true.
+ */
+
+const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:4000/api';
+
+/**
+ * Dish photos are served by the API (`/menu/sn9.png`), not by the Vite dev
+ * server, so a bare path in `imageUrl` would 404 against the frontend origin.
+ * This prefixes the API host and leaves absolute URLs alone.
+ */
+export const mediaUrl = (path: string | null | undefined): string | null => {
+  if (!path) return null;
+  if (/^(https?:)?\/\//i.test(path)) return path;
+  const origin = BASE.replace(/\/api\/?$/, '');
+  return origin + (path.startsWith('/') ? path : `/${path}`);
+};
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+
+  constructor(status: number, code: string, message?: string) {
+    super(message ?? code);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/**
+ * A 401/403 on a request that *carried a token* means the session is dead, not
+ * that this one call failed. Every page used to swallow that as "no data"
+ * (`getOrders(...).catch(() => setOrders([]))` rendered "No orders yet"), and
+ * checkout's redirect landed on a page that still thought it was signed in.
+ * AuthProvider registers the session-clearing callback here so no call site has
+ * to remember.
+ */
+type UnauthorizedHandler = () => void;
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
+  unauthorizedHandler = handler;
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers: Record<string, string> = { ...(init.headers as Record<string, string> | undefined) };
+  if (init.body !== undefined) headers['content-type'] = 'application/json';
+
+  let response: Response;
+  try {
+    response = await fetch(BASE + path, { ...init, headers });
+  } catch {
+    // fetch only rejects on network/CORS failure, so this is "API unreachable",
+    // not "bad request".
+    throw new ApiError(0, 'network_error', 'Cannot reach the API at ' + BASE);
+  }
+
+  const text = await response.text();
+  const body = text ? (JSON.parse(text) as any) : {};
+
+  if (!response.ok) {
+    // Only a request that presented a token can expire a session: a wrong OTP
+    // code must not clear someone else's session.
+    const carriedToken = Boolean(headers.Authorization ?? headers.authorization);
+    if (carriedToken && (response.status === 401 || response.status === 403)) unauthorizedHandler?.();
+    throw new ApiError(response.status, body.error ?? 'request_failed', body.hint ?? body.error);
+  }
+  return body as T;
+}
+
+// ---------- Public (storefront) ----------
+
+export type ApiCategory = { id: string; name: string; slug: string };
+export type ApiItem = {
+  id: string;
+  name: string;
+  description: string;
+  priceCents: number;
+  pieces: number | null;
+  imageKey: string;
+  imageUrl: string | null;
+  available: boolean;
+  category: ApiCategory;
+};
+export type ApiStore = {
+  id: string;
+  name: string;
+  city: string;
+  address: string;
+  phone: string | null;
+  hours: string | null;
+  /** Null when the branch has no verified map position. */
+  lat: number | null;
+  lng: number | null;
+  isDefault: boolean;
+  isOpen: boolean;
+  acceptingOrders: boolean;
+};
+
+export const getMenu = (params: { category?: string; q?: string } = {}) => {
+  const query = new URLSearchParams();
+  if (params.category) query.set('category', params.category);
+  if (params.q) query.set('q', params.q);
+  const suffix = query.toString();
+  return request<{ categories: ApiCategory[]; items: ApiItem[] }>(`/menu${suffix ? '?' + suffix : ''}`);
+};
+
+export const getStores = () => request<{ stores: ApiStore[] }>('/stores');
+
+// ---------- Seasonal art ----------
+//
+// `placement` and `intensity` are keys the frontend maps to slots and opacity
+// presets. `title` and the date window stay admin-side: the storefront only
+// needs to know what to draw.
+
+export type ApiPageArt = {
+  id: string;
+  motif: string;
+  /** Every placement this one event is drawn in. */
+  placements: string[];
+  intensity: string;
+  page: string;
+};
+
+export const getPageArt = (page: string) =>
+  request<{ page: string; art: ApiPageArt[] }>('/page-art?page=' + encodeURIComponent(page));
+
+export type AdminArt = ApiPageArt & {
+  title: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  enabled: boolean;
+  sortOrder: number;
+};
+
+export type ArtInput = {
+  title: string;
+  motif: string;
+  page: string;
+  placements: string[];
+  intensity: string;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  enabled?: boolean;
+  sortOrder?: number;
+};
+
+// ---------- Admin ----------
+
+export type AdminCategory = ApiCategory & { sortOrder: number; itemCount: number };
+export type AdminItem = Omit<ApiItem, 'category'> & { sortOrder: number; categoryId: string };
+export type AdminOrder = {
+  id: string;
+  code: string;
+  status: string;
+  mode: string;
+  totalCents: number;
+  contactName: string;
+  contactPhone: string;
+  address: string | null;
+  note: string | null;
+  createdAt: string;
+  store: { id: string; name: string };
+  items: { name: string; quantity: number; unitPriceCents: number }[];
+};
+
+const admin = <T>(token: string, path: string, init: RequestInit = {}) =>
+  request<T>(path, { ...init, headers: { ...(init.headers as Record<string, string>), 'x-admin-token': token } });
+
+export const adminSession = (token?: string) =>
+  request<{ enabled: boolean; authenticated: boolean }>('/admin/session', {
+    headers: token ? { 'x-admin-token': token } : undefined,
+  });
+
+export const adminSummary = (token: string) =>
+  admin<{ categories: number; items: number; available: number; stores: number; orders: number; openOrders: number }>(
+    token,
+    '/admin/summary',
+  );
+
+export const adminCategories = (token: string) => admin<{ categories: AdminCategory[] }>(token, '/admin/categories');
+export const adminCreateCategory = (token: string, body: { name: string; slug?: string; sortOrder?: number }) =>
+  admin<{ category: AdminCategory }>(token, '/admin/categories', { method: 'POST', body: JSON.stringify(body) });
+export const adminUpdateCategory = (
+  token: string,
+  id: string,
+  body: { name?: string; slug?: string; sortOrder?: number },
+) => admin<{ category: AdminCategory }>(token, `/admin/categories/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+export const adminDeleteCategory = (token: string, id: string) =>
+  admin<{ ok: true }>(token, `/admin/categories/${id}`, { method: 'DELETE' });
+
+export const adminItems = (token: string, params: { categoryId?: string; q?: string } = {}) => {
+  const query = new URLSearchParams();
+  if (params.categoryId) query.set('categoryId', params.categoryId);
+  if (params.q) query.set('q', params.q);
+  const suffix = query.toString();
+  return admin<{ items: AdminItem[] }>(token, `/admin/items${suffix ? '?' + suffix : ''}`);
+};
+
+export type ItemInput = {
+  name: string;
+  description: string;
+  priceCents: number;
+  categoryId: string;
+  pieces?: number | null;
+  available?: boolean;
+  sortOrder?: number;
+  /** `/menu/<code>.png` on this API, or an absolute http(s) URL. Null = no photo. */
+  imageUrl?: string | null;
+};
+
+export const adminCreateItem = (token: string, body: ItemInput) =>
+  admin<{ item: AdminItem }>(token, '/admin/items', { method: 'POST', body: JSON.stringify(body) });
+export const adminUpdateItem = (token: string, id: string, body: Partial<ItemInput>) =>
+  admin<{ item: AdminItem }>(token, `/admin/items/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+export const adminDeleteItem = (token: string, id: string) =>
+  admin<{ ok: true }>(token, `/admin/items/${id}`, { method: 'DELETE' });
+
+export type StoreRow = ApiStore & {
+  openMinutes: number;
+  closeMinutes: number;
+  lastOrderMinutes: number;
+};
+
+export const adminStores = (token: string) => admin<{ stores: StoreRow[] }>(token, '/admin/stores');
+
+export type StoreInput = {
+  name: string;
+  city: string;
+  address: string;
+  phone?: string | null;
+  hours?: string | null;
+  openMinutes: number;
+  closeMinutes: number;
+  lastOrderMinutes: number;
+  isDefault?: boolean;
+  /** Map pin. Send both, or null for both — a branch with no pin is valid. */
+  lat?: number | null;
+  lng?: number | null;
+};
+
+export const adminCreateStore = (token: string, body: StoreInput) =>
+  admin<{ store: StoreRow }>(token, '/admin/stores', { method: 'POST', body: JSON.stringify(body) });
+export const adminUpdateStore = (token: string, id: string, body: Partial<StoreInput>) =>
+  admin<{ store: StoreRow }>(token, `/admin/stores/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+export const adminDeleteStore = (token: string, id: string) =>
+  admin<{ ok: true }>(token, `/admin/stores/${id}`, { method: 'DELETE' });
+
+export const adminOrders = (token: string, params: { status?: string; limit?: number } = {}) => {
+  const query = new URLSearchParams();
+  if (params.status) query.set('status', params.status);
+  if (params.limit) query.set('limit', String(params.limit));
+  const suffix = query.toString();
+  return admin<{ orders: AdminOrder[] }>(token, `/admin/orders${suffix ? '?' + suffix : ''}`);
+};
+
+export const adminSetOrderStatus = (token: string, id: string, status: string) =>
+  admin<{ order: { id: string; code: string; status: string; mode: string } }>(token, `/admin/orders/${id}/status`, {
+    method: 'POST',
+    body: JSON.stringify({ status }),
+  });
+
+export const adminPageArt = (token: string) => admin<{ art: AdminArt[] }>(token, '/admin/page-art');
+
+export const adminCreateArt = (token: string, body: ArtInput) =>
+  admin<{ art: AdminArt }>(token, '/admin/page-art', { method: 'POST', body: JSON.stringify(body) });
+
+export const adminUpdateArt = (token: string, id: string, body: Partial<ArtInput>) =>
+  admin<{ art: AdminArt }>(token, `/admin/page-art/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+
+export const adminDeleteArt = (token: string, id: string) =>
+  admin<{ ok: true }>(token, `/admin/page-art/${id}`, { method: 'DELETE' });
+
+// ---------- Customer auth ----------
+//
+// The ordering endpoints need a customer JWT. Until now the frontend had no
+// sign-in at all, which is why checkout could only be a preview.
+
+/**
+ * `phone` is null for an account created with Telegram that has not given a
+ * number yet — the app has the same shape, and `hasPhone` saves every caller
+ * from re-deriving it.
+ */
+export type ApiUser = {
+  id: string;
+  phone: string | null;
+  hasPhone?: boolean;
+  name: string | null;
+  email: string | null;
+  balanceCents: number;
+  points: number;
+};
+
+/** Which sign-in methods this deployment can actually finish. */
+export type AuthAvailability = { phone: boolean; telegram: boolean; google: boolean; facebook: boolean; apple: boolean };
+
+/** `/health` sits on the API origin, not under `/api`. */
+const ORIGIN = BASE.replace(/\/api\/?$/, '');
+
+/**
+ * Never throws: a failed probe means "phone only", so the page still works while
+ * the health endpoint is down.
+ */
+export const authAvailability = async (): Promise<AuthAvailability> => {
+  const none = { phone: false, telegram: false, google: false, facebook: false, apple: false };
+  try {
+    const response = await fetch(ORIGIN + '/health');
+    if (!response.ok) return none;
+    const body = (await response.json()) as { auth?: Partial<AuthAvailability> };
+    return { ...none, ...(body.auth ?? {}) };
+  } catch {
+    return none;
+  }
+};
+
+export const requestOtp = (phone: string) =>
+  request<{ ok: true; phone: string; devCode?: string }>('/auth/request-otp', {
+    method: 'POST',
+    body: JSON.stringify({ phone }),
+  });
+
+export const verifyOtp = (phone: string, code: string) =>
+  request<{ token: string; user: ApiUser }>('/auth/verify', {
+    method: 'POST',
+    body: JSON.stringify({ phone, code }),
+  });
+
+/** One Telegram sign-in attempt: the deep link completes it, the nonce polls it. */
+export const telegramStart = () =>
+  request<{ nonce: string; deepLink: string; webLink: string; expiresIn: number }>('/auth/telegram/start', {
+    method: 'POST',
+  });
+
+export const telegramPoll = (nonce: string) =>
+  request<{ status: 'pending' | 'linked'; token?: string; user?: ApiUser; needsPhone?: boolean; needsProfile?: boolean }>(
+    '/auth/telegram/poll?nonce=' + encodeURIComponent(nonce),
+  );
+
+export const getMe = (token: string) => request<{ user: ApiUser }>('/me', { headers: { authorization: `Bearer ${token}` } });
+
+export const updateMe = (token: string, patch: { name?: string; email?: string; phone?: string }) =>
+  request<{ user: ApiUser }>('/me', {
+    method: 'PATCH',
+    headers: { authorization: `Bearer ${token}` },
+    body: JSON.stringify(patch),
+  });
+
+export const deleteMe = (token: string) =>
+  request<void>('/me', { method: 'DELETE', headers: { authorization: `Bearer ${token}` } });
+
+// ---------- Orders ----------
+
+export type OrderLine = { id: string; menuItemId: string; name: string; unitPriceCents: number; quantity: number; note: string | null };
+export type ApiOrder = {
+  id: string;
+  code: string;
+  status: string;
+  mode: string;
+  subtotalCents: number;
+  deliveryFeeCents: number;
+  taxCents: number;
+  totalCents: number;
+  contactName: string;
+  contactPhone: string;
+  address: string | null;
+  note: string | null;
+  createdAt: string;
+  store: { id: string; name: string };
+  items: OrderLine[];
+};
+
+export type NewOrder = {
+  mode: 'PICKUP' | 'DELIVERY';
+  storeId: string;
+  contactName: string;
+  contactPhone: string;
+  address?: string;
+  note?: string;
+  items: { menuItemId: string; quantity: number }[];
+};
+
+/**
+ * `idempotencyKey` matters: a retried submit must return the original order
+ * rather than charging twice. The caller keeps one key per checkout attempt.
+ */
+export const createOrder = (token: string, order: NewOrder, idempotencyKey: string) =>
+  request<{ order: ApiOrder; replayed?: boolean }>('/orders', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'idempotency-key': idempotencyKey },
+    body: JSON.stringify(order),
+  });
+
+export const getOrders = (token: string) =>
+  request<{ orders: ApiOrder[] }>('/orders', { headers: { authorization: `Bearer ${token}` } });
+
+// ---------- Wallet + rewards ----------
+// Both are already served to the app; the website simply never called them, so
+// the customer portal had no balance, no history and no way to spend points.
+
+export type WalletTxn = { id: string; kind: string; amountCents: number; note: string; createdAt: string };
+
+export const getWallet = (token: string) =>
+  request<{ balanceCents: number; points: number; transactions: WalletTxn[] }>('/wallet', {
+    headers: { authorization: `Bearer ${token}` },
+  });
+
+export type ApiReward = {
+  id: string;
+  title: string;
+  description: string | null;
+  pointsCost: number;
+  kind: string;
+  valueCents: number | null;
+  affordable: boolean;
+};
+
+export type ApiRedemption = { id: string; code: string; title: string; pointsCost: number; createdAt: string };
+
+export const getRewards = (token: string) =>
+  request<{ points: number; rewards: ApiReward[]; redemptions: ApiRedemption[] }>('/rewards', {
+    headers: { authorization: `Bearer ${token}` },
+  });
+
+export const redeemReward = (token: string, id: string) =>
+  request<{ user: ApiUser; redemption: ApiRedemption }>(`/rewards/${id}/redeem`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}` },
+  });
+
+// ---------- Live order updates ----------
+//
+// GET /orders/stream is Server-Sent Events, but `EventSource` cannot send an
+// Authorization header and the stream is JWT-protected. So it is read with
+// fetch + a streaming body reader, which can send the header.
+//
+// The payload shape is deliberately loose: the kitchen (and the admin panel)
+// publish `{ type, order }` where `order` is sometimes the full serialized
+// order and sometimes only `{id, code, status, mode}`. Callers merge what they
+// get rather than replacing a whole order with a partial one.
+export type OrderEvent = { type: string; order: { id: string; code?: string; status?: string; mode?: string } };
+
+export function watchOrderEvents(token: string, onEvent: (event: OrderEvent) => void, onError?: () => void) {
+  const controller = new AbortController();
+
+  void (async () => {
+    try {
+      const response = await fetch(BASE + '/orders/stream', {
+        headers: { authorization: `Bearer ${token}`, accept: 'text/event-stream' },
+        signal: controller.signal,
+      });
+      if (!response.ok || !response.body) {
+        onError?.();
+        return;
+      }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        // Frames are separated by a blank line.
+        let boundary = buffer.indexOf('\n\n');
+        while (boundary !== -1) {
+          const frame = buffer.slice(0, boundary);
+          buffer = buffer.slice(boundary + 2);
+          for (const line of frame.split('\n')) {
+            if (!line.startsWith('data:')) continue;
+            try {
+              onEvent(JSON.parse(line.slice(5).trim()) as OrderEvent);
+            } catch {
+              // A malformed frame must not kill the stream.
+            }
+          }
+          boundary = buffer.indexOf('\n\n');
+        }
+      }
+    } catch {
+      // Abort is the normal path on unmount; anything else surfaces as onError.
+      if (!controller.signal.aborted) onError?.();
+    }
+  })();
+
+  return () => controller.abort();
+}

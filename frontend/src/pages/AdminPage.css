@@ -1,0 +1,375 @@
+/* Admin panel. Deliberately plain: dense tables, real form controls, no
+   decoration that would get in the way of editing records quickly. */
+
+.admin {
+  padding: 2.5rem 0 4rem;
+  min-height: 70vh;
+  background: #fff;
+}
+
+.admin h1 {
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  margin: 0.25rem 0 0;
+}
+
+.admin__bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.admin__gate {
+  max-width: 560px;
+}
+
+.admin__gate-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  align-items: flex-start;
+}
+
+.admin__gate-form label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #595563;
+}
+
+.admin__gate-form input {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  font: inherit;
+}
+
+.admin__warn {
+  margin: 1rem 0;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background: #fdf2f8;
+  border: 1px solid #f0c9e0;
+  color: #8a1c5c;
+  font-size: 0.9rem;
+}
+
+.admin__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  border-bottom: 1px solid #e5e7eb;
+  margin-bottom: 1.5rem;
+}
+
+.admin__tab {
+  border: none;
+  background: none;
+  padding: 0.75rem 1rem;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #595563;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+
+.admin__tab.is-active {
+  color: var(--brand-primary, #7a1fa2);
+  border-bottom-color: var(--brand-primary, #7a1fa2);
+}
+
+.admin__panel-head {
+  margin-bottom: 1.25rem;
+}
+
+.admin__panel-head h2 {
+  font-size: 1.4rem;
+  margin: 0 0 0.35rem;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+
+.admin__panel-head p {
+  margin: 0;
+  color: #595563;
+  font-size: 0.92rem;
+}
+
+.admin__card {
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+  background: #fafafc;
+}
+
+.admin__card h3 {
+  margin: 0 0 1rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #111;
+}
+
+.admin__form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.85rem;
+}
+
+.admin__form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #595563;
+}
+
+.admin__form input,
+.admin__form select {
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #111;
+  background: #fff;
+}
+
+.admin__check {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.5rem !important;
+  align-self: end;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.85rem !important;
+}
+
+.admin__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.admin__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
+  color: #595563;
+}
+
+.admin__toolbar input,
+.admin__toolbar select {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  font: inherit;
+  margin-left: 0.4rem;
+}
+
+.admin__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.admin__table th {
+  text-align: left;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #595563;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.admin__table td {
+  padding: 0.7rem 0.75rem;
+  border-bottom: 1px solid #f1f2f4;
+  vertical-align: top;
+}
+
+.admin__table tr.is-hidden td {
+  color: #9ca3af;
+}
+
+.admin__muted {
+  color: #9ca3af;
+  font-size: 0.82rem;
+}
+
+/* Sits under the coordinate inputs, spanning the whole form grid. */
+.admin__hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.admin__coords {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+  color: #4b5563;
+}
+
+/* Dish photo thumbnail — the panel is where the team checks that every row has
+   the photo it claims, so the image has to be visible in the list, not just a
+   filename. */
+.admin__thumb {
+  width: 64px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #e5e7eb;
+  background: #fafafc;
+  display: block;
+}
+
+.admin__thumb.is-large {
+  grid-column: 1 / -1;
+  width: 180px;
+  height: 108px;
+  margin: 0;
+}
+
+/* Motif swatch in the Seasonal art tab — the art itself is the preview. */
+.admin__art-preview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fafafc;
+  color: var(--brand-primary, #7a1fa2);
+}
+
+.admin__table .admin__art-preview {
+  width: 56px;
+  height: 44px;
+}
+
+.admin__row-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.admin__row-actions button {
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  border-radius: 999px;
+  padding: 0.3rem 0.7rem;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #111;
+  cursor: pointer;
+  margin-left: 0.35rem;
+}
+
+.admin__row-actions button:hover {
+  border-color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7a1fa2);
+}
+
+.admin__row-actions button.is-danger:hover {
+  border-color: #dc2626;
+  color: #dc2626;
+}
+
+.admin__pill {
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.admin__status {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #595563;
+}
+
+.admin__status.is-confirmed,
+.admin__status.is-preparing,
+.admin__status.is-ready,
+.admin__status.is-delivering {
+  color: var(--brand-primary, #7a1fa2);
+}
+
+.admin__status.is-cancelled {
+  color: #dc2626;
+}
+
+.admin__link {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--brand-primary, #7a1fa2);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.admin__order-items {
+  margin: 0.75rem 0;
+  padding-left: 1.1rem;
+}
+
+@media (max-width: 760px) {
+  .admin__table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+
+/* The placement set: a fieldset of checkboxes, not a single dropdown. */
+.admin__placements {
+  grid-column: 1 / -1;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 0.75rem 1rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+}
+
+.admin__placements legend {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #4b5563;
+  padding: 0 0.35rem;
+}

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "716841943589",
+    "project_id": "sushi-chef-cambodia",
+    "storage_bucket": "sushi-chef-cambodia.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:716841943589:android:cdc7e7324d36d1a049b5cc",
+        "android_client_info": {
+          "package_name": "com.sushichef.sushi_chef"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCTFRIXf7QTbTfua2FT_PudjeKbR5Ykonw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

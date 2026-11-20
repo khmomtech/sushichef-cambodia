@@ -1,0 +1,421 @@
+/* Full-width hero slider.
+   Three layouts share the viewport height so switching slides never makes the
+   page jump: only the contents change, never the frame. */
+
+.hero-slider {
+  position: relative;
+  /* Fills the hero section, which is a full-height flex column; the marquee
+     below it keeps its natural height. */
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: #fff;
+  overflow: hidden;
+}
+
+.hero-slider__viewport {
+  position: relative;
+  flex: 1 1 auto;
+  /* A floor so the slide cannot collapse on a short window, and no fixed
+     min-height: the section decides the height. */
+  min-height: 420px;
+}
+
+.hero-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(1.015);
+  transition: opacity 0.6s ease, transform 0.9s ease, visibility 0.6s;
+}
+
+.hero-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide {
+    transition: opacity 0.01s linear;
+    transform: none;
+  }
+}
+
+.hero-slide__inner {
+  display: grid;
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  width: 100%;
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+/* ---------- copy ---------- */
+/* No width cap here: `ch` is measured in the element's own font size (16px), so
+   a 44ch cap came out ~370px and broke "A LiTTLE JAPAN" into three lines. The
+   body paragraph still caps itself at 34ch. */
+.hero-slide__copy {
+  min-width: 0;
+}
+
+.hero-slide__eyebrow {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ed-accent, #7a1fa2);
+  margin-bottom: 1rem;
+}
+
+.hero-slide__title {
+  font-size: var(--ed-display, clamp(2.2rem, 5.2vw, 4.4rem));
+  line-height: var(--ed-display-line, 0.94);
+  font-weight: 800;
+  margin: 0 0 1.15rem;
+  color: var(--ed-ink, #111);
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+}
+
+.hero-slide__title i {
+  font-style: normal;
+  text-transform: lowercase;
+}
+
+.hero-slide__body {
+  max-width: 34ch;
+  font-size: clamp(1rem, 1.4vw, 1.15rem);
+  color: #595563;
+  margin: 0 0 1.75rem;
+}
+
+.hero-slide__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.hero-slide__stats {
+  display: flex;
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+  margin: 0 0 1.75rem;
+}
+
+.hero-slide__stats dt {
+  order: 2;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ffffffb3;
+  margin-top: 0.35rem;
+}
+
+.hero-slide__stats dd {
+  order: 1;
+  margin: 0;
+  font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+}
+
+.hero-slide__stats > div {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- layouts ---------- */
+
+/* split: copy + framed photograph, the original hero */
+.hero-slide.layout-split .hero-slide__inner {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+}
+
+/* brand: no photograph — the brand purple is the whole field */
+.hero-slide.layout-brand {
+  background: var(--ed-accent, #7a1fa2);
+}
+
+.hero-slide.layout-brand .hero-slide__inner {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+}
+
+.hero-slide.layout-brand .hero-slide__title,
+.hero-slide.layout-brand .hero-slide__body {
+  color: #fff;
+}
+
+.hero-slide.layout-brand .hero-slide__eyebrow {
+  color: var(--ed-accent-soft, #ebdcf7);
+}
+
+.hero-slide.layout-brand .btn--primary {
+  background: #fff;
+  color: var(--ed-accent, #7a1fa2);
+  border-color: #fff;
+}
+
+/* `.btn--outline` fills white, so white text on it disappeared entirely on the
+   purple slide. */
+.hero-slide.layout-brand .btn--outline {
+  background: transparent;
+  color: #fff;
+  border-color: #ffffff80;
+}
+
+.hero-slide.layout-brand .btn--outline:hover {
+  background: #ffffff1f;
+}
+
+/* cover: photograph behind the copy, plum gradient for contrast */
+.hero-slide.layout-cover {
+  background: #2b0b3a;
+}
+
+.hero-slide__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.hero-slide__backdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 60%;
+}
+
+/* Plum, not black: the brand rule is that no section background is black. */
+.hero-slide__backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(100deg, rgba(38, 8, 52, 0.94) 0%, rgba(58, 12, 80, 0.82) 42%, rgba(58, 12, 80, 0.15) 76%),
+    linear-gradient(0deg, rgba(38, 8, 52, 0.5), rgba(38, 8, 52, 0) 55%);
+}
+
+.hero-slide.layout-cover .hero-slide__inner {
+  position: relative;
+  z-index: 1;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.hero-slide.layout-cover .hero-slide__copy {
+  max-width: 40ch;
+}
+
+.hero-slide.layout-cover .hero-slide__title,
+.hero-slide.layout-cover .hero-slide__body {
+  color: #fff;
+}
+
+.hero-slide.layout-cover .hero-slide__body {
+  color: #f0e3f8;
+}
+
+.hero-slide.layout-cover .hero-slide__eyebrow {
+  color: var(--ed-accent-soft, #ebdcf7);
+}
+
+/* ---------- art ---------- */
+.hero-slide__art {
+  position: relative;
+  margin: 0;
+}
+
+.hero-slide__art img {
+  width: 100%;
+  /* Capped so a tall window does not push the photo past the fold. */
+  max-height: min(58svh, 560px);
+  object-fit: cover;
+  border-radius: 28px;
+  display: block;
+}
+
+.hero-slide__art figcaption {
+  margin-top: 0.6rem;
+  font-size: 0.72rem;
+  color: #9ca3af;
+  text-align: right;
+}
+
+/* ---------- controls ----------
+   The arrows sit bottom-right and the dots bottom-left. Earlier they were
+   vertically centred at the viewport edges, which put them straight through the
+   headline on wide screens. */
+.hero-slider__controls {
+  position: absolute;
+  right: clamp(1rem, 3vw, 2rem);
+  bottom: clamp(0.9rem, 2vw, 1.5rem);
+  display: flex;
+  gap: 0.5rem;
+  z-index: 3;
+}
+
+.hero-slider__arrow {
+  pointer-events: auto;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid #ffffff59;
+  background: #ffffffeb;
+  color: var(--ed-accent, #7a1fa2);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.hero-slider__arrow:hover {
+  background: var(--ed-accent, #7a1fa2);
+  color: #fff;
+  transform: scale(1.06);
+}
+
+.hero-slider__dots {
+  position: absolute;
+  bottom: clamp(1.15rem, 2.4vw, 1.8rem);
+  left: clamp(1rem, 3vw, 2rem);
+  display: flex;
+  gap: 0.5rem;
+  z-index: 3;
+}
+
+.hero-slider__dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid #7a1fa280;
+  background: #fff;
+  cursor: pointer;
+  transition: width 0.25s ease, background 0.25s ease;
+}
+
+.hero-slider__dot.is-active {
+  width: 26px;
+  background: var(--ed-accent, #7a1fa2);
+  border-color: var(--ed-accent, #7a1fa2);
+}
+
+/* On the photo and brand slides a purple dot is nearly invisible, so the dots
+   invert there. The active layout is exposed as a data attribute on the root. */
+.hero-slider[data-layout='brand'] .hero-slider__dot,
+.hero-slider[data-layout='cover'] .hero-slider__dot {
+  background: #ffffff66;
+  border-color: #ffffffb3;
+}
+
+.hero-slider[data-layout='brand'] .hero-slider__dot.is-active,
+.hero-slider[data-layout='cover'] .hero-slider__dot.is-active {
+  background: #fff;
+  border-color: #fff;
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 860px) {
+  /* The slides are absolutely positioned, so the frame is only as tall as this
+     min-height — anything taller overflows above AND below it. At 390×844 the
+     content was 783px inside a 692px frame: the photo slid up under the sticky
+     header (clipping the words baked into it) and the "Order now" button slid
+     down underneath the dots. Keep the frame, shrink the content. */
+  .hero-slider__viewport {
+    min-height: clamp(560px, 82vh, 720px);
+  }
+
+  .hero-slide.layout-split .hero-slide__inner,
+  .hero-slide.layout-brand .hero-slide__inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.1rem;
+  }
+
+  /* Bottom padding is the reservation for the dots and arrows; without it the
+     controls sit on top of the buttons. `.hero-slide__inner` cannot carry it —
+     it also has the `.container` class, whose padding wins — so the reserve
+     lives on the slide and the copy block is bottom-aligned above it. */
+  .hero-slide.layout-split,
+  .hero-slide.layout-brand {
+    align-items: end;
+    padding-bottom: 4.4rem;
+  }
+
+  .hero-slide .hero-slide__inner {
+    padding-block: 0;
+  }
+
+  /* Art first on phones, as the original hero did. */
+  .hero-slide.layout-split .hero-slide__art {
+    order: -1;
+  }
+
+  .hero-slide.layout-brand .hero-slide__art {
+    display: none;
+  }
+
+  .hero-slide__art img {
+    /* A square photo at full width is 366px on a 390px screen — nearly half the
+       fold. Let the frame be the crop instead, anchored to the top because the
+       words baked into the artwork sit at the very top of the source image. */
+    max-height: 37svh;
+    object-position: center top;
+    border-radius: 18px;
+  }
+
+  .hero-slide__art figcaption {
+    margin-top: 0.35rem;
+    font-size: 0.66rem;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hero-slide__eyebrow {
+    margin-bottom: 0.45rem;
+    font-size: 0.66rem;
+  }
+
+  .hero-slide__title {
+    font-size: clamp(1.85rem, 8vw, 2.4rem);
+    margin-bottom: 0.6rem;
+  }
+
+  .hero-slide__body {
+    max-width: none;
+    font-size: 0.93rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .hero-slide__actions {
+    gap: 0.6rem;
+  }
+
+  /* Button.css sets `width: 100%` below 640px, which stacked the two CTAs into
+     two full-width bars and pushed the second one under the ticker. */
+  .hero-slide .hero-slide__actions > .btn {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .hero-slider__arrow {
+    width: 38px;
+    height: 38px;
+    font-size: 1.2rem;
+  }
+
+  .hero-slide__stats {
+    gap: 1.25rem;
+  }
+}

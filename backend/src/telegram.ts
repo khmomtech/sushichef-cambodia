@@ -1,0 +1,621 @@
+/**
+ * Staff operations bot.
+ *
+ * The app has no back-of-house UI, so the "advance kitchen step" button in the
+ * customer app is demo scaffolding. This bot is the real equivalent: a new order
+ * lands in the staff chat with a button that moves it forward, and every press
+ * goes through the same state machine the API uses.
+ *
+ * Deliberately **advance only**. Cancelling refunds money, and that path lives in
+ * routes/orders.ts; duplicating it here would be a second implementation of a
+ * refund to keep in sync.
+ */
+import { db } from './db';
+import { nextStatus, statusLabel } from './flow';
+import { publish } from './realtime';
+import { sendOrderPush } from './push';
+import { recallTurns, rememberTurn } from './chatHistory';
+import { sttEnabled, transcribe } from './stt';
+import { isSupportChat, MEDIA_REPLY, replyTo as supportReply, withTranscript } from './support';
+import { confirmLoginStart, isLoginPayload, type TelegramSender } from './auth/telegramLogin';
+import { recordSharedPhone, sharedPhoneReply } from './auth/telegramPhone';
+
+const API = 'https://api.telegram.org';
+
+function token() {
+  return process.env.TELEGRAM_BOT_TOKEN?.trim() ?? '';
+}
+
+/** Staff chat(s) allowed to act. Empty means "nobody may change an order yet". */
+function allowedChats() {
+  return (process.env.TELEGRAM_CHAT_IDS ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
+}
+
+export function telegramEnabled() {
+  return token().length > 0;
+}
+
+/** Cached: `getMe` is needed once per process to build sign-in deep links. */
+let cachedUsername: string | null = null;
+
+export async function botUsername(): Promise<string | null> {
+  if (cachedUsername) return cachedUsername;
+  const configured = process.env.TELEGRAM_LOGIN_BOT?.trim().replace(/^@/, '');
+  if (configured) {
+    cachedUsername = configured;
+    return cachedUsername;
+  }
+  const result = (await call('getMe', {})) as { result?: { username?: string } } | null;
+  const username = result?.result?.username;
+  if (username) cachedUsername = username;
+  return username ?? null;
+}
+
+/**
+ * `/start [payload]`. With an `auth_` payload this completes a sign-in; without
+ * one it is a normal greeting, so a customer who found the bot by search is not
+ * answered with "invalid link".
+ */
+async function handleStart(
+  chatId: string,
+  payload: string | undefined,
+  from: TelegramSender | undefined,
+) {
+  if (!payload || !isLoginPayload(payload)) {
+    await call('sendMessage', {
+      chat_id: chatId,
+      text: 'Welcome to Sushi Chef 🍣\n\nOrder from the app — this chat is for questions and order updates.',
+    });
+    return;
+  }
+
+  const result = from
+    ? await confirmLoginStart(payload, from)
+    : ('unknown' as const);
+
+  if (result === 'linked') {
+    // The Bot API has no phone number on a user object — the only way to get one
+    // is this button, which sends `message.contact` with the number Telegram
+    // itself attests. Offered right after sign-in, when the customer is looking
+    // at the chat anyway.
+    await call('sendMessage', {
+      chat_id: chatId,
+      text:
+        '✅ Signed in. Go back to the app — it will continue on its own.\n\n' +
+        'Want your number on the account? Tap the button below so the driver ' +
+        'and the kitchen can reach you.',
+      reply_markup: {
+        keyboard: [[{ text: '📱 Share my phone number', request_contact: true }]],
+        resize_keyboard: true,
+        one_time_keyboard: true,
+      },
+    });
+    console.log(`[telegram] login payload ${result} from chat ${chatId}`);
+    return;
+  }
+
+  const text =
+    result === 'expired'
+      ? 'This sign-in link has expired. Tap “Continue with Telegram” in the app again.'
+      : result === 'used'
+        ? 'This link was already used. Start again from the app.'
+        : 'This sign-in link is not valid. Open the app and tap “Continue with Telegram”.';
+  await call('sendMessage', { chat_id: chatId, text });
+  console.log(`[telegram] login payload ${result} from chat ${chatId}`);
+}
+
+/**
+ * `message.contact` — sent only when someone taps a `request_contact` button.
+ * Telegram attests the owner, so the number is stored as verified.
+ */
+async function handleContact(
+  chatId: string,
+  from: TelegramSender | undefined,
+  contact: { phone_number?: string; user_id?: number } | undefined,
+) {
+  if (!from || !contact?.phone_number) return;
+
+  const result = await recordSharedPhone({
+    telegramUserId: String(from.id),
+    contactUserId: contact.user_id ?? null,
+    phoneNumber: contact.phone_number,
+  });
+
+  const reply = sharedPhoneReply(result);
+  await call('sendMessage', {
+    chat_id: chatId,
+    text: reply.text,
+    ...(reply.removeKeyboard ? { reply_markup: { remove_keyboard: true } } : {}),
+  });
+  console.log(`[telegram] shared contact ${result.status} from chat ${chatId}`);
+}
+
+// Telegram's inline keyboard field is `callback_data`; `data` is rejected with
+// "can't parse InlineKeyboardButton: Text buttons are not allowed".
+type Button = { text: string; callback_data: string };
+type Keyboard = { inline_keyboard: Button[][] };
+
+async function call(method: string, body: Record<string, unknown>) {
+  if (!telegramEnabled()) return null;
+  try {
+    const response = await fetch(`${API}/bot${token()}/${method}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = (await response.json()) as { ok?: boolean; result?: unknown; description?: string };
+    if (!data.ok) console.warn(`[telegram] ${method} failed: ${data.description ?? 'unknown'}`);
+    return data;
+  } catch (error) {
+    console.warn(`[telegram] ${method} unreachable:`, error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
+function money(cents: number) {
+  return `$${(cents / 100).toFixed(2)}`;
+}
+
+function nextButton(orderId: string, mode: string, status: string): Keyboard | undefined {
+  const next = nextStatus(mode, status);
+  if (!next) return undefined;
+  // A pickup order has no "out for delivery" step, so the labels are explicit.
+  const label =
+    next === 'PREPARING'
+      ? '🍳 Start preparing'
+      : next === 'READY'
+        ? mode === 'DELIVERY'
+          ? '📦 Packed'
+          : '✅ Ready for pickup'
+        : next === 'DELIVERING'
+          ? '🛵 Out for delivery'
+          : '🏁 Complete';
+  return { inline_keyboard: [[{ text: label, callback_data: `adv:${orderId}` }]] };
+}
+
+function cardText(order: {
+  code: string;
+  mode: string;
+  status: string;
+  totalCents: number;
+  contactName: string;
+  contactPhone: string;
+  address: string | null;
+  items: { quantity: number; nameSnapshot: string }[];
+  store: { name: string };
+}) {
+  const lines = [
+    `<b>${order.code}</b> · ${order.mode} · ${money(order.totalCents)}`,
+    `${statusLabel(order.status, order.mode)}${order.status === 'CANCELLED' ? '' : ''}`,
+    '',
+    ...order.items.map((i) => `${i.quantity}× ${i.nameSnapshot}`),
+    '',
+    `👤 ${order.contactName} · ${order.contactPhone}`,
+    `🏪 ${order.store.name}`,
+  ];
+  if (order.address) lines.push(`📍 ${order.address}`);
+  return lines.join('\n');
+}
+
+type OrderForCard = Parameters<typeof cardText>[0];
+// cardText() does not read the id, so it is not in its parameter type, but posting
+// a card needs it to address the button and the OrderCard row.
+type CardOrder = OrderForCard & { id: string };
+
+/**
+ * Sends a card to each chat and records the message id against the order.
+ *
+ * The ids go in the database, not a Map: a Map is emptied by every restart and
+ * deploy, which used to leave the previous card in the chat with its old button
+ * still live while a fresh card was posted beside it.
+ */
+async function postCard(order: CardOrder, chats: string[], heading = '🆕 <b>New order</b>') {
+  const body = {
+    text: `${heading}\n\n${cardText(order)}`,
+    parse_mode: 'HTML',
+    reply_markup: nextButton(order.id, order.mode, order.status) ?? { inline_keyboard: [] },
+  };
+
+  for (const chatId of chats) {
+    const result = (await call('sendMessage', { chat_id: chatId, ...body })) as {
+      result?: { message_id?: number };
+    } | null;
+
+    const messageId = result?.result?.message_id;
+    if (!messageId) continue;
+
+    await db.orderCard.upsert({
+      where: { orderId_chatId: { orderId: order.id, chatId } },
+      create: { orderId: order.id, chatId, messageId },
+      update: { messageId },
+    });
+  }
+}
+
+/** Posts a new order into the staff chat. Best effort: never fails the request. */
+export async function announceOrder(orderId: string) {
+  const chats = allowedChats();
+  if (!telegramEnabled() || chats.length === 0) return;
+
+  const order = await db.order.findUnique({
+    where: { id: orderId },
+    include: { items: true, store: true },
+  });
+  if (!order) return;
+
+  await postCard(order as CardOrder, chats);
+}
+
+/** Handles one button press. Returns a short reply for the callback toast. */
+async function advance(orderId: string): Promise<string> {
+  const order = await db.order.findUnique({ where: { id: orderId } });
+  if (!order) return 'Order not found';
+
+  const next = nextStatus(order.mode, order.status);
+  if (!next) return `Already ${statusLabel(order.status, order.mode).toLowerCase()}`;
+
+  const updated = await db.order.update({
+    where: { id: order.id },
+    data: { status: next },
+    include: { items: true, store: true },
+  });
+
+  // Same two transports the HTTP route uses, so the customer's app and phone
+  // update no matter which surface moved the order.
+  publish(order.userId, { type: 'order.updated', order: updated });
+  void sendOrderPush({
+    userId: order.userId,
+    orderId: updated.id,
+    code: updated.code,
+    status: updated.status,
+    title: updated.code,
+    body: statusLabel(updated.status, updated.mode),
+  });
+
+  // Edit the cards this order already has in every chat. Only when none is on
+  // record (a card that never posted, or rows lost) does this post a new one.
+  const existing = await db.orderCard.findMany({ where: { orderId: updated.id } });
+  const body = {
+    text: cardText(updated as OrderForCard),
+    parse_mode: 'HTML',
+    // An empty keyboard removes the button on the final step, so a completed
+    // order cannot be advanced again from a stale card.
+    reply_markup: nextButton(updated.id, updated.mode, updated.status) ?? { inline_keyboard: [] },
+  };
+
+  if (existing.length === 0) {
+    const chats = allowedChats();
+    if (chats.length > 0) await postCard(updated as CardOrder, chats, '<b>Order updated</b>');
+    return statusLabel(updated.status, updated.mode);
+  }
+
+  for (const card of existing) {
+    const result = await call('editMessageText', {
+      chat_id: card.chatId,
+      message_id: card.messageId,
+      ...body,
+    });
+
+    // "message is not modified" is what a second press on an already-correct
+    // card returns; it is not a failure and must not spawn a duplicate card.
+    const harmless = result?.description === 'Bad Request: message is not modified';
+    if (!result?.ok && !harmless) {
+      // The message was deleted, or the bot was removed from that chat.
+      await postCard(updated as CardOrder, [card.chatId], '<b>Order updated</b>');
+    }
+  }
+
+  return statusLabel(updated.status, updated.mode);
+}
+
+/**
+ * Answers a customer message. `asked` strips the addressing Telegram requires in
+ * a group whose bot still has privacy mode on (`/ask@sushichef_ops_bot ...`).
+ */
+const supportWindow = new Map<string, { start: number; count: number }>();
+const SUPPORT_MAX_PER_MINUTE = 8;
+
+/**
+ * True when this chat may still be answered this minute.
+ *
+ * A single chat cannot be allowed to flood the group; over the limit the bot
+ * stays quiet rather than replying to everything or getting rate-limited by
+ * Telegram for the whole restaurant. Shared by text and media replies, so a
+ * sticker storm cannot spend the budget twice.
+ */
+function allowReply(chatId: string): boolean {
+  const now = Date.now();
+  const window = supportWindow.get(chatId);
+  if (window && now - window.start < 60_000) {
+    if (window.count >= SUPPORT_MAX_PER_MINUTE) return false;
+    window.count += 1;
+    return true;
+  }
+  supportWindow.set(chatId, { start: now, count: 1 });
+  return true;
+}
+
+async function handleSupport(
+  chatId: string,
+  text: string,
+  inGroup: boolean,
+  messageId?: number,
+  heardFrom?: string,
+) {
+  if (!allowReply(chatId)) return;
+
+  const asked = text
+    .replace(/^\/ask(@\w+)?\s*/i, '')
+    .replace(/^@\w+\s*/i, '')
+    .trim();
+  if (asked.length === 0) return;
+
+  // History makes a follow-up work: "and how much is that?" needs to know what
+  // "that" was. It is also billed on every AI call, so it stays short.
+  const reply = await supportReply(asked, { inGroup, history: recallTurns(chatId) });
+  rememberTurn(chatId, { role: 'user', content: asked });
+  // Tags are for Telegram, not for the model.
+  rememberTurn(chatId, { role: 'assistant', content: reply.text.replace(/<[^>]+>/g, '') });
+  await call('sendMessage', {
+    chat_id: chatId,
+    text: withTranscript(reply.text, heardFrom),
+    parse_mode: 'HTML',
+    reply_to_message_id: messageId,
+    allow_sending_without_reply: true,
+  });
+}
+
+/**
+ * A customer sent a voice note, photo or file.
+ *
+ * A voice note is transcribed and answered like typed text, so the customer can
+ * just speak. Anything else — or a failed transcription — gets the written
+ * notice, because staying silent reads as "nobody is there".
+ */
+async function handleMedia(
+  chatId: string,
+  messageId: number | undefined,
+  media: string,
+  message: Record<string, unknown>,
+  inGroup: boolean,
+) {
+  if (media === 'voice' || media === 'audio') {
+    const clip = message[media] as { file_id?: string } | undefined;
+    if (clip?.file_id && sttEnabled()) {
+      const audio = await downloadVoice(clip.file_id);
+      const heard = audio ? await transcribe(audio.bytes, 'voice.ogg', audio.mimeType) : null;
+      if (heard) {
+        console.log(`[telegram] transcribed voice (${heard.length} chars): ${heard.slice(0, 80)}`);
+        await handleSupport(chatId, heard, inGroup, messageId, heard);
+        return;
+      }
+    }
+  }
+
+  if (!allowReply(chatId)) return;
+  await call('sendMessage', {
+    chat_id: chatId,
+    text: MEDIA_REPLY,
+    reply_to_message_id: messageId,
+    allow_sending_without_reply: true,
+  });
+}
+
+/** Fetch a Telegram-hosted file's bytes (`getFile` gives a temporary path). */
+async function downloadVoice(fileId: string): Promise<{ bytes: Uint8Array; mimeType: string } | null> {
+  const info = await call('getFile', { file_id: fileId });
+  const path = (info?.result as { file_path?: string } | undefined)?.file_path;
+  if (!path) return null;
+  try {
+    const response = await fetch(`${API}/file/bot${token()}/${path}`);
+    if (!response.ok) {
+      console.warn(`[telegram] download failed: ${response.status}`);
+      return null;
+    }
+    return {
+      bytes: new Uint8Array(await response.arrayBuffer()),
+      mimeType: response.headers.get('content-type') ?? 'audio/ogg',
+    };
+  } catch (error) {
+    console.warn('[telegram] download unreachable:', error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
+/** The message fields that carry something the bot cannot read. */
+const MEDIA_FIELDS = [
+  'voice',
+  'audio',
+  'video',
+  'video_note',
+  'photo',
+  'document',
+  'location',
+  'contact',
+] as const;
+
+function mediaKind(message: Record<string, unknown>): string | null {
+  for (const field of MEDIA_FIELDS) if (message[field]) return field;
+  return null;
+}
+
+async function handleUpdate(update: {
+  update_id: number;
+  message?: {
+    message_id: number;
+    chat: { id: number; type?: string };
+    from?: TelegramSender & { is_bot?: boolean };
+    text?: string;
+    voice?: unknown;
+    audio?: unknown;
+    video?: unknown;
+    video_note?: unknown;
+    photo?: unknown;
+    document?: unknown;
+    location?: unknown;
+    contact?: { phone_number?: string; first_name?: string; user_id?: number };
+  };
+  callback_query?: { id: string; data?: string; message?: { chat: { id: number } }; from: { id: number } };
+}) {
+  const chats = allowedChats();
+
+  // Log every update with its chat id and kind. Without this a button press that
+  // never reaches the process looks identical to one that was handled and failed.
+  const chatId =
+    update.callback_query
+      ? String(update.callback_query.message?.chat.id ?? '')
+      : String(update.message?.chat.id ?? '');
+  const kind = update.callback_query
+    ? `callback ${update.callback_query.data ?? ''}`
+    : `message ${update.message?.text?.trim().split(/\s+/)[0] ?? mediaKind(update.message ?? {}) ?? '(no text)'}`;
+  console.log(`[telegram] ${kind} from chat ${chatId}`);
+
+  // A shared phone number arrives as a contact message with no text. Handled
+  // before the media branch, which would otherwise answer "I can't read that".
+  if (update.message?.contact) {
+    if (update.message.from?.is_bot) return;
+    await handleContact(chatId, update.message.from, update.message.contact);
+    return;
+  }
+
+  // Voice notes, photos and files reach this point with no text. Dropping them
+  // silently looked like the bot was offline — answer with the written notice.
+  // Stickers are deliberately excluded: they are how people say hello here.
+  if (update.message && !update.message.text) {
+    if (update.message.from?.is_bot) return;
+    const media = mediaKind(update.message as Record<string, unknown>);
+    if (!media) return;
+    const chatType = update.message.chat.type ?? 'private';
+    // Private chats always get an answer; a group only if it is a support chat.
+    if (!isSupportChat(chatId) && chatType !== 'private') return;
+    await handleMedia(
+      chatId,
+      update.message.message_id,
+      media,
+      update.message as Record<string, unknown>,
+      chatType !== 'private',
+    );
+    return;
+  }
+
+  if (update.message?.text) {
+    const text = update.message.text.trim();
+    const chatType = update.message.chat.type ?? 'private';
+
+    // Never answer a bot: two bots in one group that reply to each other would
+    // loop until Telegram rate-limits the account.
+    if (update.message.from?.is_bot) return;
+
+    // Telegram sign-in rides on the same poller. Handled before the support
+    // brain so a sign-in payload is never answered as a product question.
+    const startCommand = /^\/start(?:@\w+)?(?:\s+(\S+))?$/i.exec(text);
+    if (startCommand) {
+      await handleStart(chatId, startCommand[1], update.message.from);
+      return;
+    }
+
+    // Public support: the configured support group, or any private chat that is
+    // not one of the staff chats (a customer who found the bot directly).
+    //
+    // A staff *private* chat is a special case: `/orders` and `/whoami` still work
+    // there, but anything else is answered by the support brain. Without this the
+    // owner's own DM — the one place the customer experience is easy to try —
+    // answered every question with the staff help line.
+    const isStaffCommand = /^\/(orders|whoami)\b/i.test(text);
+    const isSupport =
+      isSupportChat(chatId) ||
+      (chatType === 'private' && (!chats.includes(chatId) || !isStaffCommand));
+    if (isSupport) {
+      await handleSupport(chatId, text, chatType !== 'private', update.message.message_id);
+      return;
+    }
+    // /whoami works from any chat so setup is possible before the allowlist is
+    // filled in; everything else requires membership of it.
+    if (text.startsWith('/whoami')) {
+      await call('sendMessage', {
+        chat_id: chatId,
+        text: `This chat id is <code>${chatId}</code>.\nAdd it to TELEGRAM_CHAT_IDS to let staff move orders from here.`,
+        parse_mode: 'HTML',
+      });
+      return;
+    }
+    if (chats.length > 0 && !chats.includes(chatId)) {
+      await call('sendMessage', { chat_id: chatId, text: 'This chat is not authorised for this restaurant.' });
+      return;
+    }
+    if (text.startsWith('/orders')) {
+      const active = await db.order.findMany({
+        where: { status: { in: ['CONFIRMED', 'PREPARING', 'READY', 'DELIVERING'] } },
+        orderBy: { createdAt: 'asc' },
+        include: { items: true, store: true },
+      });
+      const body = active.length
+        ? active.map((o) => `${o.code} · ${statusLabel(o.status, o.mode)} · ${money(o.totalCents)}`).join('\n')
+        : 'No active orders.';
+      await call('sendMessage', { chat_id: chatId, text: body });
+      return;
+    }
+    await call('sendMessage', {
+      chat_id: chatId,
+      text: 'Commands: /orders — active orders · /whoami — this chat id',
+    });
+    return;
+  }
+
+  if (update.callback_query) {
+    const query = update.callback_query;
+    if (chats.length === 0 || !chats.includes(chatId)) {
+      await call('answerCallbackQuery', { callback_query_id: query.id, text: 'Not authorised' });
+      return;
+    }
+    const data = query.data ?? '';
+    if (!data.startsWith('adv:')) {
+      await call('answerCallbackQuery', { callback_query_id: query.id, text: 'Unknown action' });
+      return;
+    }
+    const reply = await advance(data.slice(4));
+    await call('answerCallbackQuery', { callback_query_id: query.id, text: reply });
+  }
+}
+
+let polling = false;
+let offset = 0;
+
+/**
+ * Long-polling instead of a webhook: no public HTTPS endpoint is required, so
+ * this works on a laptop on the restaurant wifi.
+ */
+export function startTelegramPolling() {
+  if (!telegramEnabled() || polling) return;
+  polling = true;
+
+  const loop = async () => {
+    while (polling) {
+      const response = (await call('getUpdates', {
+        offset,
+        timeout: 25,
+        allowed_updates: ['message', 'callback_query'],
+      })) as { result?: { update_id: number }[] } | null;
+
+      for (const update of response?.result ?? []) {
+        offset = update.update_id + 1;
+        try {
+          await handleUpdate(update as Parameters<typeof handleUpdate>[0]);
+        } catch (error) {
+          console.warn('[telegram] update failed:', error instanceof Error ? error.message : error);
+        }
+      }
+      if (!response) await new Promise((resolve) => setTimeout(resolve, 5000));
+    }
+  };
+
+  void loop();
+  console.log('[telegram] polling for staff updates');
+}
+
+export function telegramStatus() {
+  return { enabled: telegramEnabled(), staffChats: allowedChats().length };
+}

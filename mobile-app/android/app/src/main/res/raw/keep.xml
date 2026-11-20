@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Keeps the monochrome status-bar icon in the release build.
+
+  Nothing references ic_notification from a layout or manifest: the notification
+  plugin looks it up by name at runtime, so the resource shrinker treats it as
+  unused and drops it. The failure is silent — the icon just never appears.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_notification" />

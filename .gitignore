@@ -1,0 +1,39 @@
+# Credentials — never commit
+backend/firebase-service-account.json
+backend/.env
+**/google-services.json.bak
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Local database
+backend/prisma/dev.db
+backend/prisma/dev.db-journal
+
+# Flutter / Dart
+mobile-app/.dart_tool/
+mobile-app/build/
+mobile-app/.flutter-plugins
+mobile-app/.flutter-plugins-dependencies
+mobile-app/android/.gradle/
+mobile-app/android/local.properties
+mobile-app/ios/Pods/
+mobile-app/ios/.symlinks/
+
+# Android release signing — the upload key is a credential
+mobile-app/android/key.properties
+mobile-app/android/*.jks
+mobile-app/android/*.keystore
+
+# Built web bundle
+frontend/dist/
+
+# OS / editor
+.DS_Store
+*.log
+
+# Project-local MySQL instance (scripts/mysql-local.sh)
+backend/.mysql/
+# Pre-migration .env kept for rollback
+backend/.env.sqlite.bak

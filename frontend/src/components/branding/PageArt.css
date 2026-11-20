@@ -1,0 +1,87 @@
+/* Seasonal decoration layer.
+   Fixed so a decoration stays in the corner while the page scrolls, and
+   pointer-events: none so it can never eat a tap. Opacity is deliberately low:
+   this is a watermark, not a poster. */
+.page-art {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.page-art__layer {
+  position: absolute;
+  inset: 0;
+  /* Three presets instead of a raw opacity slider — the panel cannot produce a
+     decoration that hides the menu. */
+  opacity: 0.17;
+}
+
+.page-art__layer--medium {
+  opacity: 0.28;
+}
+
+.page-art__layer--bold {
+  opacity: 0.4;
+}
+
+.page-art__motif {
+  position: absolute;
+  display: block;
+  color: var(--brand-primary, #7a1fa2);
+  animation: page-art-float 15s ease-in-out infinite alternate;
+  animation-delay: var(--delay, 0s);
+  will-change: transform;
+}
+
+.page-art__motif svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(var(--rotate, 0deg));
+}
+
+/* The one "soft" element inside a motif — the blossom centre, the ribbon, etc. */
+.pa-soft {
+  fill: var(--brand-secondary, #a445c1);
+  opacity: 0.8;
+}
+
+@keyframes page-art-float {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -16px, 0);
+  }
+}
+
+/* Anyone who asked for less motion gets a still layer, and it never prints. */
+@media (prefers-reduced-motion: reduce) {
+  .page-art__motif {
+    animation: none;
+  }
+}
+
+@media print {
+  .page-art {
+    display: none;
+  }
+}
+
+/* On a phone the corners are where the thumb goes; shrink the art so it stays
+   out of the reading column. The scale goes on the svg, not the wrapper: the
+   wrapper's transform belongs to the float animation and would win. */
+/* Phones: the overlay is off.
+   Page content runs edge-to-edge at 390px, so a fixed motif always lands on a
+   heading — measured overlapping "Your cart.", "Checkout." and "Sign in." by
+   100–170px. There is no position that clears a full-width text column, so the
+   event is carried by the two placed marks instead: the header badge and the
+   footer mark, both of which sit in reserved space and were measured clear of
+   every text node. */
+@media (max-width: 600px) {
+  .page-art {
+    display: none;
+  }
+}

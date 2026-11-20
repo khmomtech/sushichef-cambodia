@@ -1,0 +1,767 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../api.dart';
+import '../art.dart';
+import '../state.dart';
+import '../theme.dart';
+import '../widgets.dart';
+import 'item_detail.dart';
+import 'order_detail.dart';
+
+/// Brown-style home: store strip, one hero decision, then the usual.
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({
+    super.key,
+    required this.onOpenMenu,
+    required this.onOpenOrders,
+    required this.onOpenRewards,
+    required this.onOpenAccount,
+    this.ordersRefreshToken = 0,
+  });
+
+  final ValueChanged<String> onOpenMenu;
+  final VoidCallback onOpenOrders;
+  final VoidCallback onOpenRewards;
+  final VoidCallback onOpenAccount;
+  final int ordersRefreshToken;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  Future<MenuResponse>? _menu;
+  Future<List<OrderModel>>? _orders;
+  bool _booted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_booted) return;
+    _booted = true;
+    _reload();
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.ordersRefreshToken != widget.ordersRefreshToken) _reload();
+  }
+
+  void _reload() {
+    final app = AppScope.of(context);
+    setState(() {
+      _menu = Api.instance.menu();
+      _orders = app.session.isSignedIn
+          ? Api.instance.orders()
+          : Future<List<OrderModel>>.value(const <OrderModel>[]);
+    });
+    if (app.cart.stores.isEmpty) {
+      unawaited(_loadStores(app.cart));
+    }
+  }
+
+  Future<void> _loadStores(CartController cart) async {
+    try {
+      cart.setStores(await Api.instance.stores());
+    } on ApiException {
+      // Leave it empty; _pickStore retries on demand.
+    }
+  }
+
+  Future<void> _refresh() async {
+    _reload();
+    await Future.wait([?_menu, ?_orders]).catchError((_) => <Object>[]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final session = app.session;
+    final cart = app.cart;
+
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      color: AppColors.plum700,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      session.isSignedIn ? 'SUSHI CLUB MEMBER' : 'WELCOME',
+                      style: AppText.eyebrow.copyWith(color: AppColors.plum700),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const BrandLockup(compact: true),
+                        // Seasonal mark, top-right of the logo in the space the
+                        // wordmark reserves — the same spot the website uses.
+                        const SizedBox(width: 8),
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 2),
+                          child: PageArtMark(page: 'home', placement: 'logo'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              // Two circle buttons used to sit here: a QR "scan" that answered
+              // "table scanning arrives with dine-in ordering" and a bell that
+              // always answered "no new notifications". Neither feature exists,
+              // and docs/BROWN_CLONE_SPEC.md already refused to copy Brown's scan
+              // FAB for exactly this reason — a stub button is a lie.
+            ],
+          ),
+          const SizedBox(height: 14),
+          _StoreStrip(
+            storeName: cart.store == null
+                ? 'Phnom Penh'
+                : '${cart.store!.city} · ${cart.store!.name}'
+                      '${cart.store!.acceptingOrders ? '' : ' · closed'}',
+            closed: cart.store != null && !cart.store!.acceptingOrders,
+            onTap: () => _pickStore(context, cart),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            session.isSignedIn
+                ? AppText.upper(
+                    'Hello, ${(session.user!.name ?? 'there').split(' ').first}.',
+                  )
+                : 'A LITTLE JAPAN\nIN YOUR CITY.',
+            style: AppText.displayHero,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            session.isSignedIn
+                ? 'What are you craving today?'
+                : 'Fresh sushi, rolls and warm Japanese dishes across Phnom Penh. '
+                      'Order now and collect, or have it delivered.',
+            style: AppText.body,
+          ),
+          const SizedBox(height: 18),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadii.lg),
+            child: AspectRatio(
+              aspectRatio: 1.18,
+              child: Image.asset(
+                'assets/branding/chefs-table.png',
+                fit: BoxFit.cover,
+                alignment: Alignment.center,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          // The photograph carries its own "Made fresh. Rolled for you." type,
+          // so a headline repeating that line reads as a printing mistake.
+          // Same caption the website uses under the same image.
+          Text(
+            'Brand photo · not a photo of an order placed here.',
+            style: AppText.caption,
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: _ModeButton(
+                  icon: 'pickup',
+                  label: 'Pickup',
+                  selected: !cart.isDelivery,
+                  onTap: () {
+                    cart.setMode('PICKUP');
+                    widget.onOpenMenu('PICKUP');
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _ModeButton(
+                  icon: 'delivery',
+                  label: 'Delivery',
+                  selected: cart.isDelivery,
+                  onTap: () {
+                    cart.setMode('DELIVERY');
+                    widget.onOpenMenu('DELIVERY');
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Center(
+            child: TextAction(
+              cart.isDelivery ? 'Switch to pickup' : 'Choose delivery',
+              onTap: () {
+                final next = cart.isDelivery ? 'PICKUP' : 'DELIVERY';
+                cart.setMode(next);
+                widget.onOpenMenu(next);
+              },
+            ),
+          ),
+          const SizedBox(height: 8),
+          _ActiveOrderBanner(
+            future: _orders,
+            onOpenOrders: widget.onOpenOrders,
+          ),
+          if (session.isSignedIn) ...[
+            const SizedBox(height: 16),
+            _MembershipCard(
+              user: session.user!,
+              onOpenRewards: widget.onOpenRewards,
+              onOpenAccount: widget.onOpenAccount,
+            ),
+          ],
+          const SizedBox(height: 18),
+          SectionHeader(
+            title: "Chef's picks",
+            actionLabel: 'View menu',
+            onAction: () => widget.onOpenMenu(cart.mode),
+          ),
+          const SizedBox(height: 10),
+          FutureBuilder<MenuResponse>(
+            future: _menu,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 32),
+                  child: Center(
+                    child: CircularProgressIndicator(color: AppColors.plum700),
+                  ),
+                );
+              }
+              if (snapshot.hasError) {
+                return _RetryCard(
+                  message: 'Menu unavailable. Is the API running?',
+                  onRetry: _reload,
+                );
+              }
+              final items = (snapshot.data?.items ?? const <MenuItemModel>[])
+                  .take(3)
+                  .toList();
+              return Column(
+                children: [
+                  for (final item in items)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: _PickRow(item: item),
+                    ),
+                ],
+              );
+            },
+          ),
+          const Hairline(),
+          InkWell(
+            onTap: widget.onOpenOrders,
+            borderRadius: BorderRadius.circular(AppRadii.md),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(
+                children: [
+                  BrandIcon('history', size: 22),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Order your favorites again',
+                      style: AppText.ui(14.5, 600, color: AppColors.plum700),
+                    ),
+                  ),
+                  const Text(
+                    '›',
+                    style: TextStyle(color: AppColors.plum700, fontSize: 18),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickStore(BuildContext context, CartController cart) async {
+    var stores = cart.stores;
+    if (stores.isEmpty) {
+      // The start-up fetch can lose a race with the phone's Wi-Fi coming up, so
+      // retry here instead of telling the customer there are no stores.
+      try {
+        stores = await Api.instance.stores();
+        cart.setStores(stores);
+      } on ApiException {
+        if (context.mounted) {
+          showAppSnack(
+            context,
+            'Could not load stores. Check your connection and try again.',
+          );
+        }
+        return;
+      }
+    }
+    if (!context.mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+              child: Text('CHOOSE A STORE', style: AppText.displayMd),
+            ),
+            for (final store in stores)
+              ListTile(
+                onTap: () {
+                  cart.setStore(store);
+                  Navigator.of(sheetContext).pop();
+                },
+                leading: const BrandIcon('location', size: 22),
+                title: Text(
+                  '${store.city} · ${store.name}',
+                  style: AppText.titleSm,
+                ),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(store.address, style: AppText.caption),
+                    Text(
+                      store.statusLine,
+                      style: AppText.caption.copyWith(
+                        color: store.acceptingOrders
+                            ? AppColors.inkMuted
+                            : AppColors.danger,
+                      ),
+                    ),
+                    if (store.phone != null)
+                      Text(store.phone!, style: AppText.caption),
+                  ],
+                ),
+                isThreeLine: true,
+                trailing: cart.store?.id == store.id
+                    ? const Icon(
+                        Icons.check,
+                        color: AppColors.plum700,
+                        size: 20,
+                      )
+                    : null,
+              ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StoreStrip extends StatelessWidget {
+  const _StoreStrip({
+    required this.storeName,
+    required this.onTap,
+    this.closed = false,
+  });
+
+  final String storeName;
+  final VoidCallback onTap;
+  final bool closed;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadii.md),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            const BrandIcon('location', size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                storeName,
+                style: closed
+                    ? AppText.titleSm.copyWith(color: AppColors.danger)
+                    : AppText.titleSm,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Text(
+              'Change',
+              style: AppText.ui(13, 600, color: AppColors.plum700),
+            ),
+            const SizedBox(width: 2),
+            const BrandIcon('customize', size: 15),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ModeButton extends StatelessWidget {
+  const _ModeButton({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.plum700 : AppColors.plum50,
+      borderRadius: BorderRadius.circular(AppRadii.md),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        onTap: onTap,
+        child: Container(
+          height: 58,
+          alignment: Alignment.center,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // Passing `null` here does not fall back to the plum default in
+              // `BrandIcon` — it drops the colour filter and shows the atlas's
+              // original maroon, which looked like a second brand colour.
+              BrandIcon(
+                icon,
+                size: 24,
+                color: selected ? Colors.white : AppColors.plum700,
+              ),
+              const SizedBox(width: 10),
+              Text(
+                label,
+                style: AppText.ui(
+                  15,
+                  600,
+                  color: selected ? Colors.white : AppColors.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ActiveOrderBanner extends StatelessWidget {
+  const _ActiveOrderBanner({required this.future, required this.onOpenOrders});
+
+  final Future<List<OrderModel>>? future;
+  final VoidCallback onOpenOrders;
+
+  @override
+  Widget build(BuildContext context) {
+    if (future == null) return const SizedBox.shrink();
+    return FutureBuilder<List<OrderModel>>(
+      future: future,
+      builder: (context, snapshot) {
+        final orders = snapshot.data ?? const <OrderModel>[];
+        final active = orders.where((o) => o.isActive).toList();
+        if (active.isEmpty) return const SizedBox.shrink();
+        final order = active.first;
+
+        return Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: Material(
+            color: AppColors.plum50,
+            borderRadius: BorderRadius.circular(AppRadii.md),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadii.md),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => OrderDetailScreen(orderId: order.id),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 14,
+                ),
+                child: Row(
+                  children: [
+                    const BrandIcon('preparing', size: 30),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Your order is ${StatusPill.label(order.status).toLowerCase()}',
+                            style: AppText.titleSm,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${order.code} · ${order.isPickup ? 'Pickup' : 'Delivery'} at ${order.storeName}',
+                            style: AppText.caption,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Text(
+                      '›',
+                      style: TextStyle(color: AppColors.plum700, fontSize: 18),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Brown's loyalty card, re-keyed to Sushi Club: a tier target, a progress
+/// bar, and the two destinations members actually tap (balance, rewards).
+class _MembershipCard extends StatelessWidget {
+  const _MembershipCard({
+    required this.user,
+    required this.onOpenRewards,
+    required this.onOpenAccount,
+  });
+
+  final AppUser user;
+  final VoidCallback onOpenRewards;
+  final VoidCallback onOpenAccount;
+
+  static const int _tierTarget = 100;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = (user.points / _tierTarget).clamp(0.0, 1.0);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.lg),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const BrandIcon('points', size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${user.points} / $_tierTarget POINTS',
+                  style: AppText.ui(14, 600, letterSpacing: 0.4),
+                ),
+              ),
+              TextAction('Details', onTap: onOpenRewards),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 7,
+              backgroundColor: AppColors.plum50,
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                AppColors.plum700,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            user.points >= _tierTarget
+                ? 'Gold tier unlocked — enjoy member pricing.'
+                : 'Collect ${_tierTarget - user.points} more points for Gold tier.',
+            style: AppText.caption,
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Divider(height: 1, color: AppColors.line),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: _MiniTile(
+                  icon: 'wallet',
+                  label: 'Balance',
+                  value: formatMoney(user.balanceCents),
+                  onTap: onOpenAccount,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _MiniTile(
+                  icon: 'rewards',
+                  label: 'Rewards',
+                  value: '${user.points} pts',
+                  highlight: true,
+                  onTap: onOpenRewards,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniTile extends StatelessWidget {
+  const _MiniTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+    this.highlight = false,
+  });
+
+  final String icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: highlight
+          ? AppColors.gold.withValues(alpha: 0.18)
+          : AppColors.plum50,
+      borderRadius: BorderRadius.circular(AppRadii.md),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          child: Row(
+            children: [
+              BrandIcon(icon, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: AppText.ui(11, 500, color: AppColors.inkMuted),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      value,
+                      style: AppText.ui(13, 600),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const Text(
+                '›',
+                style: TextStyle(fontSize: 16, color: AppColors.inkMuted),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PickRow extends StatelessWidget {
+  const _PickRow({required this.item});
+
+  final MenuItemModel item;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    return InkWell(
+      onTap: () => showItemSheet(context, item),
+      borderRadius: BorderRadius.circular(AppRadii.md),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            DishThumb(imageKey: item.imageKey, imageUrl: item.imageUrl),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(item.name, style: AppText.title),
+                  const SizedBox(height: 3),
+                  Text(
+                    item.subtitle,
+                    style: AppText.caption,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(formatMoney(item.priceCents), style: AppText.price),
+                ],
+              ),
+            ),
+            Material(
+              color: AppColors.plum700,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () {
+                  app.cart.add(item);
+                  showAppSnack(context, '${item.name} added to cart');
+                },
+                child: const SizedBox(
+                  width: 38,
+                  height: 38,
+                  child: Center(
+                    child: BrandIcon('add', size: 16, color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RetryCard extends StatelessWidget {
+  const _RetryCard({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        children: [
+          Text(message, style: AppText.body, textAlign: TextAlign.center),
+          const SizedBox(height: 14),
+          OutlineButton(label: 'Try again', onPressed: onRetry, expand: false),
+        ],
+      ),
+    );
+  }
+}

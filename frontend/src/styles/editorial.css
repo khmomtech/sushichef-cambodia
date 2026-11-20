@@ -1,0 +1,333 @@
+/* ============================================================================
+   Editorial homepage — structure and typographic devices learned from sushi.fr
+   (Planet Sushi): a split-case headline, full-bleed statement bands, a marquee,
+   a category rail and three service cards.
+
+   Class names are prefixed `ed-` so nothing collides with redesign.css or the
+   page styles that were already here.
+   ========================================================================== */
+
+.ed {
+  --ed-ink: #111111;
+  --ed-paper: #ffffff;
+  --ed-soft: #fafafc;
+  --ed-line: #e5e7eb;
+  --ed-accent: var(--brand-primary, #7a1fa2);
+  --ed-accent-soft: var(--brand-light, #ebdcf7);
+  /* Extra-tight display spacing is most of the "editorial" feel. The cap keeps
+     "A LITTLE JAPAN" on one line at desktop width — at 5.6rem it broke into
+     three lines and pushed the whole fold 1000px down. */
+  --ed-display: clamp(2.2rem, 5.2vw, 4.4rem);
+  --ed-display-line: 0.94;
+}
+
+/* ---------- Split-case headline ----------
+   sushi.fr writes PLANET SUSHi with a lowercase i. Small detail, and it is the
+   single most recognisable part of the site's voice, so it is reproduced here
+   rather than approximated with italics. */
+.ed-split {
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+  line-height: var(--ed-display-line);
+}
+.ed-split i {
+  font-style: normal;
+  text-transform: lowercase;
+}
+
+/* ---------- Hero ----------
+   The hero is a slider now (components/home/HeroSlider) and all of its styling
+   lives there. These `.ed-hero__*` rules were left behind when the static hero
+   was replaced; they were also actively harmful — `.ed-hero p` (a descendant
+   selector) overrode the slide title's font-size and rendered the headline at
+   18px instead of 70px. Only the wrapper remains. */
+.ed-hero {
+  position: relative;
+  padding: 0;
+  background: var(--ed-paper);
+  overflow: hidden;
+  /* Full-height fold: the slider takes whatever is left of the viewport under
+     the sticky header and the ticker stays pinned to the bottom edge.
+     --site-header-h is measured by Header.tsx (91px desktop, 77px phone), so
+     the fold is exact instead of a guess. 100svh, not 100vh, so mobile browser
+     chrome does not make the fold scroll by the address-bar height. */
+  min-height: calc(100svh - var(--site-header-h, 72px));
+  display: flex;
+  flex-direction: column;
+}
+
+/* Small phones: the header is shorter and the ticker needs room, so let the
+   section exceed the viewport rather than squash the slide. */
+@media (max-width: 520px) {
+  .ed-hero {
+    min-height: auto;
+  }
+}
+
+/* ---------- Marquee ----------
+   Sits under the hero like the ticker on sushi.fr. Pure CSS, and it stops for
+   anyone who asked for reduced motion. Brand purple rather than a black bar:
+   the site should not use black as a section background. */
+.ed-marquee {
+  margin-top: clamp(2rem, 5vw, 3.5rem);
+  border-block: 1px solid var(--ed-line);
+  overflow: hidden;
+  background: var(--ed-accent);
+  color: var(--ed-paper);
+}
+
+/* Inside the hero the ticker sits directly under the slide — its top margin
+   used to separate it from the text and now just left a white strip at the fold. */
+.ed-hero .ed-marquee {
+  margin-top: 0;
+}
+.ed-marquee__track {
+  display: flex;
+  gap: 2.5rem;
+  padding: 0.85rem 0;
+  width: max-content;
+  animation: ed-scroll 34s linear infinite;
+}
+.ed-marquee__track span {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+@keyframes ed-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ed-marquee__track {
+    animation: none;
+  }
+}
+
+/* ---------- Statement band ---------- */
+.ed-band {
+  padding: clamp(3rem, 7vw, 6rem) 0;
+  background: var(--ed-soft);
+  border-bottom: 1px solid var(--ed-line);
+}
+.ed-band--brand {
+  background: var(--ed-accent);
+  color: var(--ed-paper);
+  border-bottom-color: var(--ed-accent);
+}
+.ed-band--brand .ed-band__kicker,
+.ed-band--brand p {
+  color: #f3e6f9;
+}
+.ed-band__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+  gap: clamp(1.5rem, 4vw, 3rem);
+  align-items: end;
+}
+/* The count was a bare numeral. Below 860px it also carried a -1rem margin,
+   which ran the digits straight through the first line of the paragraph — two
+   text layers on top of each other. It is a captioned stat now: the number
+   says what it counts instead of leaving the reader to guess. */
+.ed-band__year {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.85rem;
+  margin: 0 0 0.9rem;
+}
+.ed-band__num {
+  font-size: clamp(2.8rem, 8vw, 6.4rem);
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  color: var(--ed-accent);
+  font-variant-numeric: tabular-nums;
+}
+.ed-band__num-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #6f6a7a;
+}
+.ed-band--brand .ed-band__num {
+  color: var(--ed-paper);
+}
+.ed-band--brand .ed-band__num-label {
+  color: #f3e6f9;
+}
+.ed-band h2 {
+  font-size: clamp(1.9rem, 4.4vw, 3.4rem);
+  font-weight: 800;
+  margin: 0 0 1rem;
+  color: inherit;
+}
+.ed-band p {
+  margin: 0 0 1.5rem;
+  color: #595563;
+  max-width: 46ch;
+}
+.ed-band__kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ed-accent);
+  margin-bottom: 0.85rem;
+}
+
+/* ---------- Category rail ---------- */
+.ed-rail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+.ed-rail a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1.15rem 0.5rem;
+  border: 1px solid var(--ed-line);
+  border-radius: 18px;
+  background: var(--ed-paper);
+  color: var(--ed-ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+.ed-rail a:hover {
+  transform: translateY(-3px);
+  border-color: var(--ed-accent);
+  background: var(--ed-accent-soft);
+}
+
+/* ---------- Novelty grid ---------- */
+.ed-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem;
+}
+
+/* ---------- Service cards ---------- */
+.ed-services {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.25rem;
+  margin-top: 2rem;
+}
+.ed-service {
+  padding: 1.75rem 1.5rem;
+  border-radius: 22px;
+  border: 1px solid var(--ed-line);
+  background: var(--ed-paper);
+}
+.ed-service h3 {
+  margin: 0.9rem 0 0.6rem;
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.ed-service p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: #595563;
+  line-height: 1.55;
+}
+
+/* ---------- Brand band ----------
+   sushi.fr alternates light and dark bands down the page. Here the second band
+   is the brand purple instead of black — see the note on `.ed-marquee`. These
+   rules let the service cards and the section heading survive on that field.
+   They sit after the light rules so they win on equal specificity. */
+.ed-band--brand .section-heading h2,
+.ed-band--brand .ed-service h3 {
+  color: var(--ed-paper);
+}
+.ed-band--brand .eyebrow {
+  color: var(--ed-accent-soft);
+}
+/* A translucent white surface instead of a second fixed colour, so the cards
+   stay in the same family as the band whatever the brand colour becomes. */
+.ed-band--brand .ed-service {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.ed-band--brand .ed-service p {
+  color: #f3e6f9;
+}
+/* The icon atlas is drawn in brand purple, which disappears on the brand band.
+   A brightness(0) + invert(1) pair flattens whatever colour it is to a white
+   silhouette, so this keeps working if the atlas is redrawn. */
+.ed-band--brand .ed-service .brand-icon {
+  filter: brightness(0) invert(1);
+  opacity: 0.92;
+}
+
+/* ---------- Notice ----------
+   Shown when the API is unreachable. It has to be visible without shouting, and
+   it has to say the page is missing data rather than pretending it has none. */
+.ed-alert {
+  margin: 1.5rem auto;
+  padding: 0.9rem 1.1rem;
+  border-radius: 12px;
+  background: #fdf2f8;
+  border: 1px solid #f0c9e0;
+  color: #8a1c5c;
+  font-size: 0.9rem;
+}
+
+/* ---------- Footer CTA ---------- */
+.ed-close {
+  padding: clamp(3rem, 7vw, 5.5rem) 0;
+  text-align: center;
+  background: var(--ed-accent-soft);
+}
+.ed-close h2 {
+  font-size: clamp(2rem, 5vw, 3.6rem);
+  font-weight: 800;
+  margin: 0 0 1.5rem;
+  color: var(--ed-ink);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 860px) {
+  .ed-band__inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.35rem;
+  }
+
+  /* A rule above the count splits the heading half from the copy half; without
+     one the single column reads as one run-on block. */
+  .ed-band__year {
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--ed-line);
+    margin-bottom: 1rem;
+  }
+
+  /* `.ed-band p` (0,1,1) beats `.ed-band__kicker` (0,1,0), so the kicker kept a
+     paragraph-sized 24px gap under it. */
+  .ed-band .ed-band__kicker {
+    margin-bottom: 0.5rem;
+  }
+
+  .ed-band h2 {
+    font-size: clamp(1.75rem, 7.6vw, 2.4rem);
+    margin-bottom: 0;
+  }
+
+  .ed-band p {
+    margin-bottom: 1.25rem;
+  }
+}

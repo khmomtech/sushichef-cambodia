@@ -1,0 +1,491 @@
+/* ============================================================================
+   Editorial chrome — header, footer and page headings.
+
+   These selectors belong to components that were here before the redesign, so
+   they are overrides rather than replacements: only type, spacing and borders
+   change. Layout, markup and behaviour are untouched.
+
+   This file is imported last from main.tsx, after redesign.css, so these rules
+   win without !important.
+   ========================================================================== */
+
+/* ---------- Header ---------- */
+.header {
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+  box-shadow: none;
+}
+.header__inner {
+  min-height: 72px;
+}
+.header__nav {
+  gap: 2rem;
+}
+/* Uppercase with wide tracking is what makes the bar read as editorial rather
+   than as a generic app bar. */
+.header__link {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #111;
+  padding: 1.5rem 0;
+}
+.header__link.active {
+  color: var(--brand-primary, #7a1fa2);
+  box-shadow: inset 0 -2px 0 var(--brand-primary, #7a1fa2);
+}
+.header-cart {
+  position: relative;
+  border-radius: 999px;
+  border: 1px solid var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7a1fa2);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  padding: 0 1.1rem;
+  height: 42px;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.header-cart:hover {
+  background: var(--brand-primary, #7a1fa2);
+  color: #fff;
+}
+/* Count badge — the only confirmation the customer sees after the sheet closes. */
+.header-cart__count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--brand-primary, #7a1fa2);
+  color: #fff;
+  font-size: 0.68rem;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+.header-cart:hover .header-cart__count {
+  background: #fff;
+  color: var(--brand-primary, #7a1fa2);
+}
+.language-button {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+/* ---------- Page headings (menu, cart, checkout, about, contact) ----------
+   Those pages centre their heading; the homepage is left-aligned and ranged
+   left. Aligning them keeps the site from changing voice between routes. */
+.page-heading {
+  text-align: left;
+  padding: clamp(2rem, 4vw, 3.25rem) 0 1.5rem;
+}
+/* The h1 carries its own text-align in redesign.css, so it needs the rule too —
+   setting it on the parent alone left "FIND YOUR FAVORITE." centred. */
+.page-heading h1 {
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  line-height: 0.98;
+  font-weight: 800;
+}
+.page-heading .eyebrow,
+.page-heading > p {
+  margin-left: 0;
+  text-align: left;
+}
+/* Category pills sit under a left-aligned search field; centred pills read as a
+   different page. */
+.menu__categories {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+/* On a phone the same 17 pills wrapped into six rows and pushed the first dish
+   off the screen. They become one swipeable row instead. */
+@media (max-width: 760px) {
+  .menu__categories {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0.5rem;
+    padding-bottom: 0.5rem;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .menu__categories::-webkit-scrollbar {
+    display: none;
+  }
+  .menu__categories .category-btn {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+  }
+}
+
+/* Section headings already exist as `.section-heading`; only the eyebrow needs
+   the same tracking as the header. */
+.eyebrow {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+
+/* ---------- Dish photography ----------
+   The card art box was a lavender panel holding an icon. When the dish has a
+   real photo (77 of 129 do) the box becomes the photo: no padding, no caption,
+   and a slow zoom on hover so the grid feels alive without moving the layout. */
+.dish-art.has-photo {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  background: var(--ed-soft, #fafafc);
+}
+
+.dish-art__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.5s ease;
+}
+
+.dish-card:hover .dish-art__img {
+  transform: scale(1.04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dish-art__img,
+  .dish-card:hover .dish-art__img {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* The detail sheet reused the same illustration panel. */
+.detail-art.has-photo {
+  padding: 0;
+  overflow: hidden;
+  background: var(--ed-soft, #fafafc);
+}
+
+.detail-art.has-photo .dish-art__img {
+  height: 220px;
+}
+
+.header__logo {
+  position: relative;
+  /* The logo link computes to `display: block`, so an extra child (the
+     decoration) wrapped onto a second line and pushed the link to 81px tall.
+     A flex row keeps the mark and the art on one line. */
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  /* Space reserved for the decoration. The art is positioned inside this padding,
+     so it sits in clear space to the right of the wordmark and the nav can never
+     be pushed into it. */
+  padding-right: 42px;
+}
+
+/* Decoration anchored beside the wordmark (placement: logo). It sits inside the
+   logo link, so it is never a separate tap target, and it inherits the brand
+   purple rather than inventing a colour. */
+.header__art {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Pinned to the top-right of the reserved space, out of the flow. The wordmark
+     ends where the reserved padding begins, so the badge never covers a letter:
+     it is aligned to the top of the lockup with clear space around it. */
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: var(--brand-primary, #7a1fa2);
+  opacity: 0.5;
+  /* Upright on purpose: a tilt reads as a mistake next to a level wordmark, and
+     the monument is a symmetrical building — rotating it fights the drawing. */
+  pointer-events: none;
+}
+
+.header__art--medium {
+  opacity: 0.65;
+}
+
+.header__art--bold {
+  opacity: 0.85;
+}
+
+.header__art svg {
+  display: block;
+}
+
+.header__art:hover {
+  opacity: 0.45;
+}
+
+/* ---------- Footer ---------- */
+.footer {
+  border-top: 1px solid #e5e7eb;
+  background: #fff;
+  padding-top: clamp(2.5rem, 5vw, 4rem);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Decoration anchored in the footer (placement: footer). It is a flex item in
+   the bottom bar rather than an absolutely-positioned overlay: a floating bloom
+   could land under a line of copy at some window widths, a laid-out one cannot. */
+.footer__art {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--brand-primary, #7a1fa2);
+  opacity: 0.35;
+  margin-left: 0.25rem;
+}
+
+.footer__art--medium {
+  opacity: 0.5;
+}
+
+.footer__art--bold {
+  opacity: 0.7;
+}
+
+.footer__art svg {
+  display: block;
+}
+
+/* The footer's own content must stay above the decoration. */
+.footer .container {
+  position: relative;
+}
+
+
+/* The bottom bar now holds three items (copyright, trading note, and the
+   decorations toggle), so it wraps instead of squeezing them. */
+.footer__bottom {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Text button, not a link: it toggles a preference in this browser only. */
+.footer__art-toggle {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #595563;
+  font: inherit;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.footer__art-toggle:hover {
+  color: var(--brand-primary, #7a1fa2);
+}
+.footer__section h3 {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #111;
+}
+.footer__section p,
+.footer__section a {
+  font-size: 0.92rem;
+  color: #595563;
+}
+.footer__section a:hover {
+  color: var(--brand-primary, #7a1fa2);
+}
+.footer__bottom {
+  margin-top: 2.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #e5e7eb;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  color: #595563;
+}
+
+/* ---------- Menu page controls ----------
+   Rounded, 2px-bordered pills and a plain results count were the last controls
+   still speaking the old visual language. */
+.category-btn {
+  border-width: 1px;
+  border-color: #d8d8e0;
+  border-radius: 999px;
+  padding: 0.6rem 1.15rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #111;
+}
+.category-btn:hover {
+  border-color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7a1fa2);
+  background: #fff;
+}
+.category-btn.active {
+  border-color: var(--brand-primary, #7a1fa2);
+  background: var(--brand-primary, #7a1fa2);
+  color: #fff;
+}
+.results-count {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #595563;
+}
+
+/* ---------- Cart / checkout ----------
+   `.page-heading` already opens each page with its own top padding, so the
+   wrapper's `padding: var(--spacing-3xl) 0` was adding a second gap and pushing
+   the title ~100px below the header. */
+.cart-page,
+.checkout-page {
+  padding-top: 0;
+}
+
+/* Panel titles and the summary label are kickers, not headlines — they should
+   not compete with the page title. This covers "Delivery Method", "Customer
+   Information", "Delivery Address", "Payment Method" and "Order Summary", which
+   were 20px title case next to a 12px uppercase label. */
+.cart__summary h3,
+.checkout__summary h3,
+.checkout__form h2 {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #111;
+}
+
+.summary__row span:first-child,
+.summary-row span:first-child {
+  color: #595563;
+}
+
+.summary__total,
+.summary-total {
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- Accessibility ----------
+   A visible focus ring everywhere. The old theme removed outlines without
+   replacing them, which made the site unusable by keyboard. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand-primary, #7a1fa2);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Loading skeletons ----------
+   A grid of grey cards instead of the word "Loading": the page keeps its shape
+   while the menu arrives, so nothing jumps when it does. */
+.skeleton {
+  background: linear-gradient(90deg, #f1f2f4 25%, #e9eaee 37%, #f1f2f4 63%);
+  background-size: 400% 100%;
+  animation: sk 1.3s ease infinite;
+  border-radius: 8px;
+}
+.dish-card.is-skeleton {
+  pointer-events: none;
+}
+.skeleton--art {
+  height: 150px;
+  border-radius: 0;
+}
+.skeleton--line {
+  height: 12px;
+  margin: 0.6rem 0;
+}
+.skeleton--line.is-short {
+  width: 45%;
+}
+@keyframes sk {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+
+/* ---------- Empty states ----------
+   /orders and the menu's "No dishes found" share .empty-state, whose heading
+   was the last h1 still in sentence case. Centred is right for an empty state,
+   so only the type changes. */
+.empty-state h1,
+.empty-state h2,
+.empty-cart h1,
+.empty-cart h2 {
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+}
+
+/* ---------- Mobile nav ----------
+   The desktop padding (1.5rem) and the 32px grid gap both survive into the
+   dropdown, which spaced four links over 400px of screen. In the panel the
+   links become rows separated by a hairline instead. */
+@media (max-width: 768px) {
+  .header__nav {
+    gap: 0;
+    padding: 0.5rem 1.5rem 1rem;
+    border-top: 1px solid #e5e7eb;
+  }
+  .header__link {
+    padding: 0.95rem 0;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 0.82rem;
+  }
+  .header__link.active {
+    box-shadow: none;
+  }
+  /* The label is hidden at this width, so the pill would otherwise be an
+     empty 42px-wide lozenge with 1.1rem of padding on each side. */
+  .header-cart {
+    width: 42px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  /* The globe was switched off below 768px, which left a bare "EN" floating
+     between the logo and the cart with no border — it read as stray text, not a
+     control, and its tap target was 31px wide. Restore the icon and give it the
+     same pill shape as the cart so it is recognisable and easy to hit. */
+  .header .language-button {
+    gap: 6px;
+    height: 42px;
+    padding: 0 0.7rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 999px;
+  }
+
+  .header .language-button .brand-icon {
+    display: block;
+  }
+}
