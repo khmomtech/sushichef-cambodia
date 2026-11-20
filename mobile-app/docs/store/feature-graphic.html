@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: 'Inter'; src: url('file:///Users/sotheakh/Documents/Business/Sales/Sushichef%20Cambodia/mobile-app/assets/fonts/Inter.ttf'); }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1024px; height: 500px; overflow: hidden; }
+  body {
+    font-family: 'Inter', Helvetica, Arial, sans-serif;
+    background: #7A1FA2;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 56px;
+    padding: 0 84px;
+    position: relative;
+  }
+  /* Soft brand wash, no gradients over text. */
+  .glow {
+    position: absolute; width: 620px; height: 620px; border-radius: 50%;
+    background: #8E3BB0; opacity: .55; right: -170px; top: -210px;
+  }
+  .glow2 {
+    position: absolute; width: 420px; height: 420px; border-radius: 50%;
+    background: #6A1A8E; opacity: .55; left: -140px; bottom: -190px;
+  }
+  .emblem { width: 250px; height: 250px; flex: 0 0 auto; z-index: 2; }
+  .copy { z-index: 2; }
+  .brand { font-weight: 800; font-size: 58px; line-height: .95; letter-spacing: -0.03em; text-transform: uppercase; }
+  .brand span { display: block; font-size: 26px; font-weight: 600; letter-spacing: .34em; margin-top: 12px; opacity: .85; }
+  .rule { width: 64px; height: 3px; background: rgba(255,255,255,.65); margin: 26px 0 22px; }
+  .tag { font-size: 22px; font-weight: 500; line-height: 1.35; opacity: .95; max-width: 520px; }
+  .branches { margin-top: 26px; font-size: 15px; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="glow2"></div>
+  <img class="emblem" src="file:///Users/sotheakh/Documents/Business/Sales/Sushichef%20Cambodia/mobile-app/assets/branding/app_icon_foreground.png" alt="">
+  <div class="copy">
+    <div class="brand">Sushi Chef<span>Cambodia</span></div>
+    <div class="rule"></div>
+    <p class="tag">Order ahead from four Phnom&nbsp;Penh branches — sushi, rolls and warm dishes, for pickup or delivery.</p>
+    <p class="branches">Toul Kok · Boeng Kok · BKK1 · Toul Tompoung</p>
+  </div>
+</body>
+</html>
