@@ -1,6 +1,8 @@
 # Credentials — never commit
 backend/firebase-service-account.json
 backend/.env
+backend/.env.production
+.env
 **/google-services.json.bak
 
 # Node

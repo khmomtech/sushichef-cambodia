@@ -1,0 +1,10 @@
+node_modules
+build
+.mysql
+prisma/dev.db
+prisma/dev.db-journal
+.env
+.env.sqlite.bak
+.env.production
+*.log
+.firebase

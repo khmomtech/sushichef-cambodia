@@ -37,6 +37,8 @@ export function notifyOrder(
   type: 'order.updated' | 'order.cancelled' = 'order.updated',
 ) {
   publish(userId, { type, order });
+  // Best-effort: push failures must never reject this fire-and-forget call
+  // (an unhandled rejection exits the process on modern Node).
   void sendOrderPush({
     userId,
     orderId: order.id,
@@ -44,5 +46,7 @@ export function notifyOrder(
     status: order.status,
     title: order.code,
     body: pushBody(order.status, order.mode),
+  }).catch((error: unknown) => {
+    console.warn('[push] send failed', error instanceof Error ? error.message : error);
   });
 }

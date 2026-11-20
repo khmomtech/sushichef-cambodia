@@ -22,24 +22,54 @@ import { sttEnabled } from './stt';
 const PORT = Number(process.env.PORT ?? 4000);
 const HOST = process.env.HOST ?? '0.0.0.0';
 
+/**
+ * Fail safe, not fail open. An unset NODE_ENV used to mean "development", so a
+ * deploy that ran `tsx src/server.ts` (or `npm start`, which set nothing) got the
+ * dev JWT secret and a reflect-any-origin CORS policy. It now defaults to
+ * production; `npm run dev` sets NODE_ENV=development explicitly.
+ */
+const NODE_ENV = process.env.NODE_ENV ?? 'production';
+const isProduction = NODE_ENV === 'production';
+
 const app = Fastify({
   logger: {
     level: process.env.LOG_LEVEL ?? 'info',
   },
 });
 
+/**
+ * Fastify's default handler serialises `error.message`, and a thrown Prisma
+ * error carries table names and query fragments. Log the detail server-side and
+ * answer with a stable code when running for real.
+ */
+app.setErrorHandler((error, request, reply) => {
+  const status = (error as { statusCode?: number }).statusCode ?? 500;
+  const message = error instanceof Error ? error.message : 'request_failed';
+  if (status >= 500) {
+    request.log.error(error);
+    return reply.code(500).send({ error: isProduction ? 'internal_error' : message });
+  }
+  const code = (error as { code?: string }).code;
+  return reply.code(status).send({ error: code ?? message });
+});
+
 // A default secret in production means anyone can forge a 30-day token for any
 // user, so the server refuses to start rather than quietly being insecure.
 const JWT_SECRET = process.env.JWT_SECRET;
-if (!JWT_SECRET && process.env.NODE_ENV === 'production') {
+if (!JWT_SECRET && isProduction) {
   throw new Error('JWT_SECRET is required when NODE_ENV=production');
 }
 
+const corsOrigins = (process.env.CORS_ORIGINS ?? '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 await app.register(cors, {
-  // Comma-separated allowlist in CORS_ORIGINS; permissive in development only.
-  origin: process.env.CORS_ORIGINS
-    ? process.env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
-    : true,
+  // Comma-separated allowlist. Unset in development reflects any origin (Vite
+  // picks a random port); unset in production allows no cross-origin browser
+  // access at all. The Android app does not use CORS.
+  origin: corsOrigins.length > 0 ? corsOrigins : !isProduction,
 });
 
 // Menu photography downloaded by scripts/fetch-menu-images.sh.

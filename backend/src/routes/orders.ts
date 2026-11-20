@@ -341,8 +341,12 @@ const orderRoutes: FastifyPluginAsync = async (app) => {
     if (!created) return reply.code(500).send({ error: 'order_not_created' });
     const payload = serializeOrder(created);
     publish(userId, { type: 'order.created', order: payload });
-    // Staff see the order in Telegram with a "start preparing" button.
-    void announceOrder(created.id);
+    // Staff see the order in Telegram with a "start preparing" button. If the
+    // bot is down the order still exists, so this must not become an unhandled
+    // rejection.
+    void announceOrder(created.id).catch((error: unknown) => {
+      request.log.warn({ err: error }, 'telegram announcement failed');
+    });
     return reply.code(201).send({ order: payload });
   });
 

@@ -1,0 +1,9 @@
+# HTTPS is issued automatically for API_DOMAIN — the DNS A record must already
+# point at this host before the first `docker compose up`.
+{$API_DOMAIN} {
+	encode gzip
+
+	# Dish photography and the API share this origin, which is what lets the app
+	# use one base URL (`https://<API_DOMAIN>`) for both.
+	reverse_proxy api:4000
+}

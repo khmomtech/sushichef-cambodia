@@ -5,8 +5,8 @@
   "type": "module",
   "description": "Sushi Chef Cambodia ordering API",
   "scripts": {
-    "dev": "OTP_DEV_MODE=1 WALLET_TOPUP_DEMO=1 tsx watch src/server.ts",
-    "start": "tsx src/server.ts",
+    "dev": "NODE_ENV=development OTP_DEV_MODE=1 WALLET_TOPUP_DEMO=1 tsx watch src/server.ts",
+    "start": "NODE_ENV=production tsx src/server.ts",
     "test": "tsx --test src/*.test.ts",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
