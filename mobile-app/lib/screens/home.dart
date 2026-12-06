@@ -143,7 +143,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      session.isSignedIn ? 'SUSHI CLUB MEMBER' : 'WELCOME',
+                      session.isSignedIn
+                          ? tr('home.member', context.appLang)
+                          : tr('home.welcome', context.appLang),
                       style: AppText.eyebrow.copyWith(color: AppColors.plum700),
                     ),
                     const SizedBox(height: 4),
@@ -185,7 +187,9 @@ class _HomeScreenState extends State<HomeScreen> {
           Text(
             session.isSignedIn
                 ? AppText.upper(
-                    'Hello, ${(session.user!.name ?? 'there').split(' ').first}.',
+                    fill(tr('home.greeting', context.appLang), {
+                      'name': (session.user!.name ?? 'there').split(' ').first,
+                    }),
                   )
                 : 'A LITTLE JAPAN\nIN YOUR CITY.',
             style: AppText.displayHero,
@@ -193,9 +197,8 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 8),
           Text(
             session.isSignedIn
-                ? 'What are you craving today?'
-                : 'Fresh sushi, rolls and warm Japanese dishes across Phnom Penh. '
-                      'Order now and collect, or have it delivered.',
+                ? tr('home.craving', context.appLang)
+                : tr('home.pitch', context.appLang),
             style: AppText.body,
           ),
           const SizedBox(height: 18),
@@ -215,7 +218,7 @@ class _HomeScreenState extends State<HomeScreen> {
           // so a headline repeating that line reads as a printing mistake.
           // Same caption the website uses under the same image.
           Text(
-            'Brand photo · not a photo of an order placed here.',
+            tr('home.photoCaption', context.appLang),
             style: AppText.caption,
           ),
           const SizedBox(height: 18),
@@ -224,7 +227,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Expanded(
                 child: _ModeButton(
                   icon: 'pickup',
-                  label: 'Pickup',
+                  label: tr('cart.pickup', context.appLang),
                   selected: !cart.isDelivery,
                   onTap: () {
                     cart.setMode('PICKUP');
@@ -236,7 +239,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Expanded(
                 child: _ModeButton(
                   icon: 'delivery',
-                  label: 'Delivery',
+                  label: tr('cart.delivery', context.appLang),
                   selected: cart.isDelivery,
                   onTap: () {
                     cart.setMode('DELIVERY');
@@ -249,7 +252,9 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 10),
           Center(
             child: TextAction(
-              cart.isDelivery ? 'Switch to pickup' : 'Choose delivery',
+              cart.isDelivery
+                  ? tr('home.switchToPickup', context.appLang)
+                  : tr('home.chooseDelivery', context.appLang),
               onTap: () {
                 final next = cart.isDelivery ? 'PICKUP' : 'DELIVERY';
                 cart.setMode(next);
@@ -272,8 +277,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
           const SizedBox(height: 18),
           SectionHeader(
-            title: "Chef's picks",
-            actionLabel: 'View menu',
+            title: tr('home.chefPicks', context.appLang),
+            actionLabel: tr('home.viewMenu', context.appLang),
             onAction: () => widget.onOpenMenu(cart.mode),
           ),
           const SizedBox(height: 10),
@@ -290,7 +295,7 @@ class _HomeScreenState extends State<HomeScreen> {
               }
               if (snapshot.hasError) {
                 return _RetryCard(
-                  message: 'Menu unavailable. Is the API running?',
+                  message: tr('home.menuUnavailable', context.appLang),
                   onRetry: () => unawaited(_retryEverything()),
                 );
               }
@@ -320,7 +325,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Order your favorites again',
+                      tr('home.orderAgain', context.appLang),
                       style: AppText.ui(14.5, 600, color: AppColors.plum700),
                     ),
                   ),
@@ -349,7 +354,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (context.mounted) {
           showAppSnack(
             context,
-            'Could not load stores. Check your connection and try again.',
+            tr('home.storesFailed', context.appLang),
           );
         }
         return;
@@ -365,7 +370,10 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-              child: Text('CHOOSE A STORE', style: AppText.displayMd),
+              child: Text(
+                tr('home.chooseStore', context.appLang),
+                style: AppText.displayMd,
+              ),
             ),
             for (final store in stores)
               ListTile(
@@ -439,7 +447,9 @@ class _StoreStrip extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                failed ? 'Branch unavailable' : storeName,
+                failed
+                    ? tr('home.branchUnavailable', context.appLang)
+                    : storeName,
                 style: failed
                     ? AppText.titleSm.copyWith(color: AppColors.danger)
                     : closed
@@ -449,7 +459,9 @@ class _StoreStrip extends StatelessWidget {
               ),
             ),
             Text(
-              failed ? 'Retry' : 'Change',
+                failed
+                    ? tr('offline.retry', context.appLang)
+                    : tr('home.change', context.appLang),
               style: AppText.ui(13, 600, color: AppColors.plum700),
             ),
             const SizedBox(width: 2),
@@ -566,7 +578,13 @@ class _ActiveOrderBanner extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${order.code} · ${order.isPickup ? 'Pickup' : 'Delivery'} at ${order.storeName}',
+                            fill(tr('home.orderMeta', context.appLang), {
+                              'code': order.code,
+                              'mode': order.isPickup
+                                  ? tr('cart.pickup', context.appLang)
+                                  : tr('cart.delivery', context.appLang),
+                              'store': order.storeName,
+                            }),
                             style: AppText.caption,
                           ),
                         ],
@@ -626,7 +644,10 @@ class _MembershipCard extends StatelessWidget {
                   style: AppText.ui(14, 600, letterSpacing: 0.4),
                 ),
               ),
-              TextAction('Details', onTap: onOpenRewards),
+              TextAction(
+                tr('home.details', context.appLang),
+                onTap: onOpenRewards,
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -644,8 +665,10 @@ class _MembershipCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             user.points >= _tierTarget
-                ? 'Gold tier unlocked — enjoy member pricing.'
-                : 'Collect ${_tierTarget - user.points} more points for Gold tier.',
+                ? tr('home.goldUnlocked', context.appLang)
+                : fill(tr('home.goldProgress', context.appLang), {
+                    'count': '${_tierTarget - user.points}',
+                  }),
             style: AppText.caption,
           ),
           const Padding(
@@ -657,7 +680,7 @@ class _MembershipCard extends StatelessWidget {
               Expanded(
                 child: _MiniTile(
                   icon: 'wallet',
-                  label: 'Balance',
+                  label: tr('home.balance', context.appLang),
                   value: formatMoney(user.balanceCents),
                   onTap: onOpenAccount,
                 ),
@@ -666,7 +689,7 @@ class _MembershipCard extends StatelessWidget {
               Expanded(
                 child: _MiniTile(
                   icon: 'rewards',
-                  label: 'Rewards',
+                  label: tr('nav.rewards', context.appLang),
                   value: '${user.points} pts',
                   highlight: true,
                   onTap: onOpenRewards,
@@ -819,7 +842,11 @@ class _RetryCard extends StatelessWidget {
         children: [
           Text(message, style: AppText.body, textAlign: TextAlign.center),
           const SizedBox(height: 14),
-          OutlineButton(label: 'Try again', onPressed: onRetry, expand: false),
+          OutlineButton(
+            label: tr('orders.retry', context.appLang),
+            onPressed: onRetry,
+            expand: false,
+          ),
         ],
       ),
     );

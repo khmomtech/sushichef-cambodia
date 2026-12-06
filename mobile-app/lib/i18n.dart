@@ -81,6 +81,62 @@ const Map<String, Map<Lang, String>> appStrings = {
   'account.signIn': {Lang.en: 'Sign in', Lang.km: 'ចូល'},
   'account.language': {Lang.en: 'Language', Lang.km: 'ភាសា'},
 
+  // Home. The first screen a customer sees, so it is the one place a stray
+  // English sentence does the most damage.
+  'home.member': {Lang.en: 'SUSHI CLUB MEMBER', Lang.km: 'សមាជិក SUSHI CLUB'},
+  'home.welcome': {Lang.en: 'WELCOME', Lang.km: 'សូមស្វាគមន៍'},
+  'home.greeting': {Lang.en: 'Hello, {name}.', Lang.km: 'សួស្តី {name}។'},
+  'home.craving': {
+    Lang.en: 'What are you craving today?',
+    Lang.km: 'ថ្ងៃនេះអ្នកចង់ញ៉ាំអ្វី?',
+  },
+  'home.pitch': {
+    Lang.en:
+        'Fresh sushi, rolls and warm Japanese dishes across Phnom Penh. Order now and collect, or have it delivered.',
+    Lang.km:
+        'ស៊ូស៊ីស្រស់ ស៊ូស៊ីរមូរ និងម្ហូបជប៉ុនក្តៅៗ នៅភ្នំពេញ។ កុម្ម៉ង់ឥឡូវ ហើយមកយក ឬដឹកជូន។',
+  },
+  'home.photoCaption': {
+    Lang.en: 'Brand photo · not a photo of an order placed here.',
+    Lang.km: 'រូបភាពពាណិជ្ជសញ្ញា · មិនមែនរូបភាពនៃការបញ្ជាទិញនៅទីនេះទេ។',
+  },
+  'home.switchToPickup': {Lang.en: 'Switch to pickup', Lang.km: 'ប្តូរទៅមកយក'},
+  'home.chooseDelivery': {Lang.en: 'Choose delivery', Lang.km: 'ជ្រើសរើសដឹកជញ្ជូន'},
+  'home.chefPicks': {Lang.en: "Chef's picks", Lang.km: 'ជម្រើសចុងភៅ'},
+  'home.viewMenu': {Lang.en: 'View menu', Lang.km: 'មើលម៉ឺនុយ'},
+  'home.menuUnavailable': {
+    Lang.en: 'Menu unavailable. Is the API running?',
+    Lang.km: 'ម៉ឺនុយមិនអាចប្រើបាន។ តើ API កំពុងដំណើរការ?',
+  },
+  'home.orderAgain': {
+    Lang.en: 'Order your favorites again',
+    Lang.km: 'បញ្ជាទិញម្ហូបដែលអ្នកចូលចិត្តម្តងទៀត',
+  },
+  'home.storesFailed': {
+    Lang.en: 'Could not load stores. Check your connection and try again.',
+    Lang.km: 'មិនអាចផ្ទុកសាខាបានទេ។ ពិនិត្យការតភ្ជាប់ ហើយព្យាយាមម្តងទៀត។',
+  },
+  'home.chooseStore': {Lang.en: 'CHOOSE A STORE', Lang.km: 'ជ្រើសរើសសាខា'},
+  'home.branchUnavailable': {
+    Lang.en: 'Branch unavailable',
+    Lang.km: 'សាខាមិនអាចប្រើបាន',
+  },
+  'home.change': {Lang.en: 'Change', Lang.km: 'ប្តូរ'},
+  'home.orderMeta': {
+    Lang.en: '{code} · {mode} at {store}',
+    Lang.km: '{code} · {mode} នៅ {store}',
+  },
+  'home.details': {Lang.en: 'Details', Lang.km: 'ព័ត៌មានលម្អិត'},
+  'home.goldUnlocked': {
+    Lang.en: 'Gold tier unlocked — enjoy member pricing.',
+    Lang.km: 'អ្នកបានឡើងថ្នាក់ Gold — រីករាយជាមួយតម្លៃសមាជិក។',
+  },
+  'home.goldProgress': {
+    Lang.en: 'Collect {count} more points for Gold tier.',
+    Lang.km: 'ប្រមូលពិន្ទុ {count} ទៀតដើម្បីឡើងថ្នាក់ Gold។',
+  },
+  'home.balance': {Lang.en: 'Balance', Lang.km: 'សមតុល្យ'},
+
   // Units.
   'unit.pieces': {Lang.en: 'pieces', Lang.km: 'ដុំ'},
 
@@ -159,6 +215,32 @@ const Map<String, Map<Lang, String>> appStrings = {
   'cart.needStore': {
     Lang.en: 'Choose a store first.',
     Lang.km: 'សូមជ្រើសរើសសាខាជាមុន។',
+  },
+  // Why an order was refused. These arrive after the customer has committed, so
+  // English here is the worst possible moment to break the language.
+  'cart.errInsufficient': {
+    Lang.en: 'Not enough balance for this order.',
+    Lang.km: 'សមតុល្យមិនគ្រប់សម្រាប់ការបញ្ជាទិញនេះ។',
+  },
+  'cart.errSoldOut': {
+    Lang.en: 'One of the dishes just sold out.',
+    Lang.km: 'ម្ហូបមួយក្នុងចំណោមនោះទើបតែអស់។',
+  },
+  'cart.errPriceOnRequest': {
+    Lang.en: 'That dish is priced at the counter — please call the branch.',
+    Lang.km: 'ម្ហូបនោះកំណត់តម្លៃនៅបញ្ជរ — សូមទូរសព្ទមកសាខា។',
+  },
+  'cart.errLastOrder': {
+    Lang.en:
+        'The kitchen has stopped taking orders for today (last order {time}). Opens {opensAt}.',
+    Lang.km:
+        'ផ្ទះបាយបានបញ្ឈប់ការទទួលការបញ្ជាទិញសម្រាប់ថ្ងៃនេះ (ការបញ្ជាទិញចុងក្រោយ {time})។ បើក {opensAt}។',
+  },
+  'cart.errClosed': {
+    Lang.en:
+        'This branch is closed right now ({opensAt}–{closesAt}). Please order when it opens.',
+    Lang.km:
+        'សាខានេះបិទឥឡូវនេះ ({opensAt}–{closesAt})។ សូមបញ្ជាទិញនៅពេលបើក។',
   },
 
   'cart.emptyMessage': {

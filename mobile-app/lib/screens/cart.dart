@@ -455,15 +455,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final opensAt = error.detail?['opensAt'] as String?;
       final closesAt = error.detail?['closesAt'] as String?;
       final message = switch (error.code) {
-        'insufficient_balance' => 'Not enough balance for this order.',
-        'address_required' => 'Delivery needs an address.',
-        'item_unavailable' => 'One of the dishes just sold out.',
-        'price_on_request' =>
-          'That dish is priced at the counter — please call the branch.',
+        'insufficient_balance' => tr('cart.errInsufficient', context.appLang),
+        'address_required' => tr('cart.needAddress', context.appLang),
+        'item_unavailable' => tr('cart.errSoldOut', context.appLang),
+        'price_on_request' => tr('cart.errPriceOnRequest', context.appLang),
         'store_closed' when error.detail?['reason'] == 'last_order_passed' =>
-          'The kitchen has stopped taking orders for today (last order ${error.detail?['lastOrderAt']}). Opens $opensAt.',
-        'store_closed' =>
-          'This branch is closed right now (${opensAt ?? '?'}–${closesAt ?? '?'}). Please order when it opens.',
+          fill(tr('cart.errLastOrder', context.appLang), {
+            'time': '${error.detail?['lastOrderAt']}',
+            'opensAt': opensAt ?? '?',
+          }),
+        'store_closed' => fill(tr('cart.errClosed', context.appLang), {
+          'opensAt': opensAt ?? '?',
+          'closesAt': closesAt ?? '?',
+        }),
+        // An unexpected failure: the message is the server's or Dio's own text
+        // and is not translated. Stated in the commit, not hidden here.
         _ => error.message,
       };
       showAppSnack(context, message);
