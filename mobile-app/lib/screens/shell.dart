@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../connection.dart';
 import '../notifications.dart';
 import '../push.dart';
 import '../realtime.dart';
@@ -32,6 +33,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   /// Last seen status per order, so a change is announced exactly once.
   final Map<String, String> _lastStatus = {};
 
+  /// Last reconnect count the orders screen was refreshed for.
+  int _lastReconnects = 0;
+
   SessionController? _session;
 
   @override
@@ -45,7 +49,12 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_recoverSession());
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_recoverSession());
+      // Coming back from the background is the cheapest moment to ask whether
+      // the kitchen is still reachable (see connection.dart).
+      unawaited(ConnectionMonitor.instance.probe());
+    }
   }
 
   /// A token that survived a failed `/me` (the API was down at launch) is only
@@ -100,8 +109,19 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
   /// Server push — no polling. Both the snack and the OS notification fire here.
   void _onOrderEvent() {
+    if (!mounted) return;
+    // A reconnect is a hole in the feed: whatever the kitchen did while the
+    // socket was down never arrived, and this class cannot fetch a list to
+    // repair that. Re-read the orders screen instead of leaving a stale status
+    // on it ("confirmed" for an order collected two minutes ago).
+    final reconnects = OrderFeed.instance.reconnects;
+    if (reconnects != _lastReconnects) {
+      _lastReconnects = reconnects;
+      _refreshOrders();
+    }
+
     final order = OrderFeed.instance.lastOrder;
-    if (order == null || !mounted) return;
+    if (order == null) return;
 
     final previous = _lastStatus[order.id];
     _lastStatus[order.id] = order.status;
@@ -118,6 +138,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   }
 
   void _goTo(int index) {
+    // Navigation is the one moment a customer is paying attention to what is on
+    // screen, so it is also the moment a stale screen is worth admitting to.
+    unawaited(ConnectionMonitor.instance.probe());
     setState(() => _index = index);
   }
 
@@ -166,7 +189,14 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 520),
-                child: IndexedStack(index: _index, children: screens),
+                child: Column(
+                  children: [
+                    const _OfflineBar(),
+                    Expanded(
+                      child: IndexedStack(index: _index, children: screens),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -246,6 +276,49 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     } on ApiException catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(error.message)));
     }
+  }
+}
+
+/// Slim strip shown while the last probe failed.
+///
+/// It only states what is known — the API did not answer — and offers a re-probe
+/// so it disappears the moment the kitchen is back. It deliberately does not
+/// claim the data on screen is wrong: it is the last thing the server said.
+class _OfflineBar extends StatelessWidget {
+  const _OfflineBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: ConnectionMonitor.instance,
+      builder: (context, offline, _) {
+        if (!offline) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+            decoration: BoxDecoration(
+              color: AppColors.plum50,
+              borderRadius: BorderRadius.circular(AppRadii.sm),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.cloud_off, size: 18, color: AppColors.danger),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text('Offline — showing what was already loaded.'),
+                ),
+                TextButton(
+                  onPressed: () =>
+                      unawaited(ConnectionMonitor.instance.probe()),
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 

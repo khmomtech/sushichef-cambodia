@@ -24,6 +24,16 @@ class OrderFeed extends ChangeNotifier {
   /// True while a stream is open (used by the account screen's status line).
   bool get isLive => _subscription != null;
 
+  /// Bumped every time the stream opens *after* the first time.
+  ///
+  /// A reconnect is a hole in the feed: anything the kitchen did while the
+  /// socket was down never arrived, and this class cannot fetch a list to
+  /// repair that. Listeners compare this against the value they last saw and
+  /// re-read the screen — otherwise a customer keeps looking at "Order
+  /// confirmed" for an order that was collected two minutes ago.
+  int get reconnects => _reconnects;
+  int _reconnects = 0;
+
   String? get lastType => _lastType;
   OrderModel? get lastOrder => _lastOrder;
 
@@ -56,6 +66,11 @@ class OrderFeed extends ChangeNotifier {
 
   void _connect() {
     if (!_wanted) return;
+    // A retry scheduled while the token was still loading would otherwise fire
+    // after this success and open a SECOND socket for the same user: the API log
+    // showed two /orders/stream requests 2.7s apart on every launch.
+    _retry?.cancel();
+    _retry = null;
     // No token yet — the session is still restoring, or the user signed out.
     // Wait quietly instead of hammering the API with 401s.
     if (Api.instance.token == null) {
@@ -63,6 +78,12 @@ class OrderFeed extends ChangeNotifier {
       return;
     }
     final generation = ++_generation;
+    // Anything after the first connection is a reconnect, and therefore a gap.
+    if (generation > 1) {
+      _reconnects += 1;
+      // A gap has to reach listeners even when no event follows it.
+      notifyListeners();
+    }
     _subscription?.cancel();
     _subscription = Api.instance.orderEvents().listen(
       (event) {

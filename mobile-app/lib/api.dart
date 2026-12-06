@@ -686,6 +686,16 @@ class Api {
     }
   }
 
+  /// Liveness check that is allowed to fail loudly.
+  ///
+  /// `serverHealth()` above wraps the same route but swallows every error and
+  /// returns `ServerHealth.none`, because it exists to decide which buttons to
+  /// draw. That makes it useless for "is the kitchen reachable right now?", so
+  /// this one lets the `ApiException` out.
+  Future<void> ping() async {
+    await _send('GET', '/health');
+  }
+
   /// Asks the API for a one-shot nonce and the deep link that completes it.
   Future<TelegramChallenge> telegramStart() async {
     final data = await _send('POST', '/api/auth/telegram/start');

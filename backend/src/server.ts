@@ -17,6 +17,7 @@ import { advanceEnabled, walletTopUpEnabled } from './demo';
 import { authStatus } from './auth/status';
 import { pushStatus } from './push';
 import { startTelegramPolling, telegramStatus } from './telegram';
+import { subscriberCount } from './realtime';
 import { supportChats } from './support';
 import { aiEnabled } from './ai';
 import { sttEnabled } from './stt';
@@ -124,6 +125,10 @@ app.get('/health', async () => ({
   // True when a bot token is set; staffChats is 0 until TELEGRAM_CHAT_IDS is set,
   // and with no staff chats the bot refuses to move any order.
   telegram: telegramStatus(),
+  // Open live order streams, one per connected app. A customer whose phone is
+  // "not updating" is either here (the server is holding a stream, so the event
+  // went out) or not (the socket never landed, so nothing can be pushed).
+  streams: subscriberCount(),
   // Customer auto-replies: `chats` is 0 until TELEGRAM_SUPPORT_CHAT_IDS is set,
   // `ai` is false when no AI_CHAT_URL/AI_API_KEY pair is configured, which means
   // only the written answers are available, and `voice` is false until an
