@@ -447,6 +447,7 @@ function ItemsPanel({token,onError}:{token:string;onError:(m:string|null)=>void}
   const [categories,setCategories]=useState<AdminCategory[]>([]);
   const [summary,setSummary]=useState<{items:number;available:number}|null>(null);
   const [query,setQuery]=useState('');
+  const [page,setPage]=useState(0);
   const [form,setForm]=useState({...EMPTY_ITEM});
   const [editing,setEditing]=useState<AdminItem|null>(null);
   const [formOpen,setFormOpen]=useState(false);
@@ -465,6 +466,15 @@ function ItemsPanel({token,onError}:{token:string;onError:(m:string|null)=>void}
     if(!term)return items;
     return items.filter(i=>i.name.toLowerCase().includes(term));
   },[items,query]);
+
+  // 129 dishes in one scroll was a page 8,900px tall. A page of 25 keeps the
+  // header, the filter and the pager on screen at the same time.
+  const PAGE_SIZE=25;
+  const pageCount=Math.max(1,Math.ceil(visible.length/PAGE_SIZE));
+  const currentPage=Math.min(page,pageCount-1);
+  const pageItems=visible.slice(currentPage*PAGE_SIZE,(currentPage+1)*PAGE_SIZE);
+  const firstRow=visible.length?currentPage*PAGE_SIZE+1:0;
+  const lastRow=Math.min(visible.length,(currentPage+1)*PAGE_SIZE);
 
   const save=async()=>{
     setBusy(true);onError(null);
@@ -542,20 +552,38 @@ function ItemsPanel({token,onError}:{token:string;onError:(m:string|null)=>void}
     </Drawer>:null}
 
     <div className="admin__toolbar">
-      <input placeholder="Filter by name" value={query} onChange={e=>setQuery(e.target.value)}/>
-      <span>{visible.length} shown</span>
+      <label className="admin__search">
+        <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="9" cy="9" r="6"/><path d="M13.5 13.5 18 18" strokeLinecap="round"/>
+        </svg>
+        <input
+          placeholder="Search dishes…"
+          aria-label="Search dishes"
+          value={query}
+          onChange={e=>{setQuery(e.target.value);setPage(0);}}
+        />
+      </label>
+      <span className="admin__count">{visible.length} of {items.length}</span>
+      <div className="admin__pager">
+        <span>{firstRow}–{lastRow} of {visible.length}</span>
+        <button onClick={()=>setPage(Math.max(0,currentPage-1))} disabled={currentPage===0} aria-label="Previous page">‹</button>
+        <button onClick={()=>setPage(Math.min(pageCount-1,currentPage+1))} disabled={currentPage>=pageCount-1} aria-label="Next page">›</button>
+      </div>
     </div>
 
+    <div className="admin__table-wrap">
     <table className="admin__table">
-      <thead><tr><th>Photo</th><th>Dish</th><th>Category</th><th>Price</th><th>Visible</th><th/></tr></thead>
+      <thead><tr><th>Photo</th><th>Dish</th><th>Category</th><th className="admin__num">Price</th><th>Visible</th><th/></tr></thead>
       <tbody>
-        {visible.map(item=>(
+        {pageItems.map(item=>(
           <tr key={item.id} className={item.available?'':'is-hidden'}>
-            <td>{item.imageUrl?<img className="admin__thumb" src={mediaUrl(item.imageUrl)??''} alt={item.name} loading="lazy"/>:<span className="admin__muted">none</span>}</td>
+            <td>{item.imageUrl
+              ? <img className="admin__thumb" src={mediaUrl(item.imageUrl)??''} alt={item.name} loading="lazy"/>
+              : <span className="admin__thumb admin__thumb--empty" aria-label="No photo">–</span>}</td>
             <td><strong>{item.name}</strong><br/><span className="admin__muted">{item.description}</span></td>
-            <td>{categories.find(c=>c.id===item.categoryId)?.name??item.categoryId}</td>
-            <td>{money(item.priceCents)}</td>
-            <td><button className="admin__pill" onClick={()=>toggleAvailable(item)} disabled={busy}>{item.available?'Live':'Hidden'}</button></td>
+            <td className="is-nowrap">{categories.find(c=>c.id===item.categoryId)?.name??item.categoryId}</td>
+            <td className="admin__num">{money(item.priceCents)}</td>
+            <td><button className={'admin__pill '+(item.available?'is-on':'is-off')} onClick={()=>toggleAvailable(item)} disabled={busy}>{item.available?'Live':'Hidden'}</button></td>
             <td className="admin__row-actions">
               <button onClick={()=>startEdit(item)}>Edit</button>
               <button onClick={()=>remove(item)} className="is-danger">Delete</button>
@@ -564,7 +592,8 @@ function ItemsPanel({token,onError}:{token:string;onError:(m:string|null)=>void}
         ))}
       </tbody>
     </table>
-    {!visible.length?<p className="admin__muted">No dishes match.</p>:null}
+    </div>
+    {!visible.length?<p className="admin__empty">No dishes match “{query.trim()}”. Clear the search to see all {items.length}.</p>:null}
   </section>;
 }
 
@@ -720,6 +749,10 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
 // ---------- Orders ----------
 
 const STATUS_FILTERS=['','CONFIRMED','PREPARING','READY','DELIVERING','COMPLETED','CANCELLED'];
+/** `Dec 6 · 13:06` — one line, so sixty rows never wrap and the actions column
+ *  stays on screen. The full timestamp is in the order's own sheet. */
+const placed=(iso:string)=>new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
+  .format(new Date(iso)).replace(', ',' · ');
 const NEXT:Record<string,string[]>={CONFIRMED:['PREPARING','CANCELLED'],PREPARING:['READY'],READY:['DELIVERING','COMPLETED'],DELIVERING:['COMPLETED'],COMPLETED:[],CANCELLED:[]};
 
 function OrdersPanel({token,onError,staffStores=[],canCancel=true}:{token:string;onError:(m:string|null)=>void;staffStores?:string[];canCancel?:boolean}){
@@ -777,20 +810,21 @@ function OrdersPanel({token,onError,staffStores=[],canCancel=true}:{token:string
           {STATUS_FILTERS.map(s=><option key={s} value={s}>{s||'All'}</option>)}
         </select>
       </label>
-      <span>{orders.length} shown</span>
+      <span className="admin__count">{orders.length} orders</span>
     </div>
+    <div className="admin__table-wrap">
     <table className="admin__table">
-      <thead><tr><th>Code</th><th>Placed</th><th>Branch</th><th>Customer</th><th>Mode</th><th>Total</th><th>Status</th><th/></tr></thead>
+      <thead><tr><th>Code</th><th>Placed</th><th>Branch</th><th>Customer</th><th>Mode</th><th className="admin__num">Total</th><th>Status</th><th/></tr></thead>
       <tbody>
         {orders.map(o=>(
           <tr key={o.id}>
-            <td><button className="admin__link" onClick={()=>setOpen(o)}>{o.code}</button></td>
-            <td>{new Date(o.createdAt).toLocaleString()}</td>
-            <td>{o.store.name}</td>
+            <td className="is-nowrap"><button className="admin__link" onClick={()=>setOpen(o)}>{o.code}</button></td>
+            <td className="is-nowrap">{placed(o.createdAt)}</td>
+            <td className="is-nowrap">{o.store.name}</td>
             <td>{o.contactName}<br/><span className="admin__muted">{o.contactPhone}</span></td>
-            <td>{o.mode}</td>
-            <td>{money(o.totalCents)}</td>
-            <td><span className={'admin__status is-'+o.status.toLowerCase()}>{o.status}</span></td>
+            <td className="is-nowrap"><span className="admin__mode">{o.mode.toLowerCase()}</span></td>
+            <td className="admin__num">{money(o.totalCents)}</td>
+            <td className="is-nowrap"><span className={'admin__status is-'+o.status.toLowerCase()}>{o.status}</span></td>
             <td className="admin__row-actions">
               {(NEXT[o.status]??[])
                 // Cancelling refunds wallet money and returns points, so it is a
@@ -802,7 +836,8 @@ function OrdersPanel({token,onError,staffStores=[],canCancel=true}:{token:string
         ))}
       </tbody>
     </table>
-    {!orders.length?<p className="admin__muted">No orders for this filter.</p>:null}
+    </div>
+    {!orders.length?<p className="admin__empty">No orders match this branch and status. Try “All”.</p>:null}
 
     {open?<Modal title={open.code} onClose={()=>setOpen(null)}>
       <p><strong>{open.contactName}</strong> · {open.contactPhone}</p>
@@ -959,7 +994,7 @@ function ArtPanel({token,onError}:{token:string;onError:(m:string|null)=>void}){
             <td className="admin__muted">{row.startsAt||row.endsAt
               ? `${row.startsAt?new Date(row.startsAt).toLocaleDateString():'any time'} → ${row.endsAt?new Date(row.endsAt).toLocaleDateString():'none'}`
               : 'Always on'}</td>
-            <td><button className="admin__pill" onClick={()=>toggle(row)} disabled={busy}>{isLive(row)?'Live':'Off'}</button></td>
+            <td><button className={'admin__pill '+(isLive(row)?'is-on':'is-off')} onClick={()=>toggle(row)} disabled={busy}>{isLive(row)?'Live':'Off'}</button></td>
             <td className="admin__row-actions">
               <button onClick={()=>startEdit(row)}>Edit</button>
               <button onClick={()=>remove(row)} className="is-danger">Delete</button>
@@ -1205,7 +1240,7 @@ function StaffPanel({token,onError,me}:{token:string;onError:(m:string|null)=>vo
             <td>{person.role.toLowerCase()}</td>
             <td>{person.role==='OWNER'?'all':person.stores.length?branchNames(person.stores):'all'}</td>
             <td>{person.lastLoginAt?new Date(person.lastLoginAt).toLocaleString():'never'}</td>
-            <td><button className="admin__pill" disabled={busy} onClick={()=>toggle(person)}>{person.active?'Active':'Disabled'}</button></td>
+            <td><button className={'admin__pill '+(person.active?'is-on':'is-off')} disabled={busy} onClick={()=>toggle(person)}>{person.active?'Active':'Disabled'}</button></td>
             <td className="admin__row-actions">
               <button onClick={()=>issueLink(person)} disabled={busy||linkBusy===person.id||!person.active}>
                 {linkBusy===person.id?'…':'Reset'}
@@ -1427,7 +1462,7 @@ function SliderPanel({token,onError}:{token:string;onError:(m:string|null)=>void
             </td>
             <td>{slide.layout}</td>
             <td>{slide.sortOrder}</td>
-            <td><button className="admin__pill" disabled={busy} onClick={()=>toggle(slide)}>{slide.active?'Live':'Off'}</button></td>
+            <td><button className={'admin__pill '+(slide.active?'is-on':'is-off')} disabled={busy} onClick={()=>toggle(slide)}>{slide.active?'Live':'Off'}</button></td>
             <td className="admin__row-actions">
               {/* Drag is not reachable by keyboard, so the same move is also a
                   pair of buttons. */}

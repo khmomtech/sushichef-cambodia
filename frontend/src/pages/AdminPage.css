@@ -262,26 +262,50 @@
   border-bottom-color: var(--brand-primary, #7a1fa2);
 }
 
+/* Title block on the left, the panel's primary action pinned right. The old
+   layout stacked the button under the description, so the main action drifted
+   into the middle of the page and every panel started with a paragraph. */
 .admin__panel-head {
-  margin-bottom: 1.25rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 1.25rem;
+  row-gap: 0.15rem;
+  margin: 0 0 1.1rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid #eeeaf2;
 }
 
 /* Opens the right-side form sheet. */
 .admin__add {
-  margin-top: 0.85rem;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  white-space: nowrap;
 }
 
 .admin__panel-head h2 {
-  font-size: 1.4rem;
-  margin: 0 0 0.35rem;
-  text-transform: uppercase;
+  grid-column: 1;
+  margin: 0;
+  font-size: 1.28rem;
+  font-weight: 800;
   letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: #1a1520;
 }
 
 .admin__panel-head p {
+  grid-column: 1;
   margin: 0;
-  color: #595563;
-  font-size: 0.92rem;
+  max-width: 72ch;
+  color: #5d5768;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.admin__panel-head p.admin__muted {
+  color: #918b9e;
+  font-size: 0.82rem;
 }
 
 .admin__card {
@@ -512,46 +536,209 @@ body.is-resizing-drawer {
 
 .admin__toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
-  margin-bottom: 0.75rem;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
   font-size: 0.85rem;
   color: #595563;
 }
 
+.admin__toolbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b6577;
+}
+
 .admin__toolbar input,
 .admin__toolbar select {
-  padding: 0.55rem 0.7rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid #e2dfe6;
+  border-radius: 9px;
   font: inherit;
-  margin-left: 0.4rem;
+  font-size: 0.88rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #111;
+  background: #fff;
+}
+
+.admin__toolbar input:focus-visible,
+.admin__toolbar select:focus-visible {
+  outline: none;
+  border-color: var(--brand-primary, #7a1fa2);
+  box-shadow: 0 0 0 3px rgba(122, 31, 162, 0.14);
+}
+
+/* Search field: the icon sits inside the control so the row reads as a filter
+   bar rather than a bare text box next to a number. */
+.admin__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 240px;
+  max-width: 340px;
+}
+
+.admin__search svg {
+  position: absolute;
+  left: 0.65rem;
+  width: 15px;
+  height: 15px;
+  color: #a8a2b3;
+  pointer-events: none;
+}
+
+.admin__search input {
+  width: 100%;
+  padding-left: 2rem;
+}
+
+.admin__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background: #f6f3f9;
+  color: #6b6577;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin__pager {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: #6b6577;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin__pager button {
+  min-width: 30px;
+  height: 30px;
+  border: 1px solid #e2dfe6;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1;
+  color: #111;
+  cursor: pointer;
+}
+
+.admin__pager button:hover:not(:disabled) {
+  border-color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7a1fa2);
+}
+
+.admin__pager button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* A back office reads across, not down a 1200px measure: give the shell the
+   window. Without this the eight-column order table was 170px wider than its
+   column and the status chips sat under a scroll edge. */
+.admin .admin__shell {
+  max-width: 1600px;
+}
+
+/* Long tables (items, orders) live in their own scroll viewport: the header
+   stays put while the rows move, and a table wider than the column scrolls
+   sideways instead of losing its last cells. */
+.admin__table-wrap {
+  max-height: calc(100vh - 250px);
+  min-height: 180px;
+  overflow: auto;
+  border: 1px solid #eeeaf2;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.admin__table-wrap .admin__table th {
+  top: 0;
 }
 
 .admin__table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 0.9rem;
 }
 
 .admin__table th {
+  position: sticky;
+  top: 64px;
+  z-index: 2;
   text-align: left;
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: #595563;
-  padding: 0.6rem 0.75rem;
-  border-bottom: 1px solid #e5e7eb;
+  color: #6b6577;
+  padding: 0.55rem 0.75rem;
+  background: #f8f6fa;
+  border-bottom: 1px solid #e6e2ea;
+  white-space: nowrap;
 }
 
 .admin__table td {
-  padding: 0.7rem 0.75rem;
-  border-bottom: 1px solid #f1f2f4;
-  vertical-align: top;
+  padding: 0.5rem 0.7rem;
+  border-bottom: 1px solid #f1f0f3;
+  vertical-align: middle;
+}
+
+.admin__table tbody tr:hover td {
+  background: #faf7fc;
+}
+
+/* The second line in a cell (code, description) is a hint, not the record: one
+   line with an ellipsis keeps every row the same height. The full text is in
+   the edit sheet. */
+.admin__table td .admin__muted {
+  display: block;
+  max-width: 46ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Short reference columns (category, status, date) should never wrap onto two
+   lines and push the row taller than its neighbours. */
+.admin__table td.is-nowrap {
+  white-space: nowrap;
+}
+
+/* Money and any other figure: right-aligned digits so a column can be scanned. */
+.admin__num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .admin__table tr.is-hidden td {
   color: #9ca3af;
+}
+
+.admin__empty {
+  margin: 0;
+  padding: 2.25rem 1rem;
+  border: 1px dashed #e2dfe6;
+  border-radius: 14px;
+  text-align: center;
+  color: #6b6577;
+  font-size: 0.88rem;
 }
 
 .admin__muted {
@@ -582,10 +769,21 @@ body.is-resizing-drawer {
   width: 64px;
   height: 40px;
   object-fit: cover;
-  border-radius: 6px;
-  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  border: 1px solid #ece9f0;
   background: #fafafc;
   display: block;
+}
+
+/* "No photo" used to be the word *none* in a size that shifted the row height.
+   A dashed box keeps the column aligned and says the same thing. */
+.admin__thumb--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  color: #c3bfcc;
+  font-size: 0.9rem;
 }
 
 .admin__thumb.is-large {
@@ -656,23 +854,106 @@ body.is-resizing-drawer {
   cursor: pointer;
 }
 
+/* Live / hidden reads at a glance: green dot for something customers can see,
+   grey for something pulled off the site. */
+.admin__pill.is-on,
+.admin__pill.is-off {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.admin__pill.is-on::before,
+.admin__pill.is-off::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.admin__pill.is-on {
+  background: #ecfdf5;
+  border-color: #b7f0d2;
+  color: #067a52;
+}
+
+.admin__pill.is-off {
+  background: #f5f4f7;
+  border-color: #e2dfe6;
+  color: #74707f;
+}
+
+/* Order state as a pill: the colour is the point — a list of sixty orders is
+   scanned for "what still needs me", not read line by line. */
 .admin__status {
-  font-size: 0.68rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid #e6e2ea;
+  border-radius: 999px;
+  background: #f5f4f7;
+  color: #5d5768;
+  font-size: 0.66rem;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #595563;
+  white-space: nowrap;
+}
+
+.admin__status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.admin__status.is-pending {
+  background: #fff8ec;
+  border-color: #f5d9a8;
+  color: #a86400;
 }
 
 .admin__status.is-confirmed,
-.admin__status.is-preparing,
+.admin__status.is-preparing {
+  background: #eef4ff;
+  border-color: #c3d7fb;
+  color: #1f5bc4;
+}
+
 .admin__status.is-ready,
 .admin__status.is-delivering {
-  color: var(--brand-primary, #7a1fa2);
+  background: #ecfdf5;
+  border-color: #b7f0d2;
+  color: #067a52;
+}
+
+.admin__status.is-completed {
+  background: #f5f4f7;
+  border-color: #e2dfe6;
+  color: #5d5768;
 }
 
 .admin__status.is-cancelled {
-  color: #dc2626;
+  background: #fef2f2;
+  border-color: #f6c9c9;
+  color: #b91c1c;
+}
+
+/* Pickup / delivery: a neutral chip, quieter than a status. */
+.admin__mode {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid #e6e2ea;
+  border-radius: 6px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #5d5768;
+  white-space: nowrap;
 }
 
 .admin__link {
