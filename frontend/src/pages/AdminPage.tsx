@@ -1,5 +1,7 @@
 import {useEffect,useMemo,useState} from 'react';
+import {Link} from 'react-router-dom';
 import {Modal} from '../components/ui/Modal';
+import {BrandLogo} from '../components/branding/BrandLogo';
 import {
   adminSession,adminSummary,adminCategories,adminCreateCategory,adminUpdateCategory,adminDeleteCategory,
   adminItems,adminCreateItem,adminUpdateItem,adminDeleteItem,
@@ -26,6 +28,30 @@ import './AdminPage.css';
  */
 
 const TOKEN_KEY='sushichef.admin.token';
+
+/**
+ * Back-office chrome.
+ *
+ * The panel used to render inside the customer page — identical header, cart,
+ * footer and seasonal art. A staff tool is a different product, so it now owns
+ * its bar: the same brand mark (so nobody wonders which site they are on), a way
+ * back to the storefront, and Lock. The storefront link is on the sign-in screen
+ * too — with the customer header gone, that would otherwise be a dead end.
+ */
+function AdminTopBar({onLock}:{onLock?:()=>void}){
+  return <header className="admin__top">
+    <div className="container admin__top-inner">
+      <Link to="/" className="admin__brand" aria-label="Sushi Chef Cambodia storefront">
+        <BrandLogo/>
+        <span className="admin__badge">Back office</span>
+      </Link>
+      <div className="admin__top-actions">
+        <Link to="/" className="admin__top-link">View storefront ↗</Link>
+        {onLock?<button className="btn btn--outline btn--sm" onClick={onLock}>Lock</button>:null}
+      </div>
+    </div>
+  </header>;
+}
 
 const money=(cents:number)=>'$'+(cents/100).toFixed(2);
 
@@ -99,8 +125,17 @@ export function AdminPage(){
 
   const lock=()=>{sessionStorage.removeItem(TOKEN_KEY);setToken('');setAuthed(false);};
 
+  // A back-office tab should not sit in the same history label as the shop.
+  useEffect(()=>{
+    const previous=document.title;
+    document.title='Admin — Sushi Chef Cambodia';
+    return ()=>{document.title=previous;};
+  },[]);
+
   if(!authed){
-    return <div className="admin"><div className="container admin__gate">
+    return <div className="admin admin--gate-page">
+      <AdminTopBar/>
+      <div className="container admin__gate">
       <span className="eyebrow">Staff only</span>
       <h1>Admin</h1>
       <p>Management for the menu, branches and orders. The panel writes to the same database the storefront reads.</p>
@@ -115,33 +150,36 @@ export function AdminPage(){
         <button className="btn btn--primary btn--md" type="submit">Unlock</button>
       </form>
       {notice?<p className="admin__warn" role="alert">{notice}</p>:null}
-    </div></div>;
+      </div>
+    </div>;
   }
 
-  return <div className="admin"><div className="container">
-    <div className="admin__bar">
-      <div>
-        <span className="eyebrow">Staff only</span>
-        <h1>Admin</h1>
+  return <div className="admin">
+    <AdminTopBar onLock={lock}/>
+    <div className="container admin__shell">
+      <nav className="admin__tabs" aria-label="Admin sections">
+        {(['items','categories','branches','orders','art'] as const).map(name=>
+          <button key={name} className={'admin__tab '+(tab===name?'is-active':'')} aria-current={tab===name} onClick={()=>setTab(name)}>
+            {name[0].toUpperCase()+name.slice(1)}
+          </button>)}
+      </nav>
+      <div className="admin__content">
+        {/* The top bar already says "Back office" and the panel has its own
+            heading, so a third "Admin" title was just a band of empty space.
+            Keep an h1 for screen readers and outline order. */}
+        <h1 className="sr-only">Admin — {tab[0].toUpperCase()+tab.slice(1)}</h1>
+        {notice?<p className="admin__warn" role="alert">
+          {notice}{' '}
+          <button type="button" className="btn btn--outline btn--sm" onClick={()=>{setNotice(null);setReloadKey(k=>k+1);}}>Retry</button>
+        </p>:null}
+        {tab==='items'?<ItemsPanel key={`items-${reloadKey}`} token={token} onError={setNotice}/>:null}
+        {tab==='categories'?<CategoriesPanel key={`categories-${reloadKey}`} token={token} onError={setNotice}/>:null}
+        {tab==='branches'?<BranchesPanel key={`branches-${reloadKey}`} token={token} onError={setNotice}/>:null}
+        {tab==='orders'?<OrdersPanel key={`orders-${reloadKey}`} token={token} onError={setNotice}/>:null}
+        {tab==='art'?<ArtPanel key={`art-${reloadKey}`} token={token} onError={setNotice}/>:null}
       </div>
-      <button className="btn btn--outline btn--sm" onClick={lock}>Lock</button>
     </div>
-    <nav className="admin__tabs" aria-label="Admin sections">
-      {(['items','categories','branches','orders','art'] as const).map(name=>
-        <button key={name} className={'admin__tab '+(tab===name?'is-active':'')} aria-current={tab===name} onClick={()=>setTab(name)}>
-          {name[0].toUpperCase()+name.slice(1)}
-        </button>)}
-    </nav>
-    {notice?<p className="admin__warn" role="alert">
-      {notice}{' '}
-      <button type="button" className="btn btn--outline btn--sm" onClick={()=>{setNotice(null);setReloadKey(k=>k+1);}}>Retry</button>
-    </p>:null}
-    {tab==='items'?<ItemsPanel key={`items-${reloadKey}`} token={token} onError={setNotice}/>:null}
-    {tab==='categories'?<CategoriesPanel key={`categories-${reloadKey}`} token={token} onError={setNotice}/>:null}
-    {tab==='branches'?<BranchesPanel key={`branches-${reloadKey}`} token={token} onError={setNotice}/>:null}
-    {tab==='orders'?<OrdersPanel key={`orders-${reloadKey}`} token={token} onError={setNotice}/>:null}
-    {tab==='art'?<ArtPanel key={`art-${reloadKey}`} token={token} onError={setNotice}/>:null}
-  </div></div>;
+  </div>;
 }
 
 // ---------- Items ----------

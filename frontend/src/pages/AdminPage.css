@@ -2,9 +2,140 @@
    decoration that would get in the way of editing records quickly. */
 
 .admin {
-  padding: 2.5rem 0 4rem;
-  min-height: 70vh;
+  /* The storefront's header and footer are not rendered on /admin (see App.tsx
+     Frame), so the panel supplies its own bar and spacing. */
+  min-height: 100vh;
+  padding: 0 0 4rem;
   background: #fff;
+}
+
+/* ---------- Back-office chrome ---------- */
+
+.admin__top {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.admin__top-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 64px;
+  padding-block: 0.5rem;
+}
+
+.admin__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Marks the window as the back office, not the shop. */
+.admin__badge {
+  border: 1px solid var(--brand-primary, #7a1fa2);
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brand-primary, #7a1fa2);
+  white-space: nowrap;
+}
+
+.admin__top-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+/* The only route back to the shop once the customer header is gone. */
+.admin__top-link {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #595563;
+  text-decoration: none;
+}
+
+.admin__top-link:hover {
+  color: var(--brand-primary, #7a1fa2);
+}
+
+/* Sidebar on desktop, the old tab strip on a phone. These tables are wide, so
+   the sections get their own column instead of a row of the data. */
+.admin__shell {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+  padding-block: 2rem 1rem;
+}
+
+.admin__content {
+  min-width: 0;
+}
+
+.admin__shell .admin__tabs {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 0.15rem;
+  border-bottom: 0;
+  margin: 0;
+  position: sticky;
+  top: calc(64px + 1.5rem);
+}
+
+.admin__shell .admin__tab {
+  text-align: left;
+  border-bottom: 0;
+  border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+}
+
+.admin__shell .admin__tab:hover {
+  background: #faf7fc;
+}
+
+.admin__shell .admin__tab.is-active {
+  background: #f5edf9;
+  border-bottom: 0;
+}
+
+@media (max-width: 900px) {
+  .admin__shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    padding-block: 1.25rem 1rem;
+  }
+
+  .admin__shell .admin__tabs {
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-bottom: 1px solid #e5e7eb;
+    position: static;
+  }
+
+  .admin__shell .admin__tab {
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+  }
+
+  .admin__shell .admin__tab.is-active {
+    background: none;
+    border-bottom-color: var(--brand-primary, #7a1fa2);
+  }
+
+  .admin__badge {
+    display: none;
+  }
 }
 
 .admin h1 {
@@ -13,16 +144,13 @@
   margin: 0.25rem 0 0;
 }
 
-.admin__bar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-}
 
-.admin__gate {
+/* Two classes on purpose: AdminPage.css can load before redesign.css, where the
+   shared .container rule would otherwise win on source order and stretch the
+   sign-in form across the whole window. */
+.admin .admin__gate {
   max-width: 560px;
+  padding-block: 3rem 4rem;
 }
 
 .admin__gate-form {
