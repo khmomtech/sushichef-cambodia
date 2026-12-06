@@ -842,6 +842,14 @@ let offset = 0;
  */
 export function startTelegramPolling() {
   if (!telegramEnabled() || polling) return;
+  // Telegram allows one getUpdates consumer per bot token. If a deployed
+  // instance shares this token, both pollers get 409 "Conflict" forever, so
+  // let a laptop opt out: outbound notifications still work, staff button
+  // presses are consumed by the environment that owns the token.
+  if (process.env.TELEGRAM_POLL === '0') {
+    console.log('[telegram] polling disabled (TELEGRAM_POLL=0)');
+    return;
+  }
   polling = true;
 
   const loop = async () => {
