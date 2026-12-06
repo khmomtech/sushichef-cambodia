@@ -59,4 +59,27 @@ void main() {
     AlertFeed.instance.removeListener(listener);
     expect(calls, 2, reason: 'the duplicate add must not notify');
   });
+
+  test('day grouping keeps one group for one day and preserves order', () {
+    AlertFeed.instance.add('SC-1', 'PREPARING');
+    AlertFeed.instance.add('SC-1', 'READY');
+    final groups = AlertFeed.instance.byDay();
+    expect(groups, hasLength(1));
+    expect(groups.single.items, hasLength(2));
+    // Newest first inside the group, matching the stored order.
+    expect(groups.single.items.first.status, 'READY');
+  });
+
+  test('removing one row leaves the others alone', () {
+    AlertFeed.instance.add('SC-1', 'PREPARING');
+    AlertFeed.instance.add('SC-2', 'READY');
+    AlertFeed.instance.remove(AlertFeed.instance.alerts.last);
+    expect(AlertFeed.instance.alerts, hasLength(1));
+    expect(AlertFeed.instance.alerts.single.code, 'SC-2');
+  });
+
+  test('an alert keeps the order id so a row can open its order', () {
+    AlertFeed.instance.add('SC-9', 'READY', orderId: 'ord_123');
+    expect(AlertFeed.instance.alerts.single.orderId, 'ord_123');
+  });
 }

@@ -91,7 +91,13 @@ const Map<String, Map<Lang, String>> appStrings = {
     Lang.en: 'Status changes for your orders will appear here.',
     Lang.km: 'ការផ្លាស់ប្តូរស្ថានភាពនៃការបញ្ជាទិញរបស់អ្នកនឹងបង្ហាញនៅទីនេះ។',
   },
-  'alerts.markRead': {Lang.en: 'Clear', Lang.km: 'សម្អាត'},
+  'alerts.clearAll': {Lang.en: 'Clear all', Lang.km: 'សម្អាតទាំងអស់'},
+  'alerts.today': {Lang.en: 'Today', Lang.km: 'ថ្ងៃនេះ'},
+  'alerts.yesterday': {Lang.en: 'Yesterday', Lang.km: 'ម្សិលមិញ'},
+  'alerts.openFailed': {
+    Lang.en: 'Could not open that order.',
+    Lang.km: 'មិនអាចបើកការបញ្ជាទិញនោះបានទេ។',
+  },
 
   // Home. The first screen a customer sees, so it is the one place a stray
   // English sentence does the most damage.
@@ -151,6 +157,126 @@ const Map<String, Map<Lang, String>> appStrings = {
     Lang.km: 'ប្រមូលពិន្ទុ {count} ទៀតដើម្បីឡើងថ្នាក់ Gold។',
   },
   'home.balance': {Lang.en: 'Balance', Lang.km: 'សមតុល្យ'},
+
+  // Sign-in. The screen a returning customer meets first if their session
+  // expired, so its errors matter as much as its buttons.
+  'login.errTelegram': {
+    Lang.en: 'Could not open Telegram. Install Telegram, then try again.',
+    Lang.km: 'មិនអាចបើក Telegram បានទេ។ សូមដំឡើង Telegram រួចព្យាយាមម្តងទៀត។',
+  },
+  'login.errInvalidPhone': {
+    Lang.en: 'Enter a valid Cambodian phone number.',
+    Lang.km: 'សូមបញ្ចូលលេខទូរសព្ទកម្ពុជាត្រឹមត្រូវ។',
+  },
+  'login.errTooManyRequests': {
+    Lang.en:
+        'Too many codes requested. Please wait a few minutes and try again.',
+    Lang.km: 'បានស្នើកូដច្រើនពេក។ សូមរង់ចាំពីរបីនាទី ហើយព្យាយាមម្តងទៀត។',
+  },
+  'login.errOtpUnavailable': {
+    Lang.en: 'Phone sign-in is unavailable right now. Please try again later.',
+    Lang.km:
+        'ការចូលដោយលេខទូរសព្ទមិនអាចប្រើបានទេឥឡូវនេះ។ សូមព្យាយាមម្តងទៀតនៅពេលក្រោយ។',
+  },
+  'login.errOtpUseTelegram': {
+    Lang.en:
+        'Phone sign-in is unavailable right now. Use Telegram, or try later.',
+    Lang.km:
+        'ការចូលដោយលេខទូរសព្ទមិនអាចប្រើបានទេឥឡូវនេះ។ សូមប្រើ Telegram ឬព្យាយាមនៅពេលក្រោយ។',
+  },
+  'login.errInvalidCode': {
+    Lang.en: 'That code is wrong or expired.',
+    Lang.km: 'កូដនោះខុស ឬផុតកំណត់។',
+  },
+  'login.errTooManyAttempts': {
+    Lang.en: 'Too many wrong attempts. Send a new code to continue.',
+    Lang.km: 'ព្យាយាមខុសច្រើនពេក។ សូមផ្ញើកូដថ្មីដើម្បីបន្ត។',
+  },
+  'login.enterCode': {Lang.en: 'Enter your code', Lang.km: 'បញ្ចូលកូដរបស់អ្នក'},
+  'login.whatNumber': {
+    Lang.en: 'What is your number?',
+    Lang.km: 'លេខទូរសព្ទរបស់អ្នកជាអ្វី?',
+  },
+  'login.codeSent': {
+    Lang.en: 'We sent a 6-digit code to {phone}.',
+    Lang.km: 'យើងបានផ្ញើកូដ ៦ ខ្ទង់ទៅ {phone}។',
+  },
+  'login.phonePitch': {
+    Lang.en: 'We use your number to find your account, points and wallet.',
+    Lang.km: 'យើងប្រើលេខរបស់អ្នកដើម្បីរកគណនី ពិន្ទុ និងកាបូបរបស់អ្នក។',
+  },
+  'login.code': {Lang.en: 'Verification code', Lang.km: 'កូដផ្ទៀងផ្ទាត់'},
+  'login.codeField': {
+    Lang.en: 'Verification code, six digits',
+    Lang.km: 'កូដផ្ទៀងផ្ទាត់ ៦ ខ្ទង់',
+  },
+  'login.devMode': {
+    Lang.en: 'Development mode — code pre-filled for you.',
+    Lang.km: 'របៀបអភិវឌ្ឍន៍ — កូដបានបំពេញជាស្រេច។',
+  },
+  'login.verify': {
+    Lang.en: 'Verify and continue',
+    Lang.km: 'ផ្ទៀងផ្ទាត់ និងបន្ត',
+  },
+  'login.sendCode': {Lang.en: 'Send code', Lang.km: 'ផ្ញើកូដ'},
+  'login.differentNumber': {
+    Lang.en: 'Use a different number',
+    Lang.km: 'ប្រើលេខផ្សេង',
+  },
+  'login.or': {Lang.en: 'or', Lang.km: 'ឬ'},
+  'login.withTelegram': {
+    Lang.en: 'Continue with Telegram',
+    Lang.km: 'បន្តជាមួយ Telegram',
+  },
+  'login.telegramWaiting': {
+    Lang.en: 'Waiting for Telegram… press Start in the chat.',
+    Lang.km: 'កំពុងរង់ចាំ Telegram… សូមចុច Start ក្នុងការសន្ទនា។',
+  },
+  'login.cancel': {Lang.en: 'Cancel', Lang.km: 'បោះបង់'},
+  'login.unavailable': {
+    Lang.en: 'Sign-in is temporarily unavailable. Please try again later.',
+    Lang.km: 'ការចូលមិនអាចប្រើបានទេឥឡូវនេះ។ សូមព្យាយាមម្តងទៀតនៅពេលក្រោយ។',
+  },
+
+  // Rewards.
+  'rewards.unlocked': {Lang.en: 'Reward unlocked', Lang.km: 'បានបើករង្វាន់'},
+  'rewards.showCode': {
+    Lang.en: 'Show this code at the counter.',
+    Lang.km: 'បង្ហាញកូដនេះនៅបញ្ជរ។',
+  },
+  'rewards.done': {Lang.en: 'Done', Lang.km: 'រួចរាល់'},
+  'rewards.joinTitle': {
+    Lang.en: 'Join Sushi Club',
+    Lang.km: 'ចូលរួម Sushi Club',
+  },
+  'rewards.joinBody': {
+    Lang.en:
+        'Sign in from the Account tab to collect points and redeem rewards.',
+    Lang.km: 'ចូលពីផ្ទាំងគណនី ដើម្បីប្រមូលពិន្ទុ និងប្តូររង្វាន់។',
+  },
+  'rewards.unavailable': {
+    Lang.en: 'Rewards unavailable',
+    Lang.km: 'រង្វាន់មិនអាចប្រើបាន',
+  },
+  'rewards.unknown': {Lang.en: 'Unknown error', Lang.km: 'មានបញ្ហាមិនស្គាល់'},
+  'rewards.pitch': {
+    Lang.en: 'Collect a point for every dollar. Redeem for sushi.',
+    Lang.km: 'ប្រមូលពិន្ទុ ១ សម្រាប់រាល់ដុល្លារ។ ប្តូរយកស៊ូស៊ី។',
+  },
+  'rewards.redeemHeader': {
+    Lang.en: 'Redeem your points',
+    Lang.km: 'ប្តូរពិន្ទុរបស់អ្នក',
+  },
+  'rewards.codesHeader': {
+    Lang.en: 'Your reward codes',
+    Lang.km: 'កូដរង្វាន់របស់អ្នក',
+  },
+  'rewards.points': {Lang.en: 'points', Lang.km: 'ពិន្ទុ'},
+  'rewards.cashBalance': {
+    Lang.en: 'Cash balance',
+    Lang.km: 'សមតុល្យសាច់ប្រាក់',
+  },
+  'rewards.redeem': {Lang.en: 'Redeem', Lang.km: 'ប្តូរ'},
 
   // Units.
   'unit.pieces': {Lang.en: 'pieces', Lang.km: 'ដុំ'},

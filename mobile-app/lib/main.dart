@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'api.dart';
+import 'alerts.dart';
 import 'i18n.dart';
 import 'notifications.dart';
 import 'push.dart';
@@ -59,6 +60,9 @@ class _SushiChefAppState extends State<SushiChefApp> {
     // Before the first frame's text settles, so a Khmer customer does not watch
     // the app flip from English on launch.
     await _locale.load();
+    // The Updates page is meant to survive a restart; the write happens on every
+    // change, so this only has to read once at launch.
+    await AlertFeed.instance.restore();
     await _session.restore();
     await Push.start();
     try {

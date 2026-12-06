@@ -4,6 +4,7 @@ import 'alerts.dart';
 import 'api.dart';
 import 'art.dart';
 import 'i18n.dart';
+import 'screens/alerts.dart';
 import 'theme.dart';
 
 /// Crop rectangles for `assets/branding/icons.png` (1086 × 1448).
@@ -300,7 +301,9 @@ class NotificationBell extends StatelessWidget {
         final unread = AlertFeed.instance.unread;
         return IconButton(
           tooltip: tr('alerts.title', lang),
-          onPressed: () => showAlertSheet(context),
+          onPressed: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const AlertsScreen())),
           icon: Badge(
             isLabelVisible: unread > 0,
             label: Text(unread > 9 ? '9+' : '$unread'),
@@ -318,98 +321,6 @@ class NotificationBell extends StatelessWidget {
     );
   }
 }
-
-/// Opens the feed. Opening counts as reading — a badge that survives the tap
-/// makes the customer close and reopen the sheet to clear it.
-Future<void> showAlertSheet(BuildContext context) {
-  final alerts = AlertFeed.instance.alerts;
-  AlertFeed.instance.markAllRead();
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: AppColors.paper,
-    builder: (sheetContext) {
-      final lang = sheetContext.appLang;
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(tr('alerts.title', lang), style: AppText.title),
-                  ),
-                  if (alerts.isNotEmpty)
-                    TextAction(
-                      tr('alerts.markRead', lang),
-                      onTap: AlertFeed.instance.clear,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              if (alerts.isEmpty) ...[
-                Text(tr('alerts.empty', lang), style: AppText.body),
-                const SizedBox(height: 4),
-                Text(tr('alerts.emptyHint', lang), style: AppText.caption),
-                const SizedBox(height: 8),
-              ] else
-                Flexible(
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: alerts.length,
-                    separatorBuilder: (_, _) =>
-                        const Divider(height: 1, color: AppColors.line),
-                    itemBuilder: (_, index) {
-                      final alert = alerts[index];
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Padding(
-                              padding: EdgeInsets.only(top: 2, right: 10),
-                              child: Icon(
-                                Icons.receipt_long_outlined,
-                                size: 18,
-                                color: AppColors.plum700,
-                              ),
-                            ),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    statusLabel(alert.status, lang),
-                                    style: AppText.titleSm,
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '${alert.code} · ${_clock(alert.at)}',
-                                    style: AppText.caption,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-            ],
-          ),
-        ),
-      );
-    },
-  );
-}
-
-/// `14:05`, 24-hour and unpunctuated on purpose: a date is noise in a list the
-/// customer just watched fill up.
-String _clock(DateTime at) =>
-    '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
 
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({

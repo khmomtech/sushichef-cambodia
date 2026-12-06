@@ -147,7 +147,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     // One change, two audiences: the OS notification for "the app was not in
     // front of you", and the in-app feed behind the header bell for "what did
     // I miss?". They read from the same localised wording.
-    AlertFeed.instance.add(order.code, order.status);
+    AlertFeed.instance.add(order.code, order.status, orderId: order.id);
 
     final label = statusLabel(order.status, _lang);
     showAppSnack(context, '${order.code} · $label');
