@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../alerts.dart';
 import '../api.dart';
 import '../connection.dart';
 import '../i18n.dart';
@@ -142,6 +143,11 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       return;
     }
     if (previous == order.status) return;
+
+    // One change, two audiences: the OS notification for "the app was not in
+    // front of you", and the in-app feed behind the header bell for "what did
+    // I miss?". They read from the same localised wording.
+    AlertFeed.instance.add(order.code, order.status);
 
     final label = statusLabel(order.status, _lang);
     showAppSnack(context, '${order.code} · $label');

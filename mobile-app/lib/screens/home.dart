@@ -166,11 +166,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
-              // Two circle buttons used to sit here: a QR "scan" that answered
-              // "table scanning arrives with dine-in ordering" and a bell that
-              // always answered "no new notifications". Neither feature exists,
-              // and docs/BROWN_CLONE_SPEC.md already refused to copy Brown's scan
-              // FAB for exactly this reason — a stub button is a lie.
+              // A QR "scan" FAB used to sit in this slot and was removed:
+              // docs/BROWN_CLONE_SPEC.md refused to copy Brown's scan button
+              // because that feature does not exist. The bell earns its place
+              // only because it now shows real status changes (lib/alerts.dart).
+              const NotificationBell(),
             ],
           ),
           const SizedBox(height: 14),
@@ -352,10 +352,7 @@ class _HomeScreenState extends State<HomeScreen> {
         cart.setStores(stores);
       } on ApiException {
         if (context.mounted) {
-          showAppSnack(
-            context,
-            tr('home.storesFailed', context.appLang),
-          );
+          showAppSnack(context, tr('home.storesFailed', context.appLang));
         }
         return;
       }
@@ -459,9 +456,9 @@ class _StoreStrip extends StatelessWidget {
               ),
             ),
             Text(
-                failed
-                    ? tr('offline.retry', context.appLang)
-                    : tr('home.change', context.appLang),
+              failed
+                  ? tr('offline.retry', context.appLang)
+                  : tr('home.change', context.appLang),
               style: AppText.ui(13, 600, color: AppColors.plum700),
             ),
             const SizedBox(width: 2),

@@ -81,6 +81,18 @@ const Map<String, Map<Lang, String>> appStrings = {
   'account.signIn': {Lang.en: 'Sign in', Lang.km: 'ចូល'},
   'account.language': {Lang.en: 'Language', Lang.km: 'ភាសា'},
 
+  // Alerts (the header bell).
+  'alerts.title': {Lang.en: 'Updates', Lang.km: 'ការជូនដំណឹង'},
+  'alerts.empty': {
+    Lang.en: 'No updates yet.',
+    Lang.km: 'មិនទាន់មានការជូនដំណឹងទេ។',
+  },
+  'alerts.emptyHint': {
+    Lang.en: 'Status changes for your orders will appear here.',
+    Lang.km: 'ការផ្លាស់ប្តូរស្ថានភាពនៃការបញ្ជាទិញរបស់អ្នកនឹងបង្ហាញនៅទីនេះ។',
+  },
+  'alerts.markRead': {Lang.en: 'Clear', Lang.km: 'សម្អាត'},
+
   // Home. The first screen a customer sees, so it is the one place a stray
   // English sentence does the most damage.
   'home.member': {Lang.en: 'SUSHI CLUB MEMBER', Lang.km: 'សមាជិក SUSHI CLUB'},
@@ -101,7 +113,10 @@ const Map<String, Map<Lang, String>> appStrings = {
     Lang.km: 'រូបភាពពាណិជ្ជសញ្ញា · មិនមែនរូបភាពនៃការបញ្ជាទិញនៅទីនេះទេ។',
   },
   'home.switchToPickup': {Lang.en: 'Switch to pickup', Lang.km: 'ប្តូរទៅមកយក'},
-  'home.chooseDelivery': {Lang.en: 'Choose delivery', Lang.km: 'ជ្រើសរើសដឹកជញ្ជូន'},
+  'home.chooseDelivery': {
+    Lang.en: 'Choose delivery',
+    Lang.km: 'ជ្រើសរើសដឹកជញ្ជូន',
+  },
   'home.chefPicks': {Lang.en: "Chef's picks", Lang.km: 'ជម្រើសចុងភៅ'},
   'home.viewMenu': {Lang.en: 'View menu', Lang.km: 'មើលម៉ឺនុយ'},
   'home.menuUnavailable': {
@@ -239,8 +254,7 @@ const Map<String, Map<Lang, String>> appStrings = {
   'cart.errClosed': {
     Lang.en:
         'This branch is closed right now ({opensAt}–{closesAt}). Please order when it opens.',
-    Lang.km:
-        'សាខានេះបិទឥឡូវនេះ ({opensAt}–{closesAt})។ សូមបញ្ជាទិញនៅពេលបើក។',
+    Lang.km: 'សាខានេះបិទឥឡូវនេះ ({opensAt}–{closesAt})។ សូមបញ្ជាទិញនៅពេលបើក។',
   },
 
   'cart.emptyMessage': {
