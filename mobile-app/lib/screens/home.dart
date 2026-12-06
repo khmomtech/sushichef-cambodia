@@ -36,12 +36,42 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<List<OrderModel>>? _orders;
   bool _booted = false;
 
+  /// Watched, not read once. `didChangeDependencies` fires *before*
+  /// `SessionController.restore()` finishes, so reading `isSignedIn` there gave
+  /// a cold start a completed-but-empty orders future — and nothing ever
+  /// refetched it, so a signed-in customer never saw the active-order banner
+  /// (found on the device 2026-12-06; the order feed in `shell.dart` had the
+  /// same trap).
+  SessionController? _session;
+
+  /// True when the store list could not be fetched. Without this the strip fell
+  /// back to the literal string "Phnom Penh" and still offered "Change", so a
+  /// customer whose branch never loaded saw a plausible city and no hint that
+  /// anything was wrong.
+  bool _storesFailed = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final session = AppScope.of(context).session;
+    if (!identical(session, _session)) {
+      _session?.removeListener(_onSessionChanged);
+      _session = session..addListener(_onSessionChanged);
+    }
     if (_booted) return;
     _booted = true;
     _reload();
+  }
+
+  void _onSessionChanged() {
+    if (!mounted) return;
+    _reload();
+  }
+
+  @override
+  void dispose() {
+    _session?.removeListener(_onSessionChanged);
+    super.dispose();
   }
 
   @override
@@ -65,14 +95,31 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadStores(CartController cart) async {
     try {
-      cart.setStores(await Api.instance.stores());
+      final stores = await Api.instance.stores();
+      cart.setStores(stores);
+      if (mounted && _storesFailed) setState(() => _storesFailed = false);
     } on ApiException {
-      // Leave it empty; _pickStore retries on demand.
+      // The list stays empty; _pickStore retries on demand. Flag it so the strip
+      // can say "Branch unavailable" rather than inventing a city-level answer.
+      if (mounted && !_storesFailed) setState(() => _storesFailed = true);
     }
   }
 
-  Future<void> _refresh() async {
+  /// Pull-to-refresh and both retry cards land here. Reloading the menu is not
+  /// enough after an offline start: `restore()` deliberately keeps the token
+  /// when `/me` fails, so `isSignedIn` is false and the app reads as a guest —
+  /// and nothing called `refresh()` again until the app was resumed, which a
+  /// user staring at "WELCOME" will not know to do.
+  Future<void> _retryEverything() async {
+    final session = AppScope.of(context).session;
     _reload();
+    if (Api.instance.token != null && !session.isSignedIn) {
+      try {
+        await session.refresh();
+      } on ApiException {
+        // Still unreachable; the next pull tries again.
+      }
+    }
     await Future.wait([?_menu, ?_orders]).catchError((_) => <Object>[]);
   }
 
@@ -83,7 +130,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final cart = app.cart;
 
     return RefreshIndicator(
-      onRefresh: _refresh,
+      onRefresh: _retryEverything,
       color: AppColors.plum700,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
@@ -129,6 +176,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ? 'Phnom Penh'
                 : '${cart.store!.city} · ${cart.store!.name}'
                       '${cart.store!.acceptingOrders ? '' : ' · closed'}',
+            failed: _storesFailed && cart.store == null,
             closed: cart.store != null && !cart.store!.acceptingOrders,
             onTap: () => _pickStore(context, cart),
           ),
@@ -242,7 +290,7 @@ class _HomeScreenState extends State<HomeScreen> {
               if (snapshot.hasError) {
                 return _RetryCard(
                   message: 'Menu unavailable. Is the API running?',
-                  onRetry: _reload,
+                  onRetry: () => unawaited(_retryEverything()),
                 );
               }
               final items = (snapshot.data?.items ?? const <MenuItemModel>[])
@@ -367,11 +415,15 @@ class _StoreStrip extends StatelessWidget {
     required this.storeName,
     required this.onTap,
     this.closed = false,
+    this.failed = false,
   });
 
   final String storeName;
   final VoidCallback onTap;
   final bool closed;
+
+  /// The list of branches could not be loaded — say so instead of showing a city.
+  final bool failed;
 
   @override
   Widget build(BuildContext context) {
@@ -386,15 +438,17 @@ class _StoreStrip extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                storeName,
-                style: closed
+                failed ? 'Branch unavailable' : storeName,
+                style: failed
+                    ? AppText.titleSm.copyWith(color: AppColors.danger)
+                    : closed
                     ? AppText.titleSm.copyWith(color: AppColors.danger)
                     : AppText.titleSm,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
             Text(
-              'Change',
+              failed ? 'Retry' : 'Change',
               style: AppText.ui(13, 600, color: AppColors.plum700),
             ),
             const SizedBox(width: 2),
