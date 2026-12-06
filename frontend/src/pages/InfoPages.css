@@ -54,7 +54,7 @@
   margin: 0;
   font-size: 1.5rem;
   font-weight: 800;
-  color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7A345E);
 }
 
 .about-page__close {
@@ -107,8 +107,8 @@
 }
 
 .branch-search__bar:focus-within {
-  border-color: #c9a2de;
-  box-shadow: 0 0 0 3px #f4ecfa;
+  border-color: #D2AEC4;
+  box-shadow: 0 0 0 3px #F7EFF4;
 }
 
 .branch-search__icon {
@@ -157,7 +157,7 @@
   padding: 0 16px;
   border: none;
   border-radius: 999px;
-  background: var(--brand-primary, #7a1fa2);
+  background: var(--brand-primary, #7A345E);
   color: #ffffff;
   font-size: 0.85rem;
   font-weight: 700;
@@ -204,7 +204,7 @@
 
 .branch-search__item:hover,
 .branch-search__item.is-active {
-  background: #f6ecfb;
+  background: #F8EFF4;
 }
 
 .branch-search__message {
@@ -260,9 +260,9 @@
 }
 
 .branches__chip.is-on {
-  border-color: #d5b6e7;
-  background: #f4ecfa;
-  color: var(--brand-primary, #7a1fa2);
+  border-color: #DDC0D1;
+  background: #F7EFF4;
+  color: var(--brand-primary, #7A345E);
 }
 
 .branches__count {
@@ -302,8 +302,8 @@
 }
 
 .branch-tile.is-selected {
-  border-color: var(--brand-primary, #7a1fa2);
-  box-shadow: 0 0 0 1px var(--brand-primary, #7a1fa2), 0 6px 16px rgba(122, 31, 162, 0.14);
+  border-color: var(--brand-primary, #7A345E);
+  box-shadow: 0 0 0 1px var(--brand-primary, #7A345E), 0 6px 16px rgba(122, 52, 94, 0.14);
 }
 
 .branch-tile__main {
@@ -343,7 +343,7 @@
   gap: 3px;
   font-size: 0.74rem;
   font-weight: 700;
-  color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7A345E);
 }
 
 .branch-tile__status {
@@ -409,8 +409,8 @@
 }
 
 .branch-menu__item:hover {
-  background: #f6ecfb;
-  color: var(--brand-primary, #7a1fa2);
+  background: #F8EFF4;
+  color: var(--brand-primary, #7A345E);
 }
 
 /* The visitor's own position, when they shared it. */
@@ -561,19 +561,19 @@
   background: #ffffff;
   /* A ring drawn outside the clip: a border would shrink the crop box and
      throw the emblem off-centre. */
-  box-shadow: 0 0 0 2px #ffffff, 0 2px 8px rgba(38, 8, 58, 0.35);
+  box-shadow: 0 0 0 2px #ffffff, 0 2px 8px rgba(43, 18, 33, 0.35);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
-/* Same crop the site header uses on /branding/identity-board.png.
-   The extra `.leaflet-marker-icon` step out-specifies Leaflet's own
+/* The supplied mark is a complete circle, so the emblem fills the pin box.
+   The old 172% window was cropping it out of the identity board. The extra
+   `.leaflet-marker-icon` step still out-specifies Leaflet's own
    `.leaflet-container .leaflet-marker-pane img { width: auto }`. */
 .branch-map .leaflet-marker-icon .branch-pin img {
   position: absolute;
-  width: 172%;
-  max-width: none;
-  left: -9.6%;
-  top: -8.2%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .branch-pin:hover {
@@ -582,7 +582,7 @@
 
 .branch-pin.is-selected {
   transform: scale(1.16);
-  box-shadow: 0 0 0 3px #7a1fa2, 0 4px 14px rgba(122, 31, 162, 0.45);
+  box-shadow: 0 0 0 3px #7A345E, 0 4px 14px rgba(122, 52, 94, 0.45);
 }
 
 /* --- the info box that opens from a pin (a Leaflet popup) ----------------- */
@@ -591,7 +591,7 @@
   padding: 0;
   border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 2px 6px rgba(38, 8, 58, 0.18), 0 14px 34px rgba(38, 8, 58, 0.22);
+  box-shadow: 0 2px 6px rgba(43, 18, 33, 0.18), 0 14px 34px rgba(43, 18, 33, 0.22);
 }
 
 .branch-popup .leaflet-popup-content {
@@ -651,10 +651,10 @@
   padding: 11px 42px 11px 12px;
   background:
     radial-gradient(circle at 92% 0%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 58%),
-    linear-gradient(135deg, #2b0b40 0%, #55146f 55%, #7a1fa2 100%);
+    linear-gradient(135deg, #351629 0%, #5C2747 55%, #7A345E 100%);
 }
 
-/* Same emblem crop as the header, the pin and the strip. */
+/* Same circular mark as the header, the pin and the strip. */
 .bp__logo {
   position: relative;
   flex: 0 0 auto;
@@ -668,10 +668,9 @@
 
 .bp__logo img {
   position: absolute;
-  width: 172%;
-  max-width: none;
-  left: -9.6%;
-  top: -8.2%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .bp__head {
@@ -684,7 +683,7 @@
   letter-spacing: 0.14em;
   line-height: 1.3;
   text-transform: uppercase;
-  color: #e3c7f5;
+  color: #ECD0E1;
 }
 
 .bp__name {
@@ -744,7 +743,7 @@
   /* 5px puts the dot on the first line's optical centre at 11.9px line height. */
   margin-top: 5px;
   border-radius: 50%;
-  background: #7a1fa2;
+  background: #7A345E;
 }
 
 .bp__text {
@@ -766,11 +765,11 @@
   align-items: center;
   padding: 3px 9px;
   border-radius: 999px;
-  background: #f4ecfa;
+  background: #F7EFF4;
   font-size: 0.72rem;
   font-weight: 700;
   line-height: 1.3;
-  color: #5d1780;
+  color: #6A2D52;
 }
 
 .bp__actions {
@@ -801,25 +800,25 @@
    single class — hence the `.branch-map .branch-popup` prefix on every button
    colour here. The SVG inside uses fill="currentColor", so this sets both. */
 .branch-map .branch-popup .bp__btn--ghost {
-  border: 1px solid #e2d2ee;
-  background: #faf5fe;
-  color: #5d1780;
+  border: 1px solid #E8D8E2;
+  background: #FCF7FA;
+  color: #6A2D52;
 }
 
 .branch-map .branch-popup .bp__btn--ghost:hover {
-  background: #f2e4fb;
-  border-color: #cfa9e4;
-  color: #4a1168;
+  background: #F6E9F1;
+  border-color: #D8B5CA;
+  color: #562342;
 }
 
 .branch-map .branch-popup .bp__btn--solid {
   border: 1px solid transparent;
-  background: linear-gradient(135deg, #7a1fa2, #a445c1);
+  background: linear-gradient(135deg, #7A345E, #8E4062);
   color: #ffffff;
 }
 
 .branch-map .branch-popup .bp__btn--solid:hover {
-  background: linear-gradient(135deg, #6a1490, #9640b3);
+  background: linear-gradient(135deg, #762E59, #9B5880);
   color: #ffffff;
 }
 
@@ -881,7 +880,7 @@
 
 .branch-map--note code {
   font-size: 0.82rem;
-  background: #f1e6f8;
+  background: #F4EAF0;
   padding: 0.1rem 0.3rem;
   border-radius: 5px;
 }
@@ -902,8 +901,8 @@
 }
 
 .branch.is-selected {
-  border-color: var(--brand-primary, #7a1fa2);
-  box-shadow: 0 0 0 3px #f0e3f9;
+  border-color: var(--brand-primary, #7A345E);
+  box-shadow: 0 0 0 3px #F4E8EF;
 }
 
 .branch__nopin {

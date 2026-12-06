@@ -197,7 +197,7 @@
   text-decoration: none;
 }
 .cart__continue:hover {
-  color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7A345E);
 }
 
 .cart-row .btn-remove {

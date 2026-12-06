@@ -1,13 +1,14 @@
 # App icon
 
-The brand ships one raster identity board (`assets/branding/identity-board.png`), so the launcher
-icon is generated from it rather than hand-cut in a design tool.
+The brand ships one source logo (`../resources/branding/logo-source.jpg`), so the launcher icon is
+lifted from it rather than hand-cut in a design tool.
 
 ## Regenerate
 
 ```bash
 cd mobile-app
-dart run tool/make_app_icon.dart      # writes the three source images
+dart run tool/make_app_icon.dart      # writes the app images
+node ../scripts/gen-brand-assets.mjs  # web emblem + favicons from the same source
 dart run flutter_launcher_icons       # writes Android densities + iOS AppIcon set
 ```
 
@@ -15,23 +16,22 @@ dart run flutter_launcher_icons       # writes Android densities + iOS AppIcon s
 
 | File | Purpose |
 | --- | --- |
-| `assets/branding/app_icon.png` | 1024², white emblem on `#7A1FA2` — launcher + store listing |
+| `assets/branding/app_icon.png` | 1024², white emblem on `#7A345E` — launcher + store listing |
 | `assets/branding/app_icon_foreground.png` | 1024² transparent, emblem inside Android's 66% safe zone |
+| `assets/branding/logo-emblem.png` | 700² transparent wine emblem, used by `BrandEmblem` |
 | `android/app/src/main/res/drawable/ic_notification.png` | 512² transparent, status-bar silhouette |
+| `android/app/src/main/res/drawable-nodpi/splash_logo.png` | 512² transparent, launch screen |
 
 ## Why it is generated instead of cropped
 
-The board only draws the emblem **purple on white**. The app needs **white on purple** — which the
-board's own "logo variations" row shows as the intended app-icon treatment — and that row is only
-about 140 px wide, so upscaling it would look blurry at 1024.
+The supplied logo draws the emblem **wine on white**. The app needs **white on plum** for the
+launcher, so the tool lifts the emblem out as an **alpha mask** (`mask = 1 - luma`, remapped so
+anti-aliasing does not turn grey) and paints it over Sushi Plum. The strokes come from the 278 px
+circle in the source art, so edges stay sharp at 1024.
 
-Instead the tool lifts the emblem out as a **luminance mask** (`mask = 1 - luma`, remapped so
-anti-aliasing does not turn grey) and paints it over the brand purple. The strokes come from the
-large 707 px artwork, so edges stay sharp.
-
-The emblem bounds are found by matching **purple** pixels only, inside `x,y < 800`. A first attempt
-matched "anything darker than white", which swallowed the `SUSHI CHEF` wordmark underneath and the
-colour-palette column on the right — the resulting icon had sliced text along two edges.
+The emblem bounds are found by matching **wine** pixels only, inside the top 79% of the image. The
+black `SUSHI CHEF` line and the wine `Japanese Restaurant` line sit below that band; searching the
+whole image would include them and slice text along two edges.
 
 ## The trap that made the notification icon vanish
 
@@ -57,8 +57,8 @@ aapt2 dump resources build/app/outputs/flutter-apk/app-release.apk | grep ic_not
 
 ## Evidence
 
-- Launcher: purple squircle with the white emblem, on the TECNO KL5 home screen (screenshot).
-- Adaptive icon: `mipmap-anydpi-v26/ic_launcher.xml` with `@color/ic_launcher_background` = `#7A1FA2`
+- Launcher: plum squircle with the white emblem, on the TECNO KL5 home screen (screenshot).
+- Adaptive icon: `mipmap-anydpi-v26/ic_launcher.xml` with `@color/ic_launcher_background` = `#7A345E`
   and a 16% inset foreground.
 - Notification: expanded shade shows the app icon; `dumpsys notification` reports
   `icon=Icon(typ=RESOURCE pkg=com.sushichef.sushi_chef id=0x7f070066)`, matching the

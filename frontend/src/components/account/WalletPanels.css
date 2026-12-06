@@ -9,7 +9,7 @@
   font-size: 1rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  color: #1a1520;
+  color: #1E171B;
   white-space: nowrap;
 }
 
@@ -31,7 +31,7 @@
   content: '';
   flex: 1;
   height: 1px;
-  background: #eceaf0;
+  background: #EFEBED;
 }
 
 /* Wallet movements: note and date on the left, signed amount on the right. */
@@ -58,7 +58,7 @@
 
 .account__txn-note {
   display: block;
-  color: #1a1520;
+  color: #1E171B;
 }
 
 .account__txn-date {

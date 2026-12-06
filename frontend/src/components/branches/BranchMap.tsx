@@ -80,7 +80,7 @@ function popupHtml(store: ApiStore, origin: Origin | null): string{
 
   return `<div class="bp">
     <div class="bp__hero">
-      <span class="bp__logo"><img src="/branding/identity-board.png" alt=""/></span>
+      <span class="bp__logo"><img src="/branding/logo-emblem.png" alt=""/></span>
       <div class="bp__head">
         <p class="bp__kicker">${esc(store.isDefault ? 'Main branch' : 'Branch')}</p>
         <p class="bp__name">${esc(store.name)}</p>
@@ -174,7 +174,7 @@ export function BranchMap({stores, selectedId, onSelect, origin = null}: Props){
       const pin = createMarker([store.lat, store.lng], {
         icon: divIcon({
           className: 'branch-pin-wrap',
-          html: '<span class="branch-pin"><img src="/branding/identity-board.png" alt=""/></span>',
+          html: '<span class="branch-pin"><img src="/branding/logo-emblem.png" alt=""/></span>',
           iconSize: [44, 44],
           iconAnchor: [22, 22],
         }),

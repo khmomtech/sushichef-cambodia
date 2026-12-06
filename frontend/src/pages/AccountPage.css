@@ -36,8 +36,8 @@
 .account__tag {
   padding: 0.15rem 0.55rem;
   border-radius: 999px;
-  background: #f4ecfa;
-  color: #5c1680;
+  background: #F7EFF4;
+  color: #6A2C51;
   font-size: 0.78rem;
   font-weight: 600;
 }
@@ -71,9 +71,9 @@
   margin: 0;
   padding: 0.75rem 0.9rem;
   border-radius: 12px;
-  background: #f4ecfa;
-  border: 1px solid #e2cdf2;
-  color: #5c1680;
+  background: #F7EFF4;
+  border: 1px solid #EAD5E2;
+  color: #6A2C51;
   font-size: 0.85rem;
 }
 
@@ -93,9 +93,9 @@
   margin: 1rem 0 0;
   padding: 0.8rem 1rem;
   border-radius: 12px;
-  background: #fdf2f8;
-  border: 1px solid #f0c9e0;
-  color: #8a1c5c;
+  background: #FBF4F8;
+  border: 1px solid #E8D1DF;
+  color: #733359;
   font-size: 0.88rem;
 }
 
@@ -226,12 +226,12 @@
 .account__status {
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
-  background: #f4ecfa;
+  background: #F7EFF4;
   font-size: 0.66rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #5c1680;
+  color: #6A2C51;
 }
 
 .account__total {
@@ -251,7 +251,7 @@
 .account__status.is-preparing,
 .account__status.is-ready,
 .account__status.is-delivering {
-  color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7A345E);
 }
 
 .account__status.is-cancelled {
@@ -268,8 +268,8 @@
   margin-left: 0.6rem;
   padding: 0.15rem 0.5rem;
   border-radius: 999px;
-  background: #f4ecfa;
-  color: #5c1680;
+  background: #F7EFF4;
+  color: #6A2C51;
   font-size: 0.6rem;
   letter-spacing: 0.1em;
 }
@@ -340,18 +340,18 @@
 }
 
 .account__step.is-done > span {
-  background: #cbb4dd;
-  border-color: #cbb4dd;
+  background: #D5BCCB;
+  border-color: #D5BCCB;
 }
 
 .account__step.is-now {
-  color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7A345E);
 }
 
 .account__step.is-now > span {
-  background: var(--brand-primary, #7a1fa2);
-  border-color: var(--brand-primary, #7a1fa2);
-  box-shadow: 0 0 0 3px #f0e3f9;
+  background: var(--brand-primary, #7A345E);
+  border-color: var(--brand-primary, #7A345E);
+  box-shadow: 0 0 0 3px #F4E8EF;
 }
 
 @media (max-width: 560px) {

@@ -29,7 +29,7 @@
 .page-art__motif {
   position: absolute;
   display: block;
-  color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7A345E);
   animation: page-art-float 15s ease-in-out infinite alternate;
   animation-delay: var(--delay, 0s);
   will-change: transform;
@@ -44,7 +44,7 @@
 
 /* The one "soft" element inside a motif — the blossom centre, the ribbon, etc. */
 .pa-soft {
-  fill: var(--brand-secondary, #a445c1);
+  fill: var(--brand-secondary, #8E4062);
   opacity: 0.8;
 }
 

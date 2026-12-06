@@ -3,11 +3,15 @@ import 'package:flutter/material.dart';
 /// Sushi Chef design tokens — ported from `frontend/src/styles/theme.css`
 /// so the app and the website stay in step.
 class AppColors {
-  static const plum900 = Color(0xFF4A0F63);
-  static const plum700 = Color(0xFF7A1FA2);
-  static const plum500 = Color(0xFFA445C1);
-  static const plum100 = Color(0xFFEBDCF7);
-  static const plum50 = Color(0xFFF6EEFB);
+  static const plum900 = Color(0xFF52203E);
+  static const plum700 = Color(0xFF7A345E);
+  static const plum500 = Color(0xFF8E4062);
+  static const plum100 = Color(0xFFF7E9EF);
+  static const plum50 = Color(0xFFF8F1F5);
+
+  // SUSHI_CHEF_BRANDING.md v1.0 supporting palette.
+  static const pink = Color(0xFFD9A3BE); // Secondary — Sakura Pink
+  static const rice = Color(0xFFFAFAFA); // Neutral Light — Rice White
 
   static const cream = Color(0xFFFBF7F2);
   static const surface = Color(0xFFFFFFFF);
@@ -19,7 +23,7 @@ class AppColors {
   static const inkMuted = Color(0xFF595563);
   static const inkFaint = Color(0xFF928C99);
   static const line = Color(0xFFE5E7EB);
-  static const gold = Color(0xFFE0A82E);
+  static const gold = Color(0xFFD4A22A); // Accent — Wasabi Gold
   static const success = Color(0xFF1F7A4D);
   static const danger = Color(0xFFB3261E);
 }

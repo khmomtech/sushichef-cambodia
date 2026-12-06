@@ -21,7 +21,7 @@ count=0
 for src in docs/screens/0*.png; do
   name=$(basename "$src" .png)
   "$FF" -y -loglevel error \
-    -f lavfi -i "color=c=0x7A1FA2:s=1080x1920" \
+    -f lavfi -i "color=c=0x7A345E:s=1080x1920" \
     -i "$src" \
     -filter_complex "[1:v]scale=810:1800:flags=lanczos[img];[0:v][img]overlay=(W-w)/2:(H-h)/2:format=auto" \
     -frames:v 1 "docs/screens/play/${name}-1080x1920.png"

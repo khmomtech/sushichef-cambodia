@@ -87,7 +87,7 @@ for (const motif of MOTIFS) {
   // concrete fill keeps the artwork visible in any viewer.
   const svg = `<?xml version="1.0" encoding="UTF-8"?>\n${markup
     .replace(/class="[^"]*"/g, '')
-    .replace(/currentColor/g, '#7A1FA2')}\n`;
+    .replace(/currentColor/g, '#7A345E')}\n`;
   const file = join(outDir, `${motif}.svg`);
   writeFileSync(file, svg, 'utf8');
   written.push(`${motif}.svg`);

@@ -25,13 +25,13 @@
 }
 
 .account__reward:hover {
-  background: #faf7fc;
+  background: #FBF8FA;
 }
 
 .account__reward-title {
   display: block;
   font-weight: 700;
-  color: #1a1520;
+  color: #1E171B;
 }
 
 .account__reward-desc {
@@ -46,7 +46,7 @@
   justify-self: end;
   padding: 0.15rem 0.55rem;
   border-radius: 999px;
-  background: #f6f3f9;
+  background: #F8F4F6;
   color: #5d5768;
   font-size: 0.72rem;
   font-weight: 700;
@@ -91,7 +91,7 @@
   gap: 0.25rem 1rem;
   padding: 0.5rem 0.7rem;
   border-radius: 8px;
-  background: #faf9fb;
+  background: #FBF9FA;
   font-size: 0.85rem;
 }
 

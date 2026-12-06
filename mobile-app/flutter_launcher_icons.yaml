@@ -1,13 +1,14 @@
 # Regenerate with: dart run flutter_launcher_icons
-# Source art is produced by tool/make_app_icon.dart from the identity board, so
-# both the full icon and the adaptive foreground stay on-brand.
+# Source art is produced by scripts/gen-brand-assets.mjs from the supplied logo
+# (resources/branding/logo-source.jpg), so both the full icon and the adaptive
+# foreground stay on-brand.
 flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/branding/app_icon.png"
   # Android adaptive icon: the emblem sits inside the 66% safe zone, so round
   # and squircle masks never clip the ring.
-  adaptive_icon_background: "#7A1FA2"
+  adaptive_icon_background: "#7A345E"
   adaptive_icon_foreground: "assets/branding/app_icon_foreground.png"
   remove_alpha_ios: true
   min_sdk_android: 21

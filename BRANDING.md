@@ -29,32 +29,37 @@ Use the provided Sushi Chef logo as the official visual reference.
 
 ### Brand Colors
 
+Source of truth: `SUSHI_CHEF_BRANDING.md` v1.0.
+
 | Token | Color | HEX | Usage |
 |---|---|---|---|
-| Primary | Purple | `#7A1FA2` | Logo, CTA buttons, navigation |
-| Secondary | Purple | `#A445C1` | Hover, accents, highlights |
-| Light | Lavender | `#EBDCF7` | Cards, subtle backgrounds |
-| Dark | Black | `#111111` | Headings, body text |
-| White | White | `#FFFFFF` | Main background |
+| Primary | Sushi Plum | `#7A345E` | Logo, CTA buttons, navigation |
+| Secondary | Sakura Pink | `#D9A3BE` | Surfaces, highlights, decorative accents |
+| Accent | Wasabi Gold | `#D4A22A` | VIP rewards, promotions, premium badges |
+| Dark | Ink Black | `#1F1F1F` | Headings, body text |
+| Light | Rice White | `#FAFAFA` | Page background |
 | Border | Light Gray | `#E5E7EB` | Borders, dividers |
-| Surface | Off White | `#FAFAFC` | Section backgrounds |
-
-These are proposed design tokens derived from the branding concept, not verified official brand standards.
 
 ### CSS Design Tokens
 
 ```css
 :root {
-  --brand-primary: #7A1FA2;
-  --brand-secondary: #A445C1;
-  --brand-light: #EBDCF7;
+  --brand-primary: #7A345E;      /* Sushi Plum */
+  --brand-primary-dark: #5C2445;
+  --brand-secondary: #8E4062;    /* mid-plum: white text still passes AA */
+  --brand-light: #F7E9EF;        /* plum tint for cards/chips */
+
+  --brand-pink: #D9A3BE;         /* Sakura Pink, surfaces only */
+  --brand-gold: #D4A22A;         /* Wasabi Gold */
+  --brand-ink: #1F1F1F;
+  --brand-rice: #FAFAFA;
 
   --background: #FFFFFF;
   --surface: #FAFAFC;
-  --foreground: #111111;
+  --foreground: #1F1F1F;
   --border: #E5E7EB;
 
-  --primary-hover: #681A89;
+  --primary-hover: #5C2445;
   --primary-foreground: #FFFFFF;
 
   --radius-sm: 8px;
@@ -64,7 +69,12 @@ These are proposed design tokens derived from the branding concept, not verified
 }
 ```
 
-Ensure sufficient contrast and accessible interaction states. Do not use light purple text on white backgrounds for important information.
+`--brand-secondary` is deliberately a mid-plum rather than Sakura Pink: it is used as a
+white-labelled button fill and as link text, both of which need contrast Sakura Pink cannot give on
+white. Sakura Pink is exposed separately as `--brand-pink` for decorative surfaces.
+
+Ensure sufficient contrast and accessible interaction states. Do not use light pink text on white
+backgrounds for important information.
 
 ## 3. Design Direction
 

@@ -38,14 +38,14 @@
 
 /* Marks the window as the back office, not the shop. */
 .admin__badge {
-  border: 1px solid var(--brand-primary, #7a1fa2);
+  border: 1px solid var(--brand-primary, #7A345E);
   border-radius: 999px;
   padding: 0.2rem 0.55rem;
   font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7A345E);
   white-space: nowrap;
 }
 
@@ -76,7 +76,7 @@
 }
 
 .admin__top-link:hover {
-  color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7A345E);
 }
 
 /* Who is signed in, and on which branch. Sits in the bar rather than on every
@@ -113,8 +113,8 @@
 }
 
 .admin__chip.is-verified {
-  border-color: var(--brand-primary, #7a1fa2);
-  color: var(--brand-primary, #7a1fa2);
+  border-color: var(--brand-primary, #7A345E);
+  color: var(--brand-primary, #7A345E);
 }
 
 /* Sidebar on desktop, the old tab strip on a phone. These tables are wide, so
@@ -149,11 +149,11 @@
 }
 
 .admin__shell .admin__tab:hover {
-  background: #faf7fc;
+  background: #FBF8FA;
 }
 
 .admin__shell .admin__tab.is-active {
-  background: #f5edf9;
+  background: #F7EFF4;
   border-bottom: 0;
 }
 
@@ -178,7 +178,7 @@
 
   .admin__shell .admin__tab.is-active {
     background: none;
-    border-bottom-color: var(--brand-primary, #7a1fa2);
+    border-bottom-color: var(--brand-primary, #7A345E);
   }
 
   .admin__badge {
@@ -229,9 +229,9 @@
   margin: 1rem 0;
   padding: 0.85rem 1rem;
   border-radius: 12px;
-  background: #fdf2f8;
-  border: 1px solid #f0c9e0;
-  color: #8a1c5c;
+  background: #FBF4F8;
+  border: 1px solid #E8D1DF;
+  color: #733359;
   font-size: 0.9rem;
 }
 
@@ -258,8 +258,8 @@
 }
 
 .admin__tab.is-active {
-  color: var(--brand-primary, #7a1fa2);
-  border-bottom-color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7A345E);
+  border-bottom-color: var(--brand-primary, #7A345E);
 }
 
 /* Title block on the left, the panel's primary action pinned right. The old
@@ -273,7 +273,7 @@
   row-gap: 0.15rem;
   margin: 0 0 1.1rem;
   padding-bottom: 0.9rem;
-  border-bottom: 1px solid #eeeaf2;
+  border-bottom: 1px solid #F0ECEE;
 }
 
 /* Opens the right-side form sheet. */
@@ -291,7 +291,7 @@
   font-weight: 800;
   letter-spacing: -0.01em;
   text-transform: uppercase;
-  color: #1a1520;
+  color: #1E171B;
 }
 
 .admin__panel-head p {
@@ -368,7 +368,7 @@
   margin-left: 0.3rem;
   padding: 0.05rem 0.4rem;
   border-radius: 999px;
-  background: #f4f2f7;
+  background: #F6F3F5;
   color: #857f92;
   font-size: 0.62rem;
   font-weight: 700;
@@ -382,13 +382,13 @@
   display: inline-block;
   margin-left: 0.4rem;
   padding: 0 0.3rem;
-  border: 1px solid var(--brand-primary, #7a1fa2);
+  border: 1px solid var(--brand-primary, #7A345E);
   border-radius: 4px;
   font-size: 0.58rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   line-height: 1.5;
-  color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7A345E);
   vertical-align: middle;
 }
 
@@ -418,11 +418,11 @@
   background: #fff;
   color: #111;
   overflow-y: auto;
-  box-shadow: -24px 0 48px rgba(23, 10, 30, 0.18);
+  box-shadow: -24px 0 48px rgba(31, 24, 28, 0.18);
 }
 
 .brand-drawer::backdrop {
-  background: rgba(23, 10, 30, 0.38);
+  background: rgba(31, 24, 28, 0.38);
 }
 
 /* Drag handle: an invisible 12px strip on the left edge that shows a bar on
@@ -547,7 +547,7 @@ body.is-resizing-drawer {
 }
 
 .admin__table--sortable tbody tr.is-drop-target td {
-  border-top: 2px solid var(--brand-primary, #7a1fa2);
+  border-top: 2px solid var(--brand-primary, #7A345E);
 }
 
 .admin__row-handle {
@@ -612,8 +612,8 @@ body.is-resizing-drawer {
 .admin__toolbar input:focus-visible,
 .admin__toolbar select:focus-visible {
   outline: none;
-  border-color: var(--brand-primary, #7a1fa2);
-  box-shadow: 0 0 0 3px rgba(122, 31, 162, 0.14);
+  border-color: var(--brand-primary, #7A345E);
+  box-shadow: 0 0 0 3px rgba(122, 52, 94, 0.14);
 }
 
 /* Search field: the icon sits inside the control so the row reads as a filter
@@ -646,7 +646,7 @@ body.is-resizing-drawer {
   gap: 0.35rem;
   padding: 0.3rem 0.65rem;
   border-radius: 999px;
-  background: #f6f3f9;
+  background: #F8F4F6;
   color: #6b6577;
   font-size: 0.72rem;
   font-weight: 700;
@@ -678,8 +678,8 @@ body.is-resizing-drawer {
 }
 
 .admin__pager button:hover:not(:disabled) {
-  border-color: var(--brand-primary, #7a1fa2);
-  color: var(--brand-primary, #7a1fa2);
+  border-color: var(--brand-primary, #7A345E);
+  color: var(--brand-primary, #7A345E);
 }
 
 .admin__pager button:disabled {
@@ -701,7 +701,7 @@ body.is-resizing-drawer {
   max-height: calc(100vh - 250px);
   min-height: 180px;
   overflow: auto;
-  border: 1px solid #eeeaf2;
+  border: 1px solid #F0ECEE;
   border-radius: 12px;
   background: #fff;
 }
@@ -728,8 +728,8 @@ body.is-resizing-drawer {
   text-transform: uppercase;
   color: #6b6577;
   padding: 0.55rem 0.75rem;
-  background: #f8f6fa;
-  border-bottom: 1px solid #e6e2ea;
+  background: #F9F7F8;
+  border-bottom: 1px solid #E8E4E6;
   white-space: nowrap;
 }
 
@@ -740,7 +740,7 @@ body.is-resizing-drawer {
 }
 
 .admin__table tbody tr:hover td {
-  background: #faf7fc;
+  background: #FBF8FA;
 }
 
 /* The second line in a cell (code, description) is a hint, not the record: one
@@ -866,8 +866,8 @@ body.is-resizing-drawer {
   display: inline-block;
   padding: 0.08rem 0.36rem;
   border-radius: 5px;
-  background: #f3f1f7;
-  border: 1px solid #e4e0ec;
+  background: #F6F2F4;
+  border: 1px solid #EAE2E7;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.78rem;
   font-weight: 700;
@@ -883,7 +883,7 @@ body.is-resizing-drawer {
   height: 40px;
   object-fit: cover;
   border-radius: 8px;
-  border: 1px solid #ece9f0;
+  border: 1px solid #EFEAED;
   background: #fafafc;
   display: block;
 }
@@ -916,7 +916,7 @@ body.is-resizing-drawer {
   border: 1px solid #e5e7eb;
   border-radius: 10px;
   background: #fafafc;
-  color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7A345E);
 }
 
 .admin__table .admin__art-preview {
@@ -945,8 +945,8 @@ body.is-resizing-drawer {
 }
 
 .admin__row-actions button:hover {
-  border-color: var(--brand-primary, #7a1fa2);
-  color: var(--brand-primary, #7a1fa2);
+  border-color: var(--brand-primary, #7A345E);
+  color: var(--brand-primary, #7A345E);
 }
 
 .admin__row-actions button.is-danger:hover {
@@ -992,7 +992,7 @@ body.is-resizing-drawer {
 }
 
 .admin__pill.is-off {
-  background: #f5f4f7;
+  background: #F6F5F6;
   border-color: #e2dfe6;
   color: #74707f;
 }
@@ -1004,9 +1004,9 @@ body.is-resizing-drawer {
   align-items: center;
   gap: 0.35rem;
   padding: 0.2rem 0.55rem;
-  border: 1px solid #e6e2ea;
+  border: 1px solid #E8E4E6;
   border-radius: 999px;
-  background: #f5f4f7;
+  background: #F6F5F6;
   color: #5d5768;
   font-size: 0.66rem;
   font-weight: 800;
@@ -1044,7 +1044,7 @@ body.is-resizing-drawer {
 }
 
 .admin__status.is-completed {
-  background: #f5f4f7;
+  background: #F6F5F6;
   border-color: #e2dfe6;
   color: #5d5768;
 }
@@ -1059,7 +1059,7 @@ body.is-resizing-drawer {
 .admin__mode {
   display: inline-block;
   padding: 0.15rem 0.5rem;
-  border: 1px solid #e6e2ea;
+  border: 1px solid #E8E4E6;
   border-radius: 6px;
   font-size: 0.66rem;
   font-weight: 700;
@@ -1075,7 +1075,7 @@ body.is-resizing-drawer {
   padding: 0;
   font: inherit;
   font-weight: 700;
-  color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7A345E);
   cursor: pointer;
   text-decoration: underline;
 }
@@ -1124,9 +1124,9 @@ body.is-resizing-drawer {
   gap: 0.5rem 1.5rem;
   margin: 0 0 1rem;
   padding: 0.75rem 1rem;
-  border: 1px solid #eeeaf2;
+  border: 1px solid #F0ECEE;
   border-radius: 12px;
-  background: #faf9fb;
+  background: #FBF9FA;
 }
 
 .admin__stats > div {
@@ -1148,7 +1148,7 @@ body.is-resizing-drawer {
   font-size: 1.1rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  color: #1a1520;
+  color: #1E171B;
 }
 
 /* A cancellation is the one number worth flagging on a quiet morning. */

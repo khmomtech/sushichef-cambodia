@@ -157,8 +157,8 @@
 }
 
 .checkout__mode.is-active {
-  border-color: var(--brand-primary, #7a1fa2);
-  background: #faf5fd;
+  border-color: var(--brand-primary, #7A345E);
+  background: #FBF7F9;
 }
 
 .checkout__mode input {
@@ -238,24 +238,24 @@
   flex-wrap: wrap;
   padding: 1rem 1.25rem;
   margin-bottom: 1rem;
-  border: 1px solid #e2cdf2;
+  border: 1px solid #EAD5E2;
   border-radius: 14px;
-  background: #faf5fd;
+  background: #FBF7F9;
 }
 
 .checkout__signin p {
   margin: 0;
   font-size: 0.9rem;
-  color: #5c1680;
+  color: #6A2C51;
 }
 
 .checkout__error {
   margin: 0 0 1rem;
   padding: 0.85rem 1rem;
   border-radius: 12px;
-  background: #fdf2f8;
-  border: 1px solid #f0c9e0;
-  color: #8a1c5c;
+  background: #FBF4F8;
+  border: 1px solid #E8D1DF;
+  color: #733359;
   font-size: 0.9rem;
 }
 

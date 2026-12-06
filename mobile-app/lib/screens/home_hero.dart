@@ -84,9 +84,9 @@ class _HomeHeroState extends State<HomeHero> {
                           begin: Alignment.centerLeft,
                           end: Alignment.centerRight,
                           colors: [
-                            Color(0xF0260834),
-                            Color(0xD13A0C50),
-                            Color(0x263A0C50),
+                            Color(0xF02B1221),
+                            Color(0xD15C2747),
+                            Color(0x265C2747),
                           ],
                           stops: [0, 0.42, 0.76],
                         ),
@@ -97,7 +97,7 @@ class _HomeHeroState extends State<HomeHero> {
                         gradient: LinearGradient(
                           begin: Alignment.bottomCenter,
                           end: Alignment.topCenter,
-                          colors: [Color(0x80260834), Color(0x00260834)],
+                          colors: [Color(0x802B1221), Color(0x002B1221)],
                           stops: [0, 0.55],
                         ),
                       ),
@@ -110,7 +110,7 @@ class _HomeHeroState extends State<HomeHero> {
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [Color(0xC7260834), Color(0x00260834)],
+                          colors: [Color(0xC72B1221), Color(0x002B1221)],
                           stops: [0, 0.42],
                         ),
                       ),

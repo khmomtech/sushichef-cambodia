@@ -1,11 +1,11 @@
 {
-    "name": "sushi_chef",
-    "short_name": "sushi_chef",
+    "name": "Sushi Chef Cambodia",
+    "short_name": "Sushi Chef",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FAFAFA",
+    "theme_color": "#7A345E",
+    "description": "Japanese cuisine in Cambodia — order sushi, rolls and warm dishes from your nearest branch.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

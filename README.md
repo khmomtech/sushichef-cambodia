@@ -71,7 +71,7 @@ npm run tsc
 
 ### 1. **Design System** (`src/styles/theme.css`)
 - 50+ CSS variables
-- Brand colors (Purple #7A1FA2)
+- Brand colors (Sushi Plum #7A345E, Sakura Pink #D9A3BE, Wasabi Gold #D4A22A)
 - Typography system (Inter + Noto Sans Khmer)
 - Spacing scale (8px base unit)
 - Shadow, radius, and transition tokens

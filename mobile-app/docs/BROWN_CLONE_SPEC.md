@@ -75,9 +75,9 @@ with the same dark membership card treatment.
 | Token | Value | Use |
 |---|---|---|
 | `plum900` | `#4A0F63` | Membership card, pressed states |
-| `plum700` | `#7A1FA2` | Primary buttons, active tab, prices |
-| `plum500` | `#A445C1` | Hover / accents |
-| `plum100` | `#EBDCF7` | Selected chips, tinted blocks |
+| `plum700` | `#7A345E` | Primary buttons, active tab, prices |
+| `plum500` | `#8E4062` | Hover / accents |
+| `plum100` | `#F7E9EF` | Selected chips, tinted blocks |
 | `cream` | `#FBF7F2` | Page background (Brown's warmth, plum-keyed) |
 | `surface` | `#FFFFFF` | Cards |
 | `ink` | `#111111` | Headings |

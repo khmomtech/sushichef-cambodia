@@ -69,7 +69,7 @@
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--ed-accent, #7a1fa2);
+  color: var(--ed-accent, #7A345E);
   margin-bottom: 1rem;
 }
 
@@ -141,7 +141,7 @@
 
 /* brand: no photograph — the brand purple is the whole field */
 .hero-slide.layout-brand {
-  background: var(--ed-accent, #7a1fa2);
+  background: var(--ed-accent, #7A345E);
 }
 
 .hero-slide.layout-brand .hero-slide__inner {
@@ -154,12 +154,12 @@
 }
 
 .hero-slide.layout-brand .hero-slide__eyebrow {
-  color: var(--ed-accent-soft, #ebdcf7);
+  color: var(--ed-accent-soft, #F7E9EF);
 }
 
 .hero-slide.layout-brand .btn--primary {
   background: #fff;
-  color: var(--ed-accent, #7a1fa2);
+  color: var(--ed-accent, #7A345E);
   border-color: #fff;
 }
 
@@ -177,7 +177,7 @@
 
 /* cover: photograph behind the copy, plum gradient for contrast */
 .hero-slide.layout-cover {
-  background: #2b0b3a;
+  background: #301525;
 }
 
 .hero-slide__backdrop {
@@ -199,8 +199,8 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(100deg, rgba(38, 8, 52, 0.94) 0%, rgba(58, 12, 80, 0.82) 42%, rgba(58, 12, 80, 0.15) 76%),
-    linear-gradient(0deg, rgba(38, 8, 52, 0.5), rgba(38, 8, 52, 0) 55%);
+    linear-gradient(100deg, rgba(43, 18, 33, 0.94) 0%, rgba(92, 39, 71, 0.82) 42%, rgba(92, 39, 71, 0.15) 76%),
+    linear-gradient(0deg, rgba(43, 18, 33, 0.5), rgba(43, 18, 33, 0) 55%);
 }
 
 .hero-slide.layout-cover .hero-slide__inner {
@@ -219,11 +219,11 @@
 }
 
 .hero-slide.layout-cover .hero-slide__body {
-  color: #f0e3f8;
+  color: #F4E7EF;
 }
 
 .hero-slide.layout-cover .hero-slide__eyebrow {
-  color: var(--ed-accent-soft, #ebdcf7);
+  color: var(--ed-accent-soft, #F7E9EF);
 }
 
 /* ---------- art ---------- */
@@ -270,7 +270,7 @@
   border-radius: 50%;
   border: 1px solid #ffffff59;
   background: #ffffffeb;
-  color: var(--ed-accent, #7a1fa2);
+  color: var(--ed-accent, #7A345E);
   font-size: 1.4rem;
   line-height: 1;
   cursor: pointer;
@@ -278,7 +278,7 @@
 }
 
 .hero-slider__arrow:hover {
-  background: var(--ed-accent, #7a1fa2);
+  background: var(--ed-accent, #7A345E);
   color: #fff;
   transform: scale(1.06);
 }
@@ -297,7 +297,7 @@
   height: 9px;
   padding: 0;
   border-radius: 999px;
-  border: 1px solid #7a1fa280;
+  border: 1px solid #7a345e80;
   background: #fff;
   cursor: pointer;
   transition: width 0.25s ease, background 0.25s ease;
@@ -305,8 +305,8 @@
 
 .hero-slider__dot.is-active {
   width: 26px;
-  background: var(--ed-accent, #7a1fa2);
-  border-color: var(--ed-accent, #7a1fa2);
+  background: var(--ed-accent, #7A345E);
+  border-color: var(--ed-accent, #7A345E);
 }
 
 /* On the photo and brand slides a purple dot is nearly invisible, so the dots

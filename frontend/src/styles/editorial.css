@@ -12,8 +12,8 @@
   --ed-paper: #ffffff;
   --ed-soft: #fafafc;
   --ed-line: #e5e7eb;
-  --ed-accent: var(--brand-primary, #7a1fa2);
-  --ed-accent-soft: var(--brand-light, #ebdcf7);
+  --ed-accent: var(--brand-primary, #7A345E);
+  --ed-accent-soft: var(--brand-light, #F7E9EF);
   /* Extra-tight display spacing is most of the "editorial" feel. The cap keeps
      "A LITTLE JAPAN" on one line at desktop width — at 5.6rem it broke into
      three lines and pushed the whole fold 1000px down. */
@@ -122,7 +122,7 @@
 }
 .ed-band--brand .ed-band__kicker,
 .ed-band--brand p {
-  color: #f3e6f9;
+  color: #F5EAF1;
 }
 .ed-band__inner {
   display: grid;
@@ -160,7 +160,7 @@
   color: var(--ed-paper);
 }
 .ed-band--brand .ed-band__num-label {
-  color: #f3e6f9;
+  color: #F5EAF1;
 }
 .ed-band h2 {
   font-size: clamp(1.9rem, 4.4vw, 3.4rem);
@@ -265,7 +265,7 @@
   border-color: rgba(255, 255, 255, 0.28);
 }
 .ed-band--brand .ed-service p {
-  color: #f3e6f9;
+  color: #F5EAF1;
 }
 /* The icon atlas is drawn in brand purple, which disappears on the brand band.
    A brightness(0) + invert(1) pair flattens whatever colour it is to a white
@@ -282,9 +282,9 @@
   margin: 1.5rem auto;
   padding: 0.9rem 1.1rem;
   border-radius: 12px;
-  background: #fdf2f8;
-  border: 1px solid #f0c9e0;
-  color: #8a1c5c;
+  background: #FBF4F8;
+  border: 1px solid #E8D1DF;
+  color: #733359;
   font-size: 0.9rem;
 }
 

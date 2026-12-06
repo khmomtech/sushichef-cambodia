@@ -160,12 +160,12 @@ class BrandIcon extends StatelessWidget {
   }
 }
 
-/// The circular fish + chef-hat emblem, cropped out of the identity board.
+/// The circular fishbone / SC emblem.
 ///
-/// Same source and same crop as the website's `.brand-emblem`: the board is
-/// 1254×1254 and the emblem sits in its upper-left quadrant, so the image is
-/// drawn at 172% of the box and offset −9.6% / −8.2%. Cropping rather than
-/// shipping a second file keeps one brand source of truth.
+/// `assets/branding/logo-emblem.png` is generated from the supplied logo by
+/// `scripts/gen-brand-assets.mjs` — a tight square crop of the circle, so the
+/// widget no longer needs the identity board's 172% crop window. One source
+/// image feeds the website header, the branch pins and every tile here.
 class BrandEmblem extends StatelessWidget {
   const BrandEmblem({super.key, this.size = 26});
 
@@ -173,28 +173,15 @@ class BrandEmblem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = size * 1.72;
     return SizedBox(
       width: size,
       height: size,
-      child: ClipRect(
-        child: OverflowBox(
-          alignment: Alignment.topLeft,
-          minWidth: image,
-          maxWidth: image,
-          minHeight: image,
-          maxHeight: image,
-          child: Transform.translate(
-            offset: Offset(-size * 0.096, -size * 0.082),
-            child: Image.asset(
-              'assets/branding/identity-board.png',
-              width: image,
-              height: image,
-              fit: BoxFit.fill,
-              filterQuality: FilterQuality.high,
-            ),
-          ),
-        ),
+      child: Image.asset(
+        'assets/branding/logo-emblem.png',
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
       ),
     );
   }
@@ -673,7 +660,7 @@ class DishThumb extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.plum50, Color(0xFFF2E4F8)],
+          colors: [AppColors.plum50, Color(0xFFF4E8EF)],
         ),
         border: Border.all(color: AppColors.plum100),
       ),

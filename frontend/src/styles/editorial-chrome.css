@@ -32,14 +32,14 @@
   padding: 1.5rem 0;
 }
 .header__link.active {
-  color: var(--brand-primary, #7a1fa2);
-  box-shadow: inset 0 -2px 0 var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7A345E);
+  box-shadow: inset 0 -2px 0 var(--brand-primary, #7A345E);
 }
 .header-cart {
   position: relative;
   border-radius: 999px;
-  border: 1px solid var(--brand-primary, #7a1fa2);
-  color: var(--brand-primary, #7a1fa2);
+  border: 1px solid var(--brand-primary, #7A345E);
+  color: var(--brand-primary, #7A345E);
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.09em;
@@ -49,7 +49,7 @@
   transition: background 0.18s ease, color 0.18s ease;
 }
 .header-cart:hover {
-  background: var(--brand-primary, #7a1fa2);
+  background: var(--brand-primary, #7A345E);
   color: #fff;
 }
 /* Count badge — the only confirmation the customer sees after the sheet closes. */
@@ -61,7 +61,7 @@
   height: 20px;
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--brand-primary, #7a1fa2);
+  background: var(--brand-primary, #7A345E);
   color: #fff;
   font-size: 0.68rem;
   font-style: normal;
@@ -71,7 +71,7 @@
 }
 .header-cart:hover .header-cart__count {
   background: #fff;
-  color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7A345E);
 }
 .language-button {
   font-size: 0.76rem;
@@ -221,7 +221,7 @@ html[lang='km'] body {
   position: absolute;
   top: 0;
   right: 0;
-  color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7A345E);
   opacity: 0.5;
   /* Upright on purpose: a tilt reads as a mistake next to a level wordmark, and
      the monument is a symmetrical building — rotating it fights the drawing. */
@@ -260,7 +260,7 @@ html[lang='km'] body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7A345E);
   opacity: 0.35;
   margin-left: 0.25rem;
 }
@@ -306,7 +306,7 @@ html[lang='km'] body {
 }
 
 .footer__art-toggle:hover {
-  color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7A345E);
 }
 .footer__section h3 {
   text-transform: uppercase;
@@ -321,7 +321,7 @@ html[lang='km'] body {
   color: #595563;
 }
 .footer__section a:hover {
-  color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7A345E);
 }
 .footer__bottom {
   margin-top: 2.5rem;
@@ -347,13 +347,13 @@ html[lang='km'] body {
   color: #111;
 }
 .category-btn:hover {
-  border-color: var(--brand-primary, #7a1fa2);
-  color: var(--brand-primary, #7a1fa2);
+  border-color: var(--brand-primary, #7A345E);
+  color: var(--brand-primary, #7A345E);
   background: #fff;
 }
 .category-btn.active {
-  border-color: var(--brand-primary, #7a1fa2);
-  background: var(--brand-primary, #7a1fa2);
+  border-color: var(--brand-primary, #7A345E);
+  background: var(--brand-primary, #7A345E);
   color: #fff;
 }
 .results-count {
@@ -402,7 +402,7 @@ html[lang='km'] body {
    A visible focus ring everywhere. The old theme removed outlines without
    replacing them, which made the site unusable by keyboard. */
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--brand-primary, #7a1fa2);
+  outline: 2px solid var(--brand-primary, #7A345E);
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -504,4 +504,103 @@ html[lang='km'] body {
   .header .language-button .brand-icon {
     display: block;
   }
+}
+
+/* ---------- Brand mark (2026-12-06 logo update) ---------- */
+/* The supplied logo is a finished circular mark, not an emblem floating on the
+   identity board. The old rule drew the 1254px board at 172% and windowed it;
+   those offsets would now push the new circle off-centre, so the image simply
+   fills its box. */
+.brand-emblem img {
+  position: static;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  left: auto;
+  top: auto;
+}
+
+/* Header lockup. A mark that filled the whole bar touched the top and bottom
+   borders and dwarfed the wordmark, so it tracks the bar height with 14px of
+   breathing room per side (62px at a 90px bar, 48px at 76px) instead of a
+   hard-coded pixel size. The link still fills the bar, so the tap target and
+   the decoration slot keep their full height. */
+.header__logo,
+.header__logo .brand-logo {
+  height: 100%;
+}
+
+@media (min-width: 769px) {
+  .header__logo .brand-emblem {
+    height: calc(100% - 28px);
+    width: auto;
+    aspect-ratio: 1;
+  }
+  .header__logo .brand-logo {
+    gap: 12px;
+  }
+  /* Follow the supplied lockup: the wordmark sits tight to the mark and the
+     descriptor line carries the brand colour. The old 19px / muted-9px pair
+     read as a different logo next to the new emblem. */
+  .header__logo .brand-logo__text strong {
+    font-size: 20px;
+    letter-spacing: -0.02em;
+  }
+  .header__logo .brand-logo__text small {
+    font-size: 9.5px;
+    letter-spacing: 0.3em;
+    color: var(--brand-primary);
+  }
+
+  /* The active underline used to sit 23px below the label, floating in the
+     middle of the bar. Stretching the links to the bar height anchors it on the
+     header's bottom border, which is what the 2px inset rule was drawn for. */
+  .header__nav {
+    height: 100%;
+    align-items: stretch;
+    gap: 1.9rem;
+  }
+  .header .header__link {
+    display: inline-flex;
+    align-items: center;
+    padding: 0;
+  }
+}
+
+/* Phones keep the compact 40px mark and its short wordmark; only the link
+   stretches to the bar height for a taller tap target. */
+@media (max-width: 768px) {
+  .header__logo .brand-emblem {
+    height: 40px;
+    width: 40px;
+  }
+}
+
+/* The language control was a bare globe + "EN" sitting next to a bordered cart
+   pill. Giving both the same pill treatment makes the action group read as one
+   unit instead of text followed by a button. */
+@media (min-width: 769px) {
+  .header .language-button {
+    height: 42px;
+    padding: 0 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    transition: background 0.18s ease, color 0.18s ease,
+      border-color 0.18s ease;
+  }
+  .header .language-button:hover {
+    background: var(--brand-primary);
+    border-color: var(--brand-primary);
+    color: #fff;
+  }
+  .header .language-button:hover .brand-icon {
+    filter: brightness(0) invert(1);
+  }
+}
+
+/* The icon atlas is already drawn in the brand wine (#802040). It used to be
+   hue-rotated -50deg into the old purple; without that it matches the new
+   palette, so the filter is dropped rather than re-tuned. */
+.brand-icon {
+  filter: none;
 }

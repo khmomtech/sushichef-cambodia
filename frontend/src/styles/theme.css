@@ -2,15 +2,23 @@
 @import '@fontsource/noto-sans-khmer';
 
 :root {
-  /* Brand Colors */
-  --brand-primary: #7A1FA2;
-  --brand-primary-dark: #681A89;
-  --brand-secondary: #A445C1;
-  --brand-light: #EBDCF7;
+  /* Brand Colors — SUSHI_CHEF_BRANDING.md v1.0
+     Primary Sushi Plum, Secondary Sakura Pink, Wasabi Gold accent.
+     `--brand-secondary` stays a mid-plum because it is used as white-on-it
+     button fill and as link text; Sakura Pink is too light for either. */
+  --brand-primary: #7A345E;
+  --brand-primary-dark: #5C2445;
+  --brand-secondary: #8E4062;
+  --brand-light: #F7E9EF;
 
-  /* Brown/Maroon Accent (from branding update) */
-  --brand-accent: #7A1FA2;
-  --brand-accent-light: #EBDCF7;
+  /* Official supporting palette */
+  --brand-pink: #D9A3BE;
+  --brand-gold: #D4A22A;
+  --brand-ink: #1F1F1F;
+  --brand-rice: #FAFAFA;
+
+  --brand-accent: #7A345E;
+  --brand-accent-light: #F7E9EF;
 
   /* Neutral Colors */
   --background: #FFFFFF;
@@ -21,9 +29,9 @@
   --text-tertiary: #9CA3AF;
 
   /* Interactive States */
-  --primary-hover: #681A89;
+  --primary-hover: #5C2445;
   --primary-foreground: #FFFFFF;
-  --primary-disabled: #D4B5E0;
+  --primary-disabled: #D9A3BE;
 
   /* Spacing */
   --spacing-xs: 4px;
