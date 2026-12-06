@@ -1,12 +1,14 @@
-# Production stack: MySQL + the API + automatic HTTPS in front.
+# Production stack: MySQL + the API + the SPA, behind Caddy with automatic HTTPS.
 #
 #   cp backend/.env.production.example backend/.env.production   # fill it in
-#   printf 'MYSQL_PASSWORD=%s\nMYSQL_ROOT_PASSWORD=%s\nAPI_DOMAIN=%s\n' "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" api.example.com > .env
+#   printf 'MYSQL_PASSWORD=%s\nMYSQL_ROOT_PASSWORD=%s\nAPI_DOMAIN=%s\n' "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" app.example.com > .env
 #   docker compose up -d --build
-#   docker compose run --rm api npx prisma db push      # first run only
-#   docker compose run --rm api npx tsx prisma/seed.ts  # first run only
+#   docker compose run --rm api npx prisma migrate deploy   # first run only
+#   docker compose run --rm api npx tsx prisma/seed.ts      # first run only
 #
-# Only Caddy publishes ports; the API and MySQL stay on the internal network.
+# Only the `web` container publishes ports; the API and MySQL stay on the
+# internal network. Uploaded photos live on the `uploads` volume, so rebuilding
+# or recreating the API container does not delete them.
 
 services:
   db:
@@ -41,6 +43,10 @@ services:
       NODE_ENV: production
       PORT: "4000"
       DATABASE_URL: mysql://sushichef:${MYSQL_PASSWORD}@db:3306/sushichef
+    # Photos uploaded through the admin panel. Without this the files live in the
+    # container's writable layer and every `docker compose up --build` deletes them.
+    volumes:
+      - uploads:/app/public/uploads
     depends_on:
       db:
         condition: service_healthy
@@ -48,15 +54,20 @@ services:
       - "4000"
     restart: unless-stopped
 
-  proxy:
-    image: caddy:2
+  # The public entrypoint: the built SPA plus a reverse proxy to the API, so the
+  # browser has one origin (no CORS, and VITE_API_URL can stay relative).
+  web:
+    build:
+      context: ./frontend
+      args:
+        # Relative on purpose: the SPA calls /api on whatever host serves it.
+        VITE_API_URL: /api
     environment:
       API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
     ports:
       - "80:80"
       - "443:443"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
@@ -65,5 +76,6 @@ services:
 
 volumes:
   db-data:
+  uploads:
   caddy-data:
   caddy-config:

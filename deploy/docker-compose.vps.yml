@@ -1,0 +1,18 @@
+# Host overlay for 194.163.135.185 (sushichef.kaknnea.com).
+#
+# That box already runs nginx on :80/:443 for other sites, so the Caddy `web`
+# service in docker-compose.yml is NOT started here. nginx serves the built SPA
+# from /var/www/sushichef and proxies the API paths to the loopback port.
+#
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.vps.yml up -d --build db api
+#
+# `web` is left unstarted on purpose; starting it would fight nginx for :80/:443.
+services:
+  api:
+    # Loopback only: reachable by nginx, not from the internet.
+    ports:
+      - "127.0.0.1:4001:4000"
+    volumes:
+      # FCM service account. The image deliberately does not COPY secrets, and
+      # src/push.ts defaults to ./firebase-service-account.json in the workdir.
+      - /opt/sushichef/backend/firebase-service-account.json:/app/firebase-service-account.json:ro

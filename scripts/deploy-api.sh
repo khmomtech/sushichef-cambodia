@@ -50,8 +50,8 @@ if grep -Eq '^(OTP_DEV_MODE|DEMO_ADVANCE|WALLET_TOPUP_DEMO|ORDERS_IGNORE_HOURS)=
 fi
 
 # --- 3. bring it up -----------------------------------------------------------
-note "Building and starting db, api, proxy"
-docker compose up -d --build db api proxy
+note "Building and starting db, api, web"
+docker compose up -d --build db api web
 
 note "Waiting for the API container to report healthy"
 for i in $(seq 1 30); do
@@ -65,7 +65,7 @@ done
 
 # --- 4. schema + menu data (idempotent) --------------------------------------
 note "Applying the schema"
-docker compose run --rm api npx prisma db push
+docker compose run --rm api npx prisma migrate deploy
 
 note "Seeding (upserts — safe to repeat)"
 docker compose run --rm api npx tsx prisma/seed.ts
@@ -87,5 +87,5 @@ done
 
 red "TLS/health check failed. Is the DNS A record for $domain pointing at this host,"
 red "and are ports 80/443 open? Caddy logs:"
-docker compose logs --tail 30 proxy
+docker compose logs --tail 30 web
 exit 1

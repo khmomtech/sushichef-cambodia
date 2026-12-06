@@ -1,0 +1,34 @@
+# One public origin for the SPA, the API and the photos.
+#
+#   /               → the built React app (SPA fallback to index.html)
+#   /api/*          → Fastify
+#   /menu/*         → dish photography baked into the API image
+#   /uploads/*      → photos uploaded through the admin panel (persistent volume)
+#   /health         → the API's health probe
+#
+# API_DOMAIN is the public hostname (repointed from cPanel to this box).
+
+{$API_DOMAIN} {
+	encode gzip
+
+	# Uploaded files get a random suffix in their name, so a URL's bytes never
+	# change. Cache them hard; the API's own `max-age=0` is overridden here.
+	@uploads path /uploads/*
+	handle @uploads {
+		header Cache-Control "public, max-age=31536000, immutable"
+		header X-Content-Type-Options "nosniff"
+		reverse_proxy api:4000
+	}
+
+	@api path /api/* /menu/* /health
+	handle @api {
+		header X-Content-Type-Options "nosniff"
+		reverse_proxy api:4000
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
