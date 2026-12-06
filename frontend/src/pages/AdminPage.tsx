@@ -634,6 +634,15 @@ function OrdersPanel({token,onError,staffStores=[],canCancel=true}:{token:string
         {open.items.map((i,index)=><li key={index}>{i.quantity} × {i.name} <span className="admin__muted">{money(i.unitPriceCents)}</span></li>)}
       </ul>
       <p>Total <strong>{money(open.totalCents)}</strong> · {open.mode} · {open.store.name}</p>
+      <h3>History</h3>
+      {open.history.length
+        ?<ul className="admin__order-items">
+            {open.history.map((entry,index)=><li key={index}>
+              {entry.from} → <strong>{entry.to}</strong> · {entry.actorName}{' '}
+              <span className="admin__muted">({entry.actorRole.toLowerCase()}) · {new Date(entry.createdAt).toLocaleString()}</span>
+            </li>)}
+          </ul>
+        :<p className="admin__muted">No panel changes yet. Status changes made here are recorded with the person who made them.</p>}
     </Modal>:null}
   </section>;
 }

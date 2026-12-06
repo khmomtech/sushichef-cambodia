@@ -12,27 +12,58 @@ ADMIN_TOKEN=sushichef-dev-admin-token   # 16+ characters; change before producti
 
 Restart the API. `GET /health` then reports `"admin": { "enabled": true }`.
 
-While `ADMIN_TOKEN` is unset or shorter than 16 characters, **every** `/api/admin`
+If neither a token nor any active staff account exists, **every** `/api/admin`
 route answers `503 admin_disabled`. It never falls open: the failure mode of a
 disabled admin API must not be an anonymous admin API.
 
 > **The checked-in development value is a placeholder.** Rotate it before this
-> runs anywhere real (`openssl rand -hex 24`). The token is a single shared
-> secret: it does not record who changed what. If more than one person needs the
-> panel, replace it with staff accounts rather than sharing the secret wider.
+> runs anywhere real (`openssl rand -hex 24`).
+
+`ADMIN_TOKEN` is the **break-glass owner credential**: it is what creates the
+first staff account and what the smoke script uses. Do not hand it to staff.
+Everyone else signs in with a phone number and password.
+
+## Signing in
+
+Open `/admin` and sign in with the phone number and password an owner set. The
+session is a 12-hour JWT kept in `sessionStorage` — it survives a reload of the
+tab and disappears when the tab closes. **Use the shared admin token instead** on
+the sign-in screen is the `ADMIN_TOKEN` path above.
+
+Five failed passwords for the same number within 15 minutes are refused
+(`429 too_many_attempts`). A wrong number and a wrong password get the same
+`401`, so the panel cannot be used to discover who has an account.
+
+## Who can do what
+
+Roles live on `AdminUser`; the server enforces them, the tab list only reflects
+them.
+
+| | STAFF | MANAGER | OWNER |
+|---|---|---|---|
+| Orders of their own branches | ✅ | ✅ | ✅ |
+| Move an order through the kitchen | ✅ | ✅ | ✅ |
+| **Cancel** an order (refunds wallet, takes points back) | ❌ | ✅ | ✅ |
+| Menu, categories, branches, page art, homepage slider | ❌ | ✅ | ✅ |
+| Customers of their branches | ✅ read-only | ✅ read-only | ✅ read-only |
+| Staff accounts | ❌ | ❌ | ✅ |
+
+A `STAFF` account is created **with at least one branch**, and every order query
+is clamped to those branches server-side. Asking for another branch's store id
+is `403 forbidden_store`, not an empty list — "no orders" is a different answer.
 
 ## Using it
 
-Open `/admin`, paste the token, press **Unlock**. The token is kept in
-`sessionStorage` — it survives a reload of the tab and disappears when the tab
-closes.
-
 | Tab | What it does |
 |---|---|
-| **Items** | Add a dish, edit any field, toggle *Visible on the site*, delete. Filter by name. Shows "130 dishes · 130 visible" so a hidden dish is obvious. |
-| **Categories** | Add, rename, delete. Each row shows how many dishes it holds; a category with dishes cannot be deleted. This list drives the menu filters and the homepage rail. |
+| **Orders** | Newest 60, filterable by **branch** (with per-branch open counts) and by status. The action buttons are exactly the next valid statuses for that order's mode. Opening an order shows its lines and a **History** of who moved it. |
+| **Customers** | Everyone who has signed in, searchable by phone, name, email or Telegram id, with order count, lifetime spend, points, wallet, last order and how they sign in. Read-only: points and wallet only move through orders and rewards. STAFF only see customers with an order at their branch. |
+| **Items** | Add a dish, edit any field, toggle *Visible on the site*, delete. Filter by name. |
+| **Categories** | Add, rename, delete. A category with dishes cannot be deleted. Drives the menu filters and the homepage rail. |
 | **Branches** | Add, edit, delete branches including opening/closing/last-order minutes, which are what the API uses to decide whether ordering is open. |
-| **Orders** | Newest 60 orders, filterable by status. The action buttons are exactly the next valid statuses for that order's mode (pickup and delivery have different flows). |
+| **Art** | Seasonal decorations: motif, placements, date window, live/off. |
+| **Slider** | Homepage hero slides: layout, eyebrow, headline lines, copy, photo, buttons, order. Drag a row (or use ↑/↓) to reorder. |
+| **Staff** | Create and edit accounts: name, phone, role, branches, password reset, disable. You cannot demote or disable yourself. |
 
 Every write goes to the same database the storefront reads, so a change in the
 panel is visible on `/menu` and `/` without a rebuild.
@@ -49,12 +80,22 @@ The API refuses rather than silently doing something destructive:
 | `409 slug_taken` | Another category already uses that slug. |
 | `400 too_late_to_cancel` | Only `CONFIRMED` orders can be cancelled. |
 | `400 invalid_status_for_mode` | e.g. `DELIVERING` on a pickup order. `allowed` lists the valid ones. |
+| `403 forbidden_store` | A branch login asked for another branch's order or customer. |
+| `403 forbidden` | The action is above the caller's role (e.g. STAFF cancelling). |
+| `400 secondary_link_incomplete` | A hero slide has a secondary button with no link, or a link with no text. |
+| `409 last_slide` | The only hero slide cannot be deleted. Switch it off instead. |
+| `400 cannot_disable_self` / `cannot_demote_self` | An owner tried to lock themselves out of staff management. |
 
 ## Moving an order
 
 Status changes made in the panel call the same notifier as a staff button press
 in Telegram, so an open app receives it over SSE and a closed one gets an FCM
 push. The panel is not a separate, quieter path.
+
+Every panel status change also writes an `OrderEvent` — from → to, who, and
+when — **inside the same transaction as the status write**, so a crash cannot
+leave a status nobody is accountable for. Opening the order shows that history;
+the `ADMIN_TOKEN` path records as `ADMIN_TOKEN (owner)`.
 
 ## Verifying it
 
@@ -69,7 +110,10 @@ development database only.
 
 ## Still missing
 
-- No audit trail: the token identifies no one.
-- No image upload: dishes carry the existing `imageKey`/`imageUrl`.
-- The storefront cart is still local state; only the menu, categories, branches
-  and orders are wired to the database.
+- Audit covers **order status changes** only. Menu/price/branch/slider edits are
+  role-gated but not recorded per person yet.
+- No image upload: dishes carry the existing `imageKey`/`imageUrl`, hero slides a
+  path under `frontend/public/branding/` or an absolute URL.
+- No password reset by email/SMS: an owner sets a new password from **Staff**.
+- The storefront cart is still local state; only the menu, categories, branches,
+  orders, customers and homepage slides are wired to the database.

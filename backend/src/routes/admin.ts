@@ -42,6 +42,18 @@ const itemId = () => `item_${randomUUID().replace(/-/g, '').slice(0, 8)}`;
 /** phone → recent failed panel logins. Per process; a restart clears it. */
 const loginFailures = new Map<string, { count: number; since: number }>();
 
+/**
+ * The staff half of an order's history. Written in the same transaction as the
+ * status change, so a crash cannot leave a status nobody is accountable for.
+ */
+const eventData = (principal: AdminPrincipal, from: string, to: string) => ({
+  actorId: principal.id,
+  actorName: principal.name,
+  actorRole: principal.role,
+  fromStatus: from,
+  toStatus: to,
+});
+
 const categoryBody = z.object({
   name: z.string().trim().min(1).max(60),
   slug: z.string().trim().max(40).optional(),
@@ -588,7 +600,13 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
       },
       orderBy: { createdAt: 'desc' },
       take: filters.limit ?? 50,
-      include: { items: true, store: { select: { id: true, name: true } } },
+      include: {
+        items: true,
+        store: { select: { id: true, name: true } },
+        // Last few staff actions, so the panel can answer "who moved this?"
+        // without a second request per row.
+        events: { orderBy: { createdAt: 'desc' }, take: 4 },
+      },
     });
 
     // Open orders per branch, independent of the status filter: the picker is a
@@ -617,6 +635,13 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
         note: o.note,
         createdAt: o.createdAt,
         store: o.store,
+        history: o.events.map((event) => ({
+          from: event.fromStatus,
+          to: event.toStatus,
+          actorName: event.actorName,
+          actorRole: event.actorRole,
+          createdAt: event.createdAt.toISOString(),
+        })),
         items: o.items.map((i) => ({
           name: i.nameSnapshot,
           quantity: i.quantity,
@@ -655,7 +680,13 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
       // The panel used to write the status on its own, which left wallet-paid
       // orders unrefunded and their points in place.
       const cancelled = await db
-        .$transaction((tx) => cancelOrderInTx(tx, order))
+        .$transaction(async (tx) => {
+          const result = await cancelOrderInTx(tx, order);
+          await tx.orderEvent.create({
+            data: { orderId: order.id, ...eventData(principal, order.status, 'CANCELLED') },
+          });
+          return result;
+        })
         .catch((error: unknown) => {
           if (error instanceof TooLateToCancelError) return null;
           throw error;
@@ -675,7 +706,13 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
       return reply.code(400).send({ error: 'invalid_status_for_mode', allowed: flow });
     }
 
-    const updated = await db.order.update({ where: { id: order.id }, data: { status: wanted } });
+    const updated = await db.$transaction(async (tx) => {
+      const row = await tx.order.update({ where: { id: order.id }, data: { status: wanted } });
+      await tx.orderEvent.create({
+        data: { orderId: row.id, ...eventData(principal, order.status, wanted) },
+      });
+      return row;
+    });
     // Same fan-out as a staff button press: open app (SSE) and closed app (FCM).
     notifyOrder(order.userId, {
       id: updated.id,

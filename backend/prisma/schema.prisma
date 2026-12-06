@@ -189,6 +189,9 @@ model Order {
   user             User        @relation(fields: [userId], references: [id])
   store            Store       @relation(fields: [storeId], references: [id])
   items            OrderItem[]
+  // Who moved this order through the kitchen (admin panel only; customer
+  // cancels go through the same status column but are not staff actions).
+  events           OrderEvent[]
   // Telegram cards posted for this order, one per chat. Persisted rather than
   // held in memory so a status change still edits the original card after a
   // restart instead of posting a duplicate with the old button still live.
@@ -349,4 +352,25 @@ model HeroSlide {
   updatedAt DateTime @updatedAt
 
   @@index([active, sortOrder])
+}
+
+/// Who moved an order, and when.
+///
+/// The panel used to change a status with no record of the person behind it, so
+/// "who cancelled this, and did it refund?" had no answer after the fact. Money
+/// movements already live in WalletTransaction; this is the staff trail.
+model OrderEvent {
+  id         String   @id @default(cuid())
+  orderId    String
+  // 'env-token' for the break-glass ADMIN_TOKEN, otherwise AdminUser.id.
+  actorId    String
+  actorName  String
+  actorRole  String   @db.VarChar(10)
+  fromStatus String   @db.VarChar(20)
+  toStatus   String   @db.VarChar(20)
+  createdAt  DateTime @default(now())
+
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
 }

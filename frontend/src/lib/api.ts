@@ -181,6 +181,8 @@ export type AdminOrder = {
   createdAt: string;
   store: { id: string; name: string };
   items: { name: string; quantity: number; unitPriceCents: number }[];
+  /** Panel status changes, newest first, with the person who made them. */
+  history: { from: string; to: string; actorName: string; actorRole: string; createdAt: string }[];
 };
 
 /**
