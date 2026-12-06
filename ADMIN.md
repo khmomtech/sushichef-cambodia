@@ -152,6 +152,20 @@ that a non-empty category is refused, checks an invalid order status is refused,
 and confirms the row counts return to their starting values. It writes to the
 development database only.
 
+```bash
+cd backend && npx tsx scripts/e2e-business.ts
+```
+
+Plays the real path end to end against a running API: a new customer signs in by
+OTP, orders a live dish for pickup, the retry does not double-charge, the BKK1
+manager sees the order and Toul Kok does not, the manager moves it
+CONFIRMED → PREPARING → READY → COMPLETED, the customer sees COMPLETED and earned
+points, the order history names the manager, and a second order cancelled by the
+manager takes its points back. Staff logins come from `STAFF_PHONE` /
+`STAFF_PASSWORD` (BKK1) and `OTHER_STAFF_PHONE` / `OTHER_STAFF_PASSWORD` (Toul
+Kok), defaulting to the local branch managers; `API_BASE` picks the API. It needs
+`OTP_DEV_MODE=1` (i.e. `npm run dev`) and leaves real orders in the dev database.
+
 ## Photos
 
 Dish photos and hero-slide photos can be **uploaded** from the panel
