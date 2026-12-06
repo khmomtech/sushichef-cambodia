@@ -156,17 +156,23 @@ The storefront now has a real EN/KM layer instead of the "Khmer awaiting review"
   `ទំព័រដើម/ម៉ឺនុយ/អំពីយើង/ទំនាក់ទំនង/គណនីរបស់ខ្ញុំ`, footer headings follow, survives a reload,
   and switches back cleanly. Khmer renders in Noto Sans Khmer (already imported in `theme.css`).
 
-**Deliberate boundary:** menu names, descriptions, branch copy and the hero slides come from the
-database, so they stay in whatever language the kitchen typed. Translating them in the client
-would fork the content. Finishing the job needs, in order:
+**Content translation — step 1 done (2026-12-06).** `MenuItem` now carries nullable
+`nameKm` / `descriptionKm` (migration `20261206055259_menu_item_khmer`), `GET /api/menu` returns both
+languages per dish, and the storefront picks by language through one helper
+(`localizedName` / `localizedDescription`). A blank or whitespace-only Khmer value falls back to
+English, so an untranslated dish can never render nameless; four tests pin that, including the
+"blank cell" case. Verified live: `128` dishes, **3 Khmer** (`កាលីហ្វ័រញ៉ាស្រស់`,
+`សាស៊ីមីសាល់ម៉ុន`, `សាស៊ីមីតូណា`) and the rest falling back — which is the state the kitchen
+will actually be in for months.
 
-1. `nameKm` / `descriptionKm` on `MenuItem` (+ admin fields), and the API returning both.
-2. `hero-slides` copy per language (the table already exists).
-3. Mobile: `flutter_localizations` + ARB files — the app has no localisation at all today.
-4. A native Khmer read-through of `strings.ts`: mine are literal, not professional.
+Still open:
 
-Until then the language modal says plainly that chrome is translated and content is not, so a
-Khmer reader is not misled into expecting a fully translated menu.
+1. **Admin fields** for the two columns (`AdminPage.tsx` was being edited at the time, so this was
+   left out deliberately rather than raced).
+2. Per-language `hero-slides` copy.
+3. Mobile: `flutter_localizations` + ARB — the app has no localisation at all.
+4. Native Khmer read-through of `strings.ts` and of the three demo dish names. My translations are
+   literal, not professional.
 
 ### Explicitly **not** copying
 

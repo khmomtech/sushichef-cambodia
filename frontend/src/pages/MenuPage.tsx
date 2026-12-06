@@ -4,6 +4,8 @@ import {Input} from '../components/ui/Input';
 import {MenuCard,type Dish} from '../components/menu/MenuCard';
 import {ProductDetails} from '../components/menu/ProductDetails';
 import {getMenu,ApiError,type ApiCategory,type ApiItem} from '../lib/api';
+import {useI18n} from '../lib/i18n';
+import {localizedName,localizedDescription,fill,type Lang} from '../lib/strings';
 import './MenuPage.css';
 
 /**
@@ -22,18 +24,19 @@ import './MenuPage.css';
  * - `?category=<slug>` deep-links straight to a section; the homepage rail uses it
  * - search still filters, and sections with no matches disappear
  */
-const toDish = (item: ApiItem): Dish => ({
+const toDish = (item: ApiItem, lang: Lang): Dish => ({
   id: item.id,
-  name: item.name,
+  name: localizedName(item, lang),
   category: item.category.name,
   price: item.priceCents / 100,
-  description: item.description,
+  description: localizedDescription(item, lang),
   imageUrl: item.imageUrl,
 });
 
 type Group = {category: ApiCategory; items: ApiItem[]};
 
 export function MenuPage(){
+ const {lang,t}=useI18n();
  const [params,setParams]=useSearchParams();
  const [items,setItems]=useState<ApiItem[]|null>(null);
  const [categories,setCategories]=useState<ApiCategory[]>([]);
@@ -64,7 +67,11 @@ export function MenuPage(){
     items:(items??[]).filter(item=>{
       if(item.category.slug!==category.slug)return false;
       if(!term)return true;
-      return item.name.toLowerCase().includes(term)||item.description.toLowerCase().includes(term);
+      // Search both languages: a customer typing ត្រី while the site is in English
+      // still expects the dish to appear, and vice versa.
+      const haystack=[item.name,item.description,item.nameKm,item.descriptionKm]
+        .filter(Boolean).join(' ').toLowerCase();
+      return haystack.includes(term);
     }),
    }))
    .filter(group=>group.items.length>0);
@@ -161,13 +168,13 @@ export function MenuPage(){
 
  return <div className="menu-page"><div className="container">
   <div className="page-heading">
-   <span className="eyebrow">FRESH INSPIRATION</span>
-   <h1>Find your favorite.</h1>
-   <p>{items?`${items.length} dishes across ${catsWithItems.length} categories, read live from the kitchen's menu.`:'Loading the menu from the kitchen…'}</p>
+   <span className="eyebrow">{t('menuEyebrow')}</span>
+   <h1>{t('menuTitle')}</h1>
+   <p>{items?fill(t('menuCount'),{dishes:items.length,categories:catsWithItems.length}):t('menuLoading')}</p>
   </div>
 
   <div className="menu__controls">
-   <Input type="search" label="Search the menu" placeholder="Try salmon or tempura" value={searchTerm} onChange={e=>setSearchTerm(e.target.value)}/>
+   <Input type="search" label={t('searchLabel')} placeholder={t('searchPlaceholder')} value={searchTerm} onChange={e=>setSearchTerm(e.target.value)}/>
   </div>
 
   {error?<div className="empty-state"><h2>Menu unavailable</h2><p>{error}</p><button className="btn btn--outline" onClick={()=>window.location.reload()}>Try again</button></div>:null}
@@ -188,7 +195,7 @@ export function MenuPage(){
      className={'category-btn '+(activeSlug===null?'active':'')}
      data-slug="all"
      onClick={()=>jumpTo(null)}
-    >All items</button>
+    >{t('allItems')}</button>
     {catsWithItems.map(category=>(
      <button
       key={category.id}
@@ -210,7 +217,7 @@ export function MenuPage(){
       <span>{group.items.length}</span>
      </h2>
      <div className="menu__grid">
-      {group.items.map(item=><MenuCard key={item.id} item={toDish(item)} onDetails={setSelected}/>)}
+      {group.items.map(item=><MenuCard key={item.id} item={toDish(item,lang)} onDetails={setSelected}/>)}
      </div>
     </section>)}
    </div>

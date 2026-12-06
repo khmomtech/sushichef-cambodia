@@ -7,6 +7,8 @@ function toMenuItem(item: {
   id: string;
   name: string;
   description: string;
+  nameKm: string | null;
+  descriptionKm: string | null;
   priceCents: number;
   pieces: number | null;
   imageKey: string;
@@ -18,6 +20,12 @@ function toMenuItem(item: {
     id: item.id,
     name: item.name,
     description: item.description,
+    // Both languages travel together rather than behind a `?lang=` switch: the
+    // row is small, every client already caches the menu, and a client that
+    // switches language should not have to refetch. Null means "not translated
+    // yet" — a client must fall back, never render a blank name.
+    nameKm: item.nameKm,
+    descriptionKm: item.descriptionKm,
     priceCents: item.priceCents,
     pieces: item.pieces,
     imageKey: item.imageKey,

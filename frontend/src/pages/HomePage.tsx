@@ -7,6 +7,8 @@ import {ProductDetails} from '../components/menu/ProductDetails';
 import {HeroSlider,type HeroSlide} from '../components/home/HeroSlider';
 import {Split} from '../components/home/SplitText';
 import {getMenu,getStores,getHeroSlides,mediaUrl,ApiError,type ApiCategory,type ApiItem,type ApiHeroSlide} from '../lib/api';
+import {useI18n} from '../lib/i18n';
+import {localizedName,localizedDescription,type Lang} from '../lib/strings';
 import './HomePage.css';
 
 /**
@@ -17,12 +19,12 @@ import './HomePage.css';
  * Nothing falls back to a hardcoded sample: if the API is down the page says so
  * and hides the sections that would otherwise be invented.
  */
-const toDish = (item: ApiItem): Dish => ({
+const toDish = (item: ApiItem, lang: Lang): Dish => ({
   id: item.id,
-  name: item.name,
+  name: localizedName(item, lang),
   category: item.category.name,
   price: item.priceCents / 100,
-  description: item.description,
+  description: localizedDescription(item, lang),
   // Real product photo when the kitchen has one; the card falls back to the
   // category illustration on its own when this is null.
   imageUrl: item.imageUrl,
@@ -142,6 +144,7 @@ function toHeroSlide(slide:ApiHeroSlide,stats:{value:string;label:string}[]):Her
 }
 
 export function HomePage(){
+  const {lang}=useI18n();
   const [selected,setSelected]=useState<Dish|null>(null);
   const {items,categories,branches,error,slides:apiSlides}=useHomeData();
   const featured=(items??[]).slice(0,4);
@@ -229,7 +232,7 @@ export function HomePage(){
           <Link className="text-link" to="/menu">See all {items?items.length:''} dishes →</Link>
         </div>
         {featured.length?<div className="ed-grid">
-          {featured.map(item=><MenuCard item={toDish(item)} onDetails={setSelected} key={item.id}/>)}
+          {featured.map(item=><MenuCard item={toDish(item,lang)} onDetails={setSelected} key={item.id}/>)}
         </div>:null}
       </div>
     </section>

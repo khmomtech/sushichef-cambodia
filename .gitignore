@@ -39,3 +39,6 @@ frontend/dist/
 backend/.mysql/
 # Pre-migration .env kept for rollback
 backend/.env.sqlite.bak
+
+# Compiled once for the node:test runner (frontend npm test)
+frontend/.test-build/

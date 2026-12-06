@@ -48,6 +48,16 @@ export const STRINGS = {
       'Menu prices are live · pay in cash on delivery or collection',
     decorationsShow: 'Show decorations',
     decorationsHide: 'Hide decorations',
+    menuEyebrow: 'Fresh inspiration',
+    menuTitle: 'Find your favorite.',
+    menuLoading: 'Loading the menu from the kitchen…',
+    menuCount:
+      "{dishes} dishes across {categories} categories, read live from the kitchen's menu.",
+    searchLabel: 'Search the menu',
+    searchPlaceholder: 'Try salmon or tempura',
+    allItems: 'All items',
+    viewDish: 'View dish',
+    askAtCounter: 'Ask at counter',
   },
   km: {
     skipToContent: 'រំលងទៅមាតិកា',
@@ -78,6 +88,16 @@ export const STRINGS = {
       'តម្លៃម៉ឺនុយគឺផ្ទាល់ · បង់ជាសាច់ប្រាក់ពេលដឹកជញ្ជូន ឬមកយក',
     decorationsShow: 'បង្ហាញការតុបតែង',
     decorationsHide: 'លាក់ការតុបតែង',
+    menuEyebrow: 'ការបំផុសគំនិតថ្មី',
+    menuTitle: 'រកមុខម្ហូបដែលអ្នកចូលចិត្ត។',
+    menuLoading: 'កំពុងទាញយកម៉ឺនុយពីផ្ទះបាយ…',
+    menuCount:
+      '{dishes} មុខម្ហូប ក្នុង {categories} ប្រភេទ អានផ្ទាល់ពីម៉ឺនុយផ្ទះបាយ។',
+    searchLabel: 'ស្វែងរកក្នុងម៉ឺនុយ',
+    searchPlaceholder: 'សាកល្បង សាល់ម៉ុន ឬ តេមពួរ៉ា',
+    allItems: 'ទាំងអស់',
+    viewDish: 'មើលម្ហូប',
+    askAtCounter: 'សួរនៅកន្លែងគិតលុយ',
   },
 } as const satisfies Record<Lang, Record<string, string>>;
 
@@ -86,3 +106,50 @@ export type StringKey = keyof typeof STRINGS.en;
 
 /** The name of each language, written in itself — never translated. */
 export const LANG_LABEL: Record<Lang, string> = { en: 'English', km: 'ខ្មែរ' };
+
+/**
+ * Fills `{name}` slots in a translated sentence.
+ *
+ * Kept dead simple rather than pulling in a formatting library: the only two
+ * variables on the site are counts, and word order differs between English and
+ * Khmer ("128 dishes across 15 categories" vs "១២៨ មុខម្ហូប ក្នុង ១៥ ប្រភេទ"), so the
+ * template has to be translatable as a whole. An unknown slot is left visible
+ * instead of becoming `undefined` on screen.
+ */
+export function fill(
+  template: string,
+  vars: Record<string, string | number>,
+): string {
+  return template.replace(/\{(\w+)\}/g, (whole, key: string) =>
+    key in vars ? String(vars[key]) : whole,
+  );
+}
+
+/** Anything that carries both an English and an optional Khmer version. */
+export type Localizable = {
+  name: string;
+  description?: string | null;
+  nameKm?: string | null;
+  descriptionKm?: string | null;
+};
+
+/**
+ * The Khmer name when it exists, the English one otherwise.
+ *
+ * A blank or whitespace-only Khmer value counts as absent: an empty string in
+ * the database must never blank out a dish. This is the single place the menu
+ * decides, so the list, the product sheet and the cart all agree.
+ */
+export function localizedName(item: Localizable, lang: Lang): string {
+  if (lang !== 'km') return item.name;
+  const khmer = item.nameKm?.trim();
+  return khmer ? khmer : item.name;
+}
+
+/** As `localizedName`, for the one-line description under it. */
+export function localizedDescription(item: Localizable, lang: Lang): string {
+  const english = item.description ?? '';
+  if (lang !== 'km') return english;
+  const khmer = item.descriptionKm?.trim();
+  return khmer ? khmer : english;
+}

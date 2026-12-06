@@ -149,6 +149,11 @@ model MenuItem {
   id          String   @id
   name        String
   description String   @db.Text
+  // Khmer copy, optional on purpose. The kitchen types these (or never does), so
+  // every reader falls back to `name` / `description` rather than rendering a
+  // blank row. Text, because Khmer descriptions run past VARCHAR(191).
+  nameKm        String? @db.Text
+  descriptionKm String? @db.Text
   priceCents  Int
   pieces      Int?
   imageKey    String   @default("sushi")

@@ -97,6 +97,10 @@ export type ApiItem = {
   id: string;
   name: string;
   description: string;
+  // Null until the kitchen types the Khmer copy; readers fall back to the
+  // English above rather than showing a blank row.
+  nameKm: string | null;
+  descriptionKm: string | null;
   priceCents: number;
   pieces: number | null;
   imageKey: string;
@@ -215,6 +219,8 @@ export type AdminStaff = {
   role: AdminRole;
   /** Branch ids. Empty for MANAGER/OWNER, which mean every branch. */
   stores: string[];
+  /** Same order as `stores`, for display ("BKK1", not "bkk1"). */
+  storeNames?: string[];
   active: boolean;
   lastLoginAt: string | null;
   createdAt: string;

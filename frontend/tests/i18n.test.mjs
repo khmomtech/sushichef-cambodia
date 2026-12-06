@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {STRINGS,LANGS} from '../.test-build/strings.js';
+import {STRINGS,LANGS,localizedName,localizedDescription} from '../.test-build/strings.js';
 
 /**
  * The failure these guard against is the quiet one: a key added to English and
@@ -41,4 +41,25 @@ test('brand names and the language labels are not translated',()=>{
   for(const lang of LANGS){
     assert.ok(!/ស៊ូស៊ី ឈែហ្វ/.test(STRINGS[lang].footerTagline),`${lang} transliterated the brand`);
   }
+});
+
+/**
+ * Menu content: the kitchen may translate a dish or never touch it, so the
+ * fallback is the feature. A blank Khmer column must read as "not translated",
+ * never as "this dish has no name".
+ */
+test('a dish shows its Khmer name when the kitchen typed one',()=>{
+  const dish={name:'The Snak Roll',description:'Rice bowl, salmon',nameKm:'ស្នេករ៉ូល',descriptionKm:'បាយ សាល់ម៉ុន'};
+  assert.equal(localizedName(dish,'km'),'ស្នេករ៉ូល');
+  assert.equal(localizedDescription(dish,'km'),'បាយ សាល់ម៉ុន');
+  assert.equal(localizedName(dish,'en'),'The Snak Roll');
+  assert.equal(localizedDescription(dish,'en'),'Rice bowl, salmon');
+});
+
+test('an untranslated or blank dish falls back to English rather than blanking',()=>{
+  assert.equal(localizedName({name:'Two Style'},'km'),'Two Style');
+  assert.equal(localizedName({name:'Two Style',nameKm:'   '},'km'),'Two Style');
+  assert.equal(localizedName({name:'Two Style',nameKm:null},'km'),'Two Style');
+  assert.equal(localizedDescription({name:'x',description:'Roll',descriptionKm:''},'km'),'Roll');
+  assert.equal(localizedDescription({name:'x',description:'Roll',descriptionKm:'  '},'km'),'Roll');
 });
