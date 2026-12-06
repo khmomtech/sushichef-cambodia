@@ -210,7 +210,10 @@ export function MenuPage(){
     ))}
    </div>
 
-   <p className="results-count" role="status">{totalShown} dishes{searchTerm?` matching “${searchTerm}”`:''}</p>
+   <p className="results-count" role="status">
+    {fill(t('dishesShown'),{count:totalShown})
+    }{searchTerm?` ${fill(t('matchingSearch'),{term:searchTerm})}`:''}
+   </p>
 
    <div id="menu-sections">
     {groups.map(group=><section className="menu__section" id={'cat-'+group.category.slug} key={group.category.id}>
@@ -224,8 +227,8 @@ export function MenuPage(){
     </section>)}
    </div>
 
-   {!groups.length?<div className="empty-state"><h2>No dishes found</h2><p>Try another search.</p>
-    <button className="btn btn--outline" onClick={()=>setSearchTerm('')}>Clear search</button></div>:null}
+   {!groups.length?<div className="empty-state"><h2>{t('noDishesTitle')}</h2><p>{t('noDishesBody')}</p>
+    <button className="btn btn--outline" onClick={()=>setSearchTerm('')}>{t('clearSearch')}</button></div>:null}
   </>:null}
 
   {selected?<ProductDetails item={selected} onClose={()=>setSelected(null)}/>:null}

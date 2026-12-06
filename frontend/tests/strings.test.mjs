@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {fitWithin} from '../.test-build/image.js';
-import {localizedName,localizedDescription,localized} from '../.test-build/strings.js';
+import {localizedName,localizedDescription,localized,STRINGS} from '../.test-build/strings.js';
 
 const dish={name:'Salmon Nigiri',description:'Salmon over rice',nameKm:'សាល់ម៉ុននីហ្គីរី',descriptionKm:'ត្រីសាល់ម៉ុនលើបាយ'};
 
@@ -45,4 +45,18 @@ test('any field can localise, and falls back on its own', () => {
   assert.equal(localized('km', 'Order now', null), 'Order now');
   assert.equal(localized('km', 'Order now', '  '), 'Order now');
   assert.equal(localized('en', 'Order now', 'កុម្ម៉ង់ឥឡូវ'), 'Order now');
+});
+
+// The dictionaries are two hand-maintained objects; this is what stops a key
+// from existing in one language only and rendering as `undefined` on screen.
+test('both languages define the same keys', () => {
+  assert.deepEqual(Object.keys(STRINGS.km).sort(), Object.keys(STRINGS.en).sort());
+});
+
+// A translation that drops `{count}` renders a sentence with no number in it.
+test('placeholders survive translation', () => {
+  const placeholders = (value) => (value.match(/\{\w+\}/g) ?? []).sort();
+  for (const key of Object.keys(STRINGS.en)) {
+    assert.deepEqual(placeholders(STRINGS.km[key]), placeholders(STRINGS.en[key]), key);
+  }
 });

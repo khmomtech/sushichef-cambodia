@@ -6,6 +6,8 @@ import {BrandIcon} from '../components/branding/BrandIcon';
 import {AddressSearch} from '../components/branches/AddressSearch';
 import {BranchCards,type BranchTile} from '../components/branches/BranchCards';
 import {BranchMap} from '../components/branches/BranchMap';
+import {useI18n} from '../lib/i18n';
+import {fill} from '../lib/strings';
 import './InfoPages.css';
 
 /**
@@ -20,6 +22,7 @@ import './InfoPages.css';
  * still appear, with no distance, rather than being dropped.
  */
 export function ContactPage(){
+  const {t}=useI18n();
   const [stores,setStores]=useState<ApiStore[]|null>(null);
   const [error,setError]=useState<string|null>(null);
   const [selectedId,setSelectedId]=useState<string|null>(null);
@@ -87,15 +90,15 @@ export function ContactPage(){
 
   return <div className="contact-page"><div className="container">
     <div className="page-heading">
-      <span className="eyebrow">Visit us</span>
-      <h1>Find your branch.</h1>
-      <p>Four kitchens in Phnom Penh. Addresses, phone numbers and hours come straight from the restaurant's records.</p>
+      <span className="eyebrow">{t('footerVisit')}</span>
+      <h1>{t('contactTitle')}</h1>
+      <p>{t('contactIntro')}</p>
     </div>
 
-    {error?<div className="empty-state"><h2>Branches unavailable</h2><p>{error}</p></div>:null}
-    {!error&&stores===null?<p className="contact-page__muted">Loading branches…</p>:null}
+    {error?<div className="empty-state"><h2>{t('branchesUnavailable')}</h2><p>{error}</p></div>:null}
+    {!error&&stores===null?<p className="contact-page__muted">{t('loadingBranches')}</p>:null}
 
-    {stores?<section className="branches" aria-label="Branch locator">
+    {stores?<section className="branches" aria-label={t('branchLocator')}>
       <AddressSearch
         activeLabel={origin?.label ?? null}
         onPick={pickOrigin}
@@ -108,8 +111,8 @@ export function ContactPage(){
           <input
             type="search"
             value={query}
-            placeholder="Filter branches"
-            aria-label="Filter branches by name or address"
+            placeholder={t('filterBranches')}
+            aria-label={t('filterBranchesAria')}
             onChange={event=>setQuery(event.target.value)}
           />
         </label>
@@ -121,12 +124,12 @@ export function ContactPage(){
           onClick={()=>setOpenOnly(value=>!value)}
         >
           <BrandIcon name="ready" size={16}/>
-          Open now
+          {t('openNow')}
         </button>
 
         <p className="branches__count" aria-live="polite">
-          {tiles.length} of {stores.length} branches
-          {nearestKm!==null?` · nearest ${formatDistance(nearestKm)}`:''}
+          {fill(t('branchesShown'),{shown:tiles.length,total:stores.length})}
+          {nearestKm!==null?` · ${fill(t('nearestBranch'),{distance:formatDistance(nearestKm)})}`:''}
         </p>
       </div>
 
@@ -134,9 +137,7 @@ export function ContactPage(){
         items={tiles}
         selectedId={selectedId}
         onSelect={setSelectedId}
-        emptyMessage={openOnly
-          ? 'No branch is open right now. Untick "Open now" to see them all.'
-          : 'No branch matches that filter.'}
+        emptyMessage={openOnly ? t('noBranchOpen') : t('noBranchMatch')}
       />
 
       <BranchMap
@@ -148,9 +149,9 @@ export function ContactPage(){
     </section>:null}
 
     <section className="contact-page__help">
-      <h2>Something else?</h2>
-      <p>For anything about an order you have already placed, reply to the message the restaurant sent you — that reaches the staff directly.</p>
-      <Link className="text-link" to="/orders">See your orders →</Link>
+      <h2>{t('somethingElse')}</h2>
+      <p>{t('somethingElseBody')}</p>
+      <Link className="text-link" to="/orders">{t('seeOrders')}</Link>
     </section>
   </div></div>;
 }

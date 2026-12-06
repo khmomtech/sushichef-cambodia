@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {searchPlaces,reversePlace,currentPosition,type Place} from '../../lib/geo';
+import {useI18n} from '../../lib/i18n';
 import {BrandIcon} from '../branding/BrandIcon';
 
 /**
@@ -20,6 +21,7 @@ type Props = {
 const DEBOUNCE_MS = 700;
 
 export function AddressSearch({onPick,onClear,activeLabel}: Props){
+  const {t}=useI18n();
   const [query,setQuery] = useState('');
   const [suggestions,setSuggestions] = useState<Place[]>([]);
   const [open,setOpen] = useState(false);
@@ -123,8 +125,8 @@ export function AddressSearch({onPick,onClear,activeLabel}: Props){
         className="branch-search__input"
         type="search"
         value={query}
-        placeholder="Enter your address or area to find the nearest branch"
-        aria-label="Your address"
+        placeholder={t('addressPlaceholder')}
+        aria-label={t('yourAddress')}
         aria-autocomplete="list"
         aria-expanded={open && suggestions.length > 0}
         aria-controls="branch-search-list"
@@ -136,7 +138,7 @@ export function AddressSearch({onPick,onClear,activeLabel}: Props){
       {query||activeLabel ? <button
         type="button"
         className="branch-search__clear"
-        aria-label="Clear address"
+        aria-label={t('clearAddress')}
         onClick={()=>{setQuery(''); setSuggestions([]); setOpen(false); setMessage(null); onClear();}}
       ><BrandIcon name="cancel" size={16}/></button> : null}
       <button
@@ -144,10 +146,10 @@ export function AddressSearch({onPick,onClear,activeLabel}: Props){
         className="branch-search__geo"
         onClick={useMyLocation}
         disabled={busy}
-        aria-label="Use my current location"
+        aria-label={t('useMyLocation')}
       >
         <BrandIcon name="location" size={18}/>
-        <span>{busy?'Locating…':'Near me'}</span>
+        <span>{busy?t('locating'):t('nearMe')}</span>
       </button>
     </div>
 

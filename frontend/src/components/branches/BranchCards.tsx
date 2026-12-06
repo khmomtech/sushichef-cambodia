@@ -3,7 +3,7 @@ import {createPortal} from 'react-dom';
 import {Link} from 'react-router-dom';
 import {formatDistance} from '../../lib/geo';
 import {useI18n} from '../../lib/i18n';
-import {localized} from '../../lib/strings';
+import {localized,fill} from '../../lib/strings';
 import {BrandIcon} from '../branding/BrandIcon';
 import type {ApiStore} from '../../lib/api';
 
@@ -35,7 +35,7 @@ const MENU_WIDTH = 224;
 export function BranchCards({items,selectedId,onSelect,emptyMessage}: Props){
   const [menu,setMenu] = useState<MenuState|null>(null);
   // Branch name and street address carry optional Khmer copy.
-  const {lang} = useI18n();
+  const {lang,t} = useI18n();
 
   // Close on Escape, scroll or resize — the menu is fixed-positioned, so it
   // would otherwise drift away from its button.
@@ -89,7 +89,7 @@ export function BranchCards({items,selectedId,onSelect,emptyMessage}: Props){
                 <BrandIcon name="location" size={14}/>{formatDistance(km)}
               </span> : null}
               <span className={'branch-tile__status ' + (store.isOpen ? 'is-open' : 'is-closed')}>
-                {store.isOpen ? 'Open' : 'Closed'}
+                {store.isOpen ? t('branchOpen') : t('branchClosed')}
               </span>
             </span>
           </button>
@@ -97,7 +97,7 @@ export function BranchCards({items,selectedId,onSelect,emptyMessage}: Props){
           <button
             type="button"
             className="branch-tile__dots"
-            aria-label={`More actions for ${localized(lang,store.name,store.nameKm)}`}
+            aria-label={fill(t('moreActionsFor'),{name:localized(lang,store.name,store.nameKm)})}
             aria-haspopup="menu"
             aria-expanded={menu?.id === store.id}
             onClick={event=>openMenu(event, store.id)}
@@ -119,7 +119,7 @@ export function BranchCards({items,selectedId,onSelect,emptyMessage}: Props){
           onSelect(openTile.store.id);
           setMenu(null);
         }}>
-          <BrandIcon name="location" size={18}/> Show on map
+          <BrandIcon name="location" size={18}/> {t('showOnMap')}
         </button>
 
         {firstPhone(openTile.store.phone) ? <a
@@ -128,7 +128,7 @@ export function BranchCards({items,selectedId,onSelect,emptyMessage}: Props){
           href={`tel:${firstPhone(openTile.store.phone)!.replace(/[^\d+]/g, '')}`}
           onClick={()=>setMenu(null)}
         >
-          <BrandIcon name="help" size={18}/> Call {firstPhone(openTile.store.phone)}
+          <BrandIcon name="help" size={18}/> {fill(t('callBranch'),{phone:firstPhone(openTile.store.phone) ?? ''})}
         </a> : null}
 
         <a
@@ -139,11 +139,11 @@ export function BranchCards({items,selectedId,onSelect,emptyMessage}: Props){
           rel="noreferrer"
           onClick={()=>setMenu(null)}
         >
-          <BrandIcon name="orders" size={18}/> Directions
+          <BrandIcon name="orders" size={18}/> {t('directions')}
         </a>
 
         <Link className="branch-menu__item" role="menuitem" to="/menu" onClick={()=>setMenu(null)}>
-          <BrandIcon name="cart" size={18}/> Order from here
+          <BrandIcon name="cart" size={18}/> {t('orderFromHere')}
         </Link>
       </div>,
       document.body,
