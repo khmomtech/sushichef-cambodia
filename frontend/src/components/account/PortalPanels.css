@@ -1,0 +1,133 @@
+/* ---------- Sushi Club rewards ----------
+   This list shipped without any styles: it rendered as a browser bulleted list,
+   the description butted straight onto the title ("Free EdamameOne bowl…"), and
+   the Redeem button dropped onto its own line under the price. The rows now
+   read as a table of offers — what it is, what it costs, and the action. */
+
+.account__rewards {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  border-top: 1px solid #f1f0f3;
+}
+
+.account__reward {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  padding: 0.85rem 0.4rem;
+  border-bottom: 1px solid #f1f0f3;
+}
+
+.account__reward:last-child {
+  border-bottom: 0;
+}
+
+.account__reward:hover {
+  background: #faf7fc;
+}
+
+.account__reward-title {
+  display: block;
+  font-weight: 700;
+  color: #1a1520;
+}
+
+.account__reward-desc {
+  display: block;
+  margin-top: 0.15rem;
+  color: #6b6577;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.account__reward-cost {
+  justify-self: end;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #f6f3f9;
+  color: #5d5768;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A disabled button with no reason is the worst kind of disabled button: say
+   how many points are missing instead. */
+.account__reward-need {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #a8a2b3;
+  font-size: 0.72rem;
+}
+
+.account__reward .btn {
+  justify-self: end;
+  min-width: 96px;
+  width: auto;
+}
+
+/* Redeemed codes: also a bare <ul> before. */
+.account__codes {
+  margin-top: 1.35rem;
+  padding-top: 1rem;
+  border-top: 1px solid #f1f0f3;
+}
+
+.account__codes ul {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.account__codes li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 8px;
+  background: #faf9fb;
+  font-size: 0.85rem;
+}
+
+.account__codes strong {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.account__codes span {
+  color: #6b6577;
+}
+
+.account__sub-head {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #595563;
+}
+
+@media (max-width: 560px) {
+  /* Three columns do not fit a phone: the price and the button share a second
+     line, both left-aligned under the offer. */
+  .account__reward {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .account__reward-cost {
+    grid-row: 2;
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  .account__reward .btn {
+    grid-row: 2;
+    grid-column: 2;
+  }
+}

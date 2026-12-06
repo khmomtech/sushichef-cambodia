@@ -7,6 +7,8 @@
 import {useEffect,useState} from 'react';
 import {ApiError,getRewards,getWallet,redeemReward,type ApiRedemption,type ApiReward,type WalletTxn} from '../../lib/api';
 import {useI18n} from '../../lib/i18n';
+import {fill} from '../../lib/strings';
+import './PortalPanels.css';
 
 const money=(cents:number)=>`${cents<0?'−':''}$${(Math.abs(cents)/100).toFixed(2)}`;
 
@@ -15,10 +17,10 @@ function when(iso:string){
 }
 
 /** A failed fetch is shown as a sentence, never as the raw error. */
-function failure(error:unknown){
+function failure(error:unknown,t:ReturnType<typeof useI18n>['t']){
   return error instanceof ApiError&&error.code==='network_error'
-    ?'We could not reach the kitchen just now. Refresh to try again.'
-    :'Something went wrong loading this. Refresh to try again.';
+    ?t('errUnreachable')
+    :t('errGenericLoad');
 }
 
 export function WalletPanel({token,onBalance}:{token:string;onBalance?:(cents:number)=>void}){
@@ -34,7 +36,7 @@ export function WalletPanel({token,onBalance}:{token:string;onBalance?:(cents:nu
         setState({balanceCents:data.balanceCents,transactions:data.transactions});
         onBalance?.(data.balanceCents);
       })
-      .catch(err=>{if(alive)setError(failure(err));});
+      .catch(err=>{if(alive)setError(failure(err,t));});
     return ()=>{alive=false;};
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[token]);
@@ -49,7 +51,7 @@ export function WalletPanel({token,onBalance}:{token:string;onBalance?:(cents:nu
     {!state&&!error?<p className="account__muted">{t('loadingWallet')}</p>:null}
 
     {state&&!state.transactions.length?<p className="account__muted">
-      No wallet activity yet. Top-ups and payments will appear here.
+      {t('walletEmpty')}
     </p>:null}
 
     {state&&state.transactions.length?<ul className="account__txns">
@@ -81,7 +83,7 @@ export function RewardsPanel({token,points,onPoints}:{token:string;points:number
         setRedemptions(data.redemptions);
         onPoints(data.points);
       })
-      .catch(err=>{if(alive)setError(failure(err));});
+      .catch(err=>{if(alive)setError(failure(err,t));});
     return ()=>{alive=false;};
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[token]);
@@ -93,18 +95,18 @@ export function RewardsPanel({token,points,onPoints}:{token:string;points:number
       onPoints(result.user.points);
       setRedemptions(current=>[result.redemption,...current]);
       setRewards(current=>current?.map(r=>({...r,affordable:result.user.points>=r.pointsCost}))??null);
-      setNotice(`Redeemed ${reward.title} — code ${result.redemption.code}. Show it at the counter.`);
+      setNotice(fill(t('redeemedNotice'),{title:reward.title,code:result.redemption.code}));
     }catch(err){
       setError(err instanceof ApiError&&err.code==='insufficient_points'
-        ?'You need more points for that one.'
-        :failure(err));
+        ?t('errNotEnoughPoints')
+        :failure(err,t));
     }finally{setBusyId(null);}
   };
 
   return <section className="account__card" aria-labelledby="rewards-heading">
     <div className="account__card-head">
       <h2 className="account__h2" id="rewards-heading">{t('sushiClub')}</h2>
-      <strong className="account__wallet-total">{points} pts</strong>
+      <strong className="account__wallet-total">{fill(t('pointsShort'),{points})}</strong>
     </div>
 
     {error?<p className="account__error" role="alert">{error}</p>:null}
@@ -118,12 +120,14 @@ export function RewardsPanel({token,points,onPoints}:{token:string;points:number
           <span className="account__reward-title">{reward.title}</span>
           {reward.description?<span className="account__reward-desc">{reward.description}</span>:null}
         </div>
-        <span className="account__reward-cost">{reward.pointsCost} pts</span>
+        <span className="account__reward-cost">{fill(t('pointsShort'),{points:reward.pointsCost})}</span>
         <button
           className="btn btn--outline btn--sm"
           disabled={!reward.affordable||busyId!==null}
           onClick={()=>redeem(reward)}
-        >{busyId===reward.id?'Redeeming…':'Redeem'}</button>
+        >{busyId===reward.id?t('redeeming'):t('redeem')}</button>
+        {reward.affordable?null
+          :<p className="account__reward-need">{fill(t('needMorePoints'),{points:reward.pointsCost-points})}</p>}
       </li>)}
     </ul>:null}
 
