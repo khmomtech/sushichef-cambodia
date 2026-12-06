@@ -174,6 +174,23 @@ writes the event inside the same transaction as the status change, the way the
 panel's route does. Re-verified with a second real order (`TLK-261206-001`):
 three events, all `@sotheakhet (telegram)`.
 
+The order that was moved before the fix is the one row with a reconstructed
+history, and it says so:
+
+```bash
+cd backend
+npx tsx scripts/backfill-telegram-history.ts --code=BKK1-261206-027 \
+  --telegram=246575332 --as=@sotheakhet            # dry run
+npx tsx scripts/backfill-telegram-history.ts ... --apply
+```
+
+It writes **one** row (`CONFIRMED → COMPLETED`, timestamped from the order's
+final write) and names the actor `@sotheakhet · reconstructed`, because only the
+last transition has a timestamp worth trusting. It refuses an order that already
+has history, and it deliberately does not sweep the table: 55 older rows are dev
+and smoke data from before history existed, and inventing times and pressers for
+them would put fiction in an audit trail.
+
 Verified 2026-12-06 with real groups: BKK1 (`-5404553874`), Boeng Kok
 (`-5523022393`), Toul Kok (`-5482496003`), Toul Tompoung (`-5469039456`).
 E2E orders landed only in their own branch's group plus the owners' chats
