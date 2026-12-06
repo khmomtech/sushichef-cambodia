@@ -27,7 +27,9 @@ import './MenuPage.css';
 const toDish = (item: ApiItem, lang: Lang): Dish => ({
   id: item.id,
   name: localizedName(item, lang),
-  category: item.category.name,
+  // The eyebrow is the category, so it has to speak the same language as the
+  // dish it labels.
+  category: localizedName({name: item.category.name, nameKm: item.category.nameKm}, lang),
   price: item.priceCents / 100,
   description: localizedDescription(item, lang),
   imageUrl: item.imageUrl,
@@ -204,7 +206,7 @@ export function MenuPage(){
       className={'category-btn '+(activeSlug===category.slug?'active':'')}
       data-slug={category.slug}
       onClick={()=>jumpTo(category.slug)}
-     >{category.name}</button>
+     >{localizedName({name:category.name,nameKm:category.nameKm},lang)}</button>
     ))}
    </div>
 
@@ -213,7 +215,7 @@ export function MenuPage(){
    <div id="menu-sections">
     {groups.map(group=><section className="menu__section" id={'cat-'+group.category.slug} key={group.category.id}>
      <h2 className="menu__section-title">
-      {group.category.name}
+      {localizedName({name:group.category.name,nameKm:group.category.nameKm},lang)}
       <span>{group.items.length}</span>
      </h2>
      <div className="menu__grid">

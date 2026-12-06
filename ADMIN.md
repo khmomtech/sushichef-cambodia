@@ -181,10 +181,34 @@ through `mediaUrl()`; `/branding/…` keeps pointing at the storefront's own
 The URL field still accepts `/menu/<code>.png` (the archived supplier photos)
 and any absolute `https://` URL.
 
+## Khmer copy
+
+The storefront has a language switch (English / ខ្មែរ). Everything on the menu
+side can carry both languages:
+
+- **Dishes** — the item sheet has *Name in Khmer* and *Description in Khmer*
+  under the English fields. The dish list marks every row with a small `KM`
+  tag: solid means the Khmer name is filled in, hollow means it is not, and the
+  panel head counts how many dishes are translated (`3 of 129 dishes have a
+  Khmer name`).
+- **Categories** — the category sheet has *Name in Khmer*, used by the menu's
+  category bar, the section headings and the eyebrow on each dish card.
+
+A blank Khmer field is stored as `NULL` and the site falls back to the English,
+so translation can happen a few dishes at a time without ever showing a blank
+row. The API also matches Khmer text in `GET /api/menu?q=`, so a customer typing
+Khmer finds the dish.
+
+Other chrome (buttons, headings, footer) is translated in
+`frontend/src/lib/strings.ts` — that file is code, not panel content.
+
 ## Still missing
 
-- No image *editing* (crop/resize): the panel stores what it is given.
+- No image **editing** of an existing photo: re-frame by uploading again (the
+  upload step crops and downsizes before it stores).
 - No self-service **forgotten** password without an owner: the Staff tab issues a
   one-off reset link (no SMS provider exists), so the owner is still in the loop.
 - The storefront cart is still local state; only the menu, categories, branches,
   orders, customers and homepage slides are wired to the database.
+- Khmer copy exists for dishes and categories only — hero slides, branches and
+  page-art titles are English-only.

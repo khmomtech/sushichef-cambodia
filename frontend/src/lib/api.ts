@@ -92,7 +92,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 // ---------- Public (storefront) ----------
 
-export type ApiCategory = { id: string; name: string; slug: string };
+export type ApiCategory = { id: string; name: string; nameKm?: string | null; slug: string };
 export type ApiItem = {
   id: string;
   name: string;
@@ -288,12 +288,12 @@ export const adminSummary = (token: string) =>
   );
 
 export const adminCategories = (token: string) => admin<{ categories: AdminCategory[] }>(token, '/admin/categories');
-export const adminCreateCategory = (token: string, body: { name: string; slug?: string; sortOrder?: number }) =>
+export const adminCreateCategory = (token: string, body: { name: string; nameKm?: string | null; slug?: string; sortOrder?: number }) =>
   admin<{ category: AdminCategory }>(token, '/admin/categories', { method: 'POST', body: JSON.stringify(body) });
 export const adminUpdateCategory = (
   token: string,
   id: string,
-  body: { name?: string; slug?: string; sortOrder?: number },
+  body: { name?: string; nameKm?: string | null; slug?: string; sortOrder?: number },
 ) => admin<{ category: AdminCategory }>(token, `/admin/categories/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
 export const adminDeleteCategory = (token: string, id: string) =>
   admin<{ ok: true }>(token, `/admin/categories/${id}`, { method: 'DELETE' });
@@ -309,6 +309,9 @@ export const adminItems = (token: string, params: { categoryId?: string; q?: str
 export type ItemInput = {
   name: string;
   description: string;
+  /** Khmer copy. Optional: a dish without it falls back to the English above. */
+  nameKm?: string | null;
+  descriptionKm?: string | null;
   priceCents: number;
   categoryId: string;
   pieces?: number | null;

@@ -440,7 +440,7 @@ export function AdminPage(){
 
 // ---------- Items ----------
 
-const EMPTY_ITEM={name:'',description:'',price:'',categoryId:'',pieces:'',available:true,imageUrl:''};
+const EMPTY_ITEM={name:'',description:'',nameKm:'',descriptionKm:'',price:'',categoryId:'',pieces:'',available:true,imageUrl:''};
 
 function ItemsPanel({token,onError}:{token:string;onError:(m:string|null)=>void}){
   const [items,setItems]=useState<AdminItem[]>([]);
@@ -482,6 +482,10 @@ function ItemsPanel({token,onError}:{token:string;onError:(m:string|null)=>void}
       const payload={
         name:form.name.trim(),
         description:form.description.trim(),
+        // Blank Khmer means "not translated yet" and is stored as NULL, so the
+        // storefront has one thing to test before falling back to English.
+        nameKm:form.nameKm.trim()||null,
+        descriptionKm:form.descriptionKm.trim()||null,
         priceCents:Math.round(Number(form.price||'0')*100),
         categoryId:form.categoryId,
         pieces:form.pieces?Number(form.pieces):null,
@@ -498,7 +502,7 @@ function ItemsPanel({token,onError}:{token:string;onError:(m:string|null)=>void}
   const startEdit=(item:AdminItem)=>{
     setEditing(item);
     setFormOpen(true);
-    setForm({name:item.name,description:item.description,price:(item.priceCents/100).toFixed(2),categoryId:item.categoryId,pieces:item.pieces?String(item.pieces):'',available:item.available,imageUrl:item.imageUrl??''});
+    setForm({name:item.name,description:item.description,nameKm:item.nameKm??'',descriptionKm:item.descriptionKm??'',price:(item.priceCents/100).toFixed(2),categoryId:item.categoryId,pieces:item.pieces?String(item.pieces):'',available:item.available,imageUrl:item.imageUrl??''});
   };
 
   const remove=async(item:AdminItem)=>{
@@ -519,6 +523,7 @@ function ItemsPanel({token,onError}:{token:string;onError:(m:string|null)=>void}
       <h2>Menu items</h2>
       <p>{summary?`${summary.items} dishes · ${summary.available} visible on the site`:'…'}</p>
       <p className="admin__muted">{items.length?`${items.filter(i=>i.imageUrl).length} of ${items.length} dishes have a photo — the rest show the category illustration.`:'…'}</p>
+      <p className="admin__muted">{(()=>{const done=items.filter(i=>i.nameKm?.trim()).length;return `${done} of ${items.length} dishes have a Khmer name${done<items.length?' — the rest show English when the site is switched to Khmer.':'.'}`;})()}</p>
       <button className="btn btn--primary btn--sm admin__add" onClick={()=>{setEditing(null);setForm({...EMPTY_ITEM});setFormOpen(true);}}>Add dish</button>
     </div>
 
@@ -533,6 +538,14 @@ function ItemsPanel({token,onError}:{token:string;onError:(m:string|null)=>void}
       <div className="admin__form">
         <label>Name<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
         <label>Description<input value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label>
+        {/* Khmer sits with the English it translates, not behind a tab: the
+            kitchen types both in one pass or neither. */}
+        <label>Name in Khmer <span className="admin__optional">optional</span>
+          <input lang="km" className="admin__km" value={form.nameKm} onChange={e=>setForm({...form,nameKm:e.target.value})} placeholder="ឧ. សាល់ម៉ុននីហ្គីរី"/>
+        </label>
+        <label>Description in Khmer <span className="admin__optional">optional</span>
+          <input lang="km" className="admin__km" value={form.descriptionKm} onChange={e=>setForm({...form,descriptionKm:e.target.value})} placeholder="ឧ. ត្រីសាល់ម៉ុនលើបាយ"/>
+        </label>
         <label>Price (USD)<input type="number" step="0.01" min="0" value={form.price} onChange={e=>setForm({...form,price:e.target.value})}/></label>
         <label>Category
           <select value={form.categoryId} onChange={e=>setForm({...form,categoryId:e.target.value})}>
@@ -580,7 +593,7 @@ function ItemsPanel({token,onError}:{token:string;onError:(m:string|null)=>void}
             <td>{item.imageUrl
               ? <img className="admin__thumb" src={mediaUrl(item.imageUrl)??''} alt={item.name} loading="lazy"/>
               : <span className="admin__thumb admin__thumb--empty" aria-label="No photo">–</span>}</td>
-            <td><strong>{item.name}</strong><br/><span className="admin__muted">{item.description}</span></td>
+            <td><strong>{item.name}</strong>{item.nameKm?.trim()?<span className="admin__km-tag" title={item.nameKm}>KM</span>:<span className="admin__km-tag is-missing" title="No Khmer name yet">KM</span>}<br/><span className="admin__muted">{item.description}</span></td>
             <td className="is-nowrap">{categories.find(c=>c.id===item.categoryId)?.name??item.categoryId}</td>
             <td className="admin__num">{money(item.priceCents)}</td>
             <td><button className={'admin__pill '+(item.available?'is-on':'is-off')} onClick={()=>toggleAvailable(item)} disabled={busy}>{item.available?'Live':'Hidden'}</button></td>
@@ -602,6 +615,7 @@ function ItemsPanel({token,onError}:{token:string;onError:(m:string|null)=>void}
 function CategoriesPanel({token,onError}:{token:string;onError:(m:string|null)=>void}){
   const [categories,setCategories]=useState<AdminCategory[]>([]);
   const [name,setName]=useState('');
+  const [nameKm,setNameKm]=useState('');
   const [editing,setEditing]=useState<AdminCategory|null>(null);
   const [formOpen,setFormOpen]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -612,9 +626,11 @@ function CategoriesPanel({token,onError}:{token:string;onError:(m:string|null)=>
   const save=async()=>{
     setBusy(true);onError(null);
     try{
-      if(editing)await adminUpdateCategory(token,editing.id,{name:name.trim()});
-      else await adminCreateCategory(token,{name:name.trim()});
-      setName('');setEditing(null);setFormOpen(false);await load();
+      // Empty Khmer is sent as null so "not translated yet" has one meaning.
+      const khmer={nameKm:nameKm.trim()||null};
+      if(editing)await adminUpdateCategory(token,editing.id,{name:name.trim(),...khmer});
+      else await adminCreateCategory(token,{name:name.trim(),...khmer});
+      setName('');setNameKm('');setEditing(null);setFormOpen(false);await load();
     }catch(e){onError(errorText(e));}finally{setBusy(false);}
   };
 
@@ -629,26 +645,31 @@ function CategoriesPanel({token,onError}:{token:string;onError:(m:string|null)=>
     <div className="admin__panel-head"><h2>Categories</h2><p>{categories.length} categories — these drive the menu filters and the homepage rail.</p><button className="btn btn--primary btn--sm admin__add" onClick={()=>{setEditing(null);setName('');setFormOpen(true);}}>Add category</button></div>
     {formOpen?<Drawer
       title={editing?`Rename ${editing.name}`:'Add a category'}
-      onClose={()=>{setFormOpen(false);setEditing(null);setName('');}}
+      onClose={()=>{setFormOpen(false);setEditing(null);setName('');setNameKm('');}}
       footer={<>
         <button className="btn btn--primary btn--sm" disabled={busy||!name.trim()} onClick={save}>{editing?'Save':'Add category'}</button>
-        <button className="btn btn--outline btn--sm" onClick={()=>{setFormOpen(false);setEditing(null);setName('');}}>Cancel</button>
+        <button className="btn btn--outline btn--sm" onClick={()=>{setFormOpen(false);setEditing(null);setName('');setNameKm('');}}>Cancel</button>
       </>}
     >
       <div className="admin__form">
         <label>Name<input value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Sashimi"/></label>
+        <label>Name in Khmer <span className="admin__optional">optional</span>
+          <input lang="km" value={nameKm} onChange={e=>setNameKm(e.target.value)} placeholder="ឧ. សាស៊ីមិ" className="admin__km"/>
+        </label>
+        <p className="admin__muted admin__hint">Shown when the site is switched to Khmer. Empty falls back to the English name.</p>
       </div>
     </Drawer>:null}
     <table className="admin__table">
-      <thead><tr><th>Category</th><th>Slug</th><th>Dishes</th><th/></tr></thead>
+      <thead><tr><th>Category</th><th>Khmer</th><th>Slug</th><th className="admin__num">Dishes</th><th/></tr></thead>
       <tbody>
         {categories.map(c=>(
           <tr key={c.id}>
             <td><strong>{c.name}</strong></td>
+            <td lang="km" className="admin__km">{c.nameKm?.trim()?c.nameKm:<span className="admin__muted">not translated</span>}</td>
             <td><code>{c.slug}</code></td>
-            <td>{c.itemCount}</td>
+            <td className="admin__num">{c.itemCount}</td>
             <td className="admin__row-actions">
-              <button onClick={()=>{setEditing(c);setName(c.name);setFormOpen(true);}}>Rename</button>
+              <button onClick={()=>{setEditing(c);setName(c.name);setNameKm(c.nameKm??'');setFormOpen(true);}}>Edit</button>
               <button onClick={()=>remove(c)} className="is-danger">Delete</button>
             </td>
           </tr>

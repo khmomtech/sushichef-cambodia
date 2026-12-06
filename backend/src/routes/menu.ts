@@ -14,7 +14,7 @@ function toMenuItem(item: {
   imageKey: string;
   imageUrl: string | null;
   available: boolean;
-  category: { id: string; name: string; slug: string };
+  category: { id: string; name: string; nameKm: string | null; slug: string };
 }) {
   return {
     id: item.id,
@@ -31,7 +31,7 @@ function toMenuItem(item: {
     imageKey: item.imageKey,
     imageUrl: item.imageUrl,
     available: item.available,
-    category: { id: item.category.id, name: item.category.name, slug: item.category.slug },
+    category: { id: item.category.id, name: item.category.name, nameKm: item.category.nameKm, slug: item.category.slug },
   };
 }
 
@@ -79,7 +79,18 @@ const menuRoutes: FastifyPluginAsync = async (app) => {
         where: {
           available: true,
           ...(category ? { category: { slug: category } } : {}),
-          ...(q ? { OR: [{ name: { contains: q } }, { description: { contains: q } }] } : {}),
+          // Khmer copy is searchable too — a Khmer-typing customer should not
+          // have to spell the dish the way the English menu does.
+          ...(q
+            ? {
+                OR: [
+                  { name: { contains: q } },
+                  { description: { contains: q } },
+                  { nameKm: { contains: q } },
+                  { descriptionKm: { contains: q } },
+                ],
+              }
+            : {}),
         },
         // Category order drives the listing order, not the raw cuid — otherwise
         // the menu reads Appetizers → Dessert → Drinks → Nigiri…
@@ -89,7 +100,7 @@ const menuRoutes: FastifyPluginAsync = async (app) => {
     ]);
 
     return {
-      categories: categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug })),
+      categories: categories.map((c) => ({ id: c.id, name: c.name, nameKm: c.nameKm, slug: c.slug })),
       items: items.map(toMenuItem),
     };
   });

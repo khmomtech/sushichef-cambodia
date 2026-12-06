@@ -357,6 +357,46 @@
   background: #fff;
 }
 
+/* Khmer inputs get the Khmer face, so the typist sees what the customer will
+   see rather than Khmer in a Latin-first stack. */
+.admin__form .admin__km,
+.admin__km {
+  font-family: 'Noto Sans Khmer', 'Inter', sans-serif;
+}
+
+.admin__optional {
+  margin-left: 0.3rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: #f4f2f7;
+  color: #857f92;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Translation state on a dish row: a filled tag means Khmer copy exists, a
+   hollow one means the site falls back to English for this dish. */
+.admin__km-tag {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.3rem;
+  border: 1px solid var(--brand-primary, #7a1fa2);
+  border-radius: 4px;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  color: var(--brand-primary, #7a1fa2);
+  vertical-align: middle;
+}
+
+.admin__km-tag.is-missing {
+  border-color: #e2dfe6;
+  color: #b6b1bf;
+}
+
 /* ---------- Right-side form sheet ---------- */
 /* Admin forms open over the list instead of above it: the table keeps its place
    and the person editing can still see the row. Native <dialog> supplies the

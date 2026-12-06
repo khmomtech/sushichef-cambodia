@@ -78,6 +78,9 @@ const eventData = (principal: AdminPrincipal, from: string, to: string) => ({
 
 const categoryBody = z.object({
   name: z.string().trim().min(1).max(60),
+  // Optional on purpose: the kitchen translates at its own pace and every
+  // reader falls back to `name`. Empty string clears it.
+  nameKm: z.string().trim().max(120).nullable().optional(),
   slug: z.string().trim().max(40).optional(),
   sortOrder: z.number().int().min(0).max(9999).optional(),
 });
@@ -100,6 +103,10 @@ const storeBody = z.object({
 const itemBody = z.object({
   name: z.string().trim().min(1).max(80),
   description: z.string().trim().max(400),
+  // Khmer copy, optional. A blank value means "not translated yet" and is
+  // stored as NULL so readers have one thing to test.
+  nameKm: z.string().trim().max(200).nullable().optional(),
+  descriptionKm: z.string().trim().max(400).nullable().optional(),
   priceCents: z.number().int().min(0).max(10_000_000),
   categoryId: z.string().min(1),
   pieces: z.number().int().min(0).max(999).nullable().optional(),
@@ -124,6 +131,8 @@ type ItemRow = {
   id: string;
   name: string;
   description: string;
+  nameKm: string | null;
+  descriptionKm: string | null;
   priceCents: number;
   pieces: number | null;
   imageKey: string;
@@ -138,6 +147,8 @@ const toItem = (item: ItemRow) => ({
   id: item.id,
   name: item.name,
   description: item.description,
+  nameKm: item.nameKm,
+  descriptionKm: item.descriptionKm,
   priceCents: item.priceCents,
   pieces: item.pieces,
   imageKey: item.imageKey,
@@ -579,6 +590,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
       categories: categories.map((c) => ({
         id: c.id,
         name: c.name,
+        nameKm: c.nameKm,
         slug: c.slug,
         sortOrder: c.sortOrder,
         itemCount: c._count.items,
@@ -600,6 +612,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
         data: {
           id: `cat_${slug}`,
           name: parsed.data.name,
+          nameKm: parsed.data.nameKm?.trim() || null,
           slug,
           sortOrder: parsed.data.sortOrder ?? 0,
         },
@@ -618,8 +631,9 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
 
     // Renaming is allowed; changing the slug would break /menu?category=<slug>
     // links people may have saved, so the slug only moves when explicitly sent.
-    const data: { name?: string; slug?: string; sortOrder?: number } = {};
+    const data: { name?: string; nameKm?: string | null; slug?: string; sortOrder?: number } = {};
     if (parsed.data.name !== undefined) data.name = parsed.data.name;
+    if (parsed.data.nameKm !== undefined) data.nameKm = parsed.data.nameKm?.trim() || null;
     if (parsed.data.sortOrder !== undefined) data.sortOrder = parsed.data.sortOrder;
     if (parsed.data.slug !== undefined) {
       const slug = slugify(parsed.data.slug);
@@ -716,6 +730,8 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
             id,
             name: parsed.data.name,
             description: parsed.data.description,
+            nameKm: parsed.data.nameKm?.trim() || null,
+            descriptionKm: parsed.data.descriptionKm?.trim() || null,
             priceCents: parsed.data.priceCents,
             pieces: parsed.data.pieces ?? null,
             imageKey: parsed.data.imageKey ?? 'sushi',
@@ -768,7 +784,15 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     const item = await audited(principal, 'item', existing.id, 'update', summary, (tx) =>
       tx.menuItem.update({
         where: { id: existing.id },
-        data: parsed.data,
+        // Empty Khmer fields become NULL rather than "", so "not translated"
+        // has exactly one representation in the database.
+        data: {
+          ...parsed.data,
+          ...(parsed.data.nameKm !== undefined ? { nameKm: parsed.data.nameKm?.trim() || null } : {}),
+          ...(parsed.data.descriptionKm !== undefined
+            ? { descriptionKm: parsed.data.descriptionKm?.trim() || null }
+            : {}),
+        },
         include: { category: true },
       }),
     );
