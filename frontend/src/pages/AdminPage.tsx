@@ -1,6 +1,8 @@
 import {useEffect,useMemo,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Modal} from '../components/ui/Modal';
+import {Drawer} from '../components/ui/Drawer';
+import {Dropzone} from '../components/ui/Dropzone';
 import {BrandLogo} from '../components/branding/BrandLogo';
 import {
   adminSession,adminSummary,adminCategories,adminCreateCategory,adminUpdateCategory,adminDeleteCategory,
@@ -81,25 +83,22 @@ const money=(cents:number)=>'$'+(cents/100).toFixed(2);
  */
 function ImageUpload({token,label,onUploaded,onError}:{token:string;label:string;onUploaded:(url:string)=>void;onError:(m:string|null)=>void}){
   const [busy,setBusy]=useState(false);
-  return <label className="admin__upload">{label}
-    <input
-      type="file"
-      accept="image/png,image/jpeg,image/webp"
-      disabled={busy}
-      onChange={async event=>{
-        const file=event.target.files?.[0];
-        if(!file)return;
-        setBusy(true);onError(null);
-        try{
-          const base64=await fileToBase64(file);
-          const result=await adminUpload(token,{name:file.name,type:file.type,base64});
-          onUploaded(result.url);
-        }catch(error){onError(errorText(error));}
-        finally{setBusy(false);event.target.value='';}
-      }}
-    />
-    <span className="admin__muted">{busy?'Uploading…':'PNG, JPEG or WebP, up to 4 MB.'}</span>
-  </label>;
+  const upload=async(file:File)=>{
+    setBusy(true);onError(null);
+    try{
+      const base64=await fileToBase64(file);
+      const result=await adminUpload(token,{name:file.name,type:file.type,base64});
+      onUploaded(result.url);
+    }catch(error){onError(errorText(error));}
+    finally{setBusy(false);}
+  };
+  return <Dropzone
+    className="admin__wide"
+    label={label}
+    busy={busy}
+    onFile={upload}
+    onError={onError}
+  />;
 }
 
 function errorText(e:unknown):string{
@@ -430,6 +429,7 @@ function ItemsPanel({token,onError}:{token:string;onError:(m:string|null)=>void}
   const [query,setQuery]=useState('');
   const [form,setForm]=useState({...EMPTY_ITEM});
   const [editing,setEditing]=useState<AdminItem|null>(null);
+  const [formOpen,setFormOpen]=useState(false);
   const [busy,setBusy]=useState(false);
 
   const load=async()=>{
@@ -461,12 +461,13 @@ function ItemsPanel({token,onError}:{token:string;onError:(m:string|null)=>void}
       };
       if(editing)await adminUpdateItem(token,editing.id,payload);
       else await adminCreateItem(token,payload);
-      setForm({...EMPTY_ITEM});setEditing(null);await load();
+      setForm({...EMPTY_ITEM});setEditing(null);setFormOpen(false);await load();
     }catch(e){onError(errorText(e));}finally{setBusy(false);}
   };
 
   const startEdit=(item:AdminItem)=>{
     setEditing(item);
+    setFormOpen(true);
     setForm({name:item.name,description:item.description,price:(item.priceCents/100).toFixed(2),categoryId:item.categoryId,pieces:item.pieces?String(item.pieces):'',available:item.available,imageUrl:item.imageUrl??''});
   };
 
@@ -488,10 +489,17 @@ function ItemsPanel({token,onError}:{token:string;onError:(m:string|null)=>void}
       <h2>Menu items</h2>
       <p>{summary?`${summary.items} dishes · ${summary.available} visible on the site`:'…'}</p>
       <p className="admin__muted">{items.length?`${items.filter(i=>i.imageUrl).length} of ${items.length} dishes have a photo — the rest show the category illustration.`:'…'}</p>
+      <button className="btn btn--primary btn--sm admin__add" onClick={()=>{setEditing(null);setForm({...EMPTY_ITEM});setFormOpen(true);}}>Add dish</button>
     </div>
 
-    <div className="admin__card">
-      <h3>{editing?`Edit ${editing.name}`:'Add a dish'}</h3>
+    {formOpen?<Drawer
+      title={editing?`Edit ${editing.name}`:'Add a dish'}
+      onClose={()=>{setFormOpen(false);setEditing(null);setForm({...EMPTY_ITEM});}}
+      footer={<>
+        <button className="btn btn--primary btn--sm" disabled={busy||!form.name||!form.categoryId||form.price===''} onClick={save}>{editing?'Save changes':'Add dish'}</button>
+        <button className="btn btn--outline btn--sm" onClick={()=>{setFormOpen(false);setEditing(null);setForm({...EMPTY_ITEM});}}>Cancel</button>
+      </>}
+    >
       <div className="admin__form">
         <label>Name<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
         <label>Description<input value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label>
@@ -511,11 +519,7 @@ function ItemsPanel({token,onError}:{token:string;onError:(m:string|null)=>void}
         {form.imageUrl.trim()?<img className="admin__thumb is-large" src={mediaUrl(form.imageUrl.trim())??''} alt="Photo preview" onError={e=>{e.currentTarget.style.opacity='0.25';}}/>:null}
         <label className="admin__check"><input type="checkbox" checked={form.available} onChange={e=>setForm({...form,available:e.target.checked})}/> Visible on the site</label>
       </div>
-      <div className="admin__actions">
-        <button className="btn btn--primary btn--sm" disabled={busy||!form.name||!form.categoryId||form.price===''} onClick={save}>{editing?'Save changes':'Add dish'}</button>
-        {editing?<button className="btn btn--outline btn--sm" onClick={()=>{setEditing(null);setForm({...EMPTY_ITEM});}}>Cancel</button>:null}
-      </div>
-    </div>
+    </Drawer>:null}
 
     <div className="admin__toolbar">
       <input placeholder="Filter by name" value={query} onChange={e=>setQuery(e.target.value)}/>
@@ -550,6 +554,7 @@ function CategoriesPanel({token,onError}:{token:string;onError:(m:string|null)=>
   const [categories,setCategories]=useState<AdminCategory[]>([]);
   const [name,setName]=useState('');
   const [editing,setEditing]=useState<AdminCategory|null>(null);
+  const [formOpen,setFormOpen]=useState(false);
   const [busy,setBusy]=useState(false);
 
   const load=async()=>{try{setCategories((await adminCategories(token)).categories);}catch(e){onError(errorText(e));}};
@@ -560,7 +565,7 @@ function CategoriesPanel({token,onError}:{token:string;onError:(m:string|null)=>
     try{
       if(editing)await adminUpdateCategory(token,editing.id,{name:name.trim()});
       else await adminCreateCategory(token,{name:name.trim()});
-      setName('');setEditing(null);await load();
+      setName('');setEditing(null);setFormOpen(false);await load();
     }catch(e){onError(errorText(e));}finally{setBusy(false);}
   };
 
@@ -572,17 +577,19 @@ function CategoriesPanel({token,onError}:{token:string;onError:(m:string|null)=>
   };
 
   return <section className="admin__panel">
-    <div className="admin__panel-head"><h2>Categories</h2><p>{categories.length} categories — these drive the menu filters and the homepage rail.</p></div>
-    <div className="admin__card">
-      <h3>{editing?`Rename ${editing.name}`:'Add a category'}</h3>
+    <div className="admin__panel-head"><h2>Categories</h2><p>{categories.length} categories — these drive the menu filters and the homepage rail.</p><button className="btn btn--primary btn--sm admin__add" onClick={()=>{setEditing(null);setName('');setFormOpen(true);}}>Add category</button></div>
+    {formOpen?<Drawer
+      title={editing?`Rename ${editing.name}`:'Add a category'}
+      onClose={()=>{setFormOpen(false);setEditing(null);setName('');}}
+      footer={<>
+        <button className="btn btn--primary btn--sm" disabled={busy||!name.trim()} onClick={save}>{editing?'Save':'Add category'}</button>
+        <button className="btn btn--outline btn--sm" onClick={()=>{setFormOpen(false);setEditing(null);setName('');}}>Cancel</button>
+      </>}
+    >
       <div className="admin__form">
         <label>Name<input value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Sashimi"/></label>
       </div>
-      <div className="admin__actions">
-        <button className="btn btn--primary btn--sm" disabled={busy||!name.trim()} onClick={save}>{editing?'Save':'Add category'}</button>
-        {editing?<button className="btn btn--outline btn--sm" onClick={()=>{setEditing(null);setName('');}}>Cancel</button>:null}
-      </div>
-    </div>
+    </Drawer>:null}
     <table className="admin__table">
       <thead><tr><th>Category</th><th>Slug</th><th>Dishes</th><th/></tr></thead>
       <tbody>
@@ -592,7 +599,7 @@ function CategoriesPanel({token,onError}:{token:string;onError:(m:string|null)=>
             <td><code>{c.slug}</code></td>
             <td>{c.itemCount}</td>
             <td className="admin__row-actions">
-              <button onClick={()=>{setEditing(c);setName(c.name);}}>Rename</button>
+              <button onClick={()=>{setEditing(c);setName(c.name);setFormOpen(true);}}>Rename</button>
               <button onClick={()=>remove(c)} className="is-danger">Delete</button>
             </td>
           </tr>
@@ -610,6 +617,7 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
   const [stores,setStores]=useState<StoreRow[]>([]);
   const [form,setForm]=useState({...emptyStore});
   const [editing,setEditing]=useState<StoreRow|null>(null);
+  const [formOpen,setFormOpen]=useState(false);
   const [busy,setBusy]=useState(false);
 
   const load=async()=>{try{setStores((await adminStores(token)).stores);}catch(e){onError(errorText(e));}};
@@ -632,7 +640,7 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
       const payload={...rest,phone:rest.phone||null,hours:rest.hours||null,lat,lng};
       if(editing)await adminUpdateStore(token,editing.id,payload);
       else await adminCreateStore(token,payload);
-      setForm({...emptyStore});setEditing(null);await load();
+      setForm({...emptyStore});setEditing(null);setFormOpen(false);await load();
     }catch(e){onError(errorText(e));}finally{setBusy(false);}
   };
 
@@ -644,9 +652,15 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
   };
 
   return <section className="admin__panel">
-    <div className="admin__panel-head"><h2>Branches</h2><p>{stores.length} branches. Opening hours decide when the app accepts orders.</p></div>
-    <div className="admin__card">
-      <h3>{editing?`Edit ${editing.name}`:'Add a branch'}</h3>
+    <div className="admin__panel-head"><h2>Branches</h2><p>{stores.length} branches. Opening hours decide when the app accepts orders.</p><button className="btn btn--primary btn--sm admin__add" onClick={()=>{setEditing(null);setForm({...emptyStore});setFormOpen(true);}}>Add branch</button></div>
+    {formOpen?<Drawer
+      title={editing?`Edit ${editing.name}`:'Add a branch'}
+      onClose={()=>{setFormOpen(false);setEditing(null);setForm({...emptyStore});}}
+      footer={<>
+        <button className="btn btn--primary btn--sm" disabled={busy||!form.name.trim()||!form.address.trim()} onClick={save}>{editing?'Save changes':'Add branch'}</button>
+        <button className="btn btn--outline btn--sm" onClick={()=>{setFormOpen(false);setEditing(null);setForm({...emptyStore});}}>Cancel</button>
+      </>}
+    >
       <div className="admin__form">
         <label>Name<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
         <label>City<input value={form.city} onChange={e=>setForm({...form,city:e.target.value})}/></label>
@@ -661,11 +675,7 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
         <label>Last order (minutes)<input type="number" min="0" max="1440" value={form.lastOrderMinutes} onChange={e=>setForm({...form,lastOrderMinutes:Number(e.target.value)})}/></label>
         <label className="admin__check"><input type="checkbox" checked={form.isDefault} onChange={e=>setForm({...form,isDefault:e.target.checked})}/> Default branch</label>
       </div>
-      <div className="admin__actions">
-        <button className="btn btn--primary btn--sm" disabled={busy||!form.name.trim()||!form.address.trim()} onClick={save}>{editing?'Save changes':'Add branch'}</button>
-        {editing?<button className="btn btn--outline btn--sm" onClick={()=>{setEditing(null);setForm({...emptyStore});}}>Cancel</button>:null}
-      </div>
-    </div>
+    </Drawer>:null}
     <table className="admin__table">
       <thead><tr><th>Branch</th><th>Address</th><th>Pin</th><th>Hours</th><th>Default</th><th/></tr></thead>
       <tbody>
@@ -677,7 +687,7 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
             <td>{s.hours??'—'}</td>
             <td>{s.isDefault?'Yes':'—'}</td>
             <td className="admin__row-actions">
-              <button onClick={()=>{setEditing(s);setForm({name:s.name,city:s.city,address:s.address,phone:s.phone??'',hours:s.hours??'',openMinutes:s.openMinutes,closeMinutes:s.closeMinutes,lastOrderMinutes:s.lastOrderMinutes,isDefault:s.isDefault,latText:s.lat===null?'':String(s.lat),lngText:s.lng===null?'':String(s.lng)});}}>Edit</button>
+              <button onClick={()=>{setEditing(s);setForm({name:s.name,city:s.city,address:s.address,phone:s.phone??'',hours:s.hours??'',openMinutes:s.openMinutes,closeMinutes:s.closeMinutes,lastOrderMinutes:s.lastOrderMinutes,isDefault:s.isDefault,latText:s.lat===null?'':String(s.lat),lngText:s.lng===null?'':String(s.lng)});setFormOpen(true);}}>Edit</button>
               <button onClick={()=>remove(s)} className="is-danger">Delete</button>
             </td>
           </tr>
@@ -814,6 +824,7 @@ function ArtPanel({token,onError}:{token:string;onError:(m:string|null)=>void}){
   const [art,setArt]=useState<AdminArt[]>([]);
   const [form,setForm]=useState({...emptyArt});
   const [editing,setEditing]=useState<AdminArt|null>(null);
+  const [formOpen,setFormOpen]=useState(false);
   const [busy,setBusy]=useState(false);
 
   const load=async()=>{try{setArt((await adminPageArt(token)).art);}catch(e){onError(errorText(e));}};
@@ -834,12 +845,12 @@ function ArtPanel({token,onError}:{token:string;onError:(m:string|null)=>void}){
       };
       if(editing)await adminUpdateArt(token,editing.id,payload);
       else await adminCreateArt(token,payload);
-      setForm({...emptyArt});setEditing(null);await load();
+      setForm({...emptyArt});setEditing(null);setFormOpen(false);await load();
     }catch(e){onError(errorText(e));}finally{setBusy(false);}
   };
 
   const startEdit=(row:AdminArt)=>{
-    setEditing(row);
+    setEditing(row);setFormOpen(true);
     setForm({
       title:row.title,motif:row.motif,page:row.page,placements:[...row.placements],intensity:row.intensity,
       startsAt:row.startsAt?row.startsAt.slice(0,10):'',
@@ -871,10 +882,17 @@ function ArtPanel({token,onError}:{token:string;onError:(m:string|null)=>void}){
       <h2>Seasonal art</h2>
       <p>{art.length?`${art.filter(isLive).length} of ${art.length} decorations are showing on the site now.`:'No decorations yet.'}</p>
       <p className="admin__muted">Art is drawn from a fixed set of vector motifs, so it always matches the brand and cannot break a page. Customers can hide it from the footer.</p>
+      <button className="btn btn--primary btn--sm admin__add" onClick={()=>{setEditing(null);setForm({...emptyArt});setFormOpen(true);}}>Add decoration</button>
     </div>
 
-    <div className="admin__card">
-      <h3>{editing?`Edit ${editing.title}`:'Add a decoration'}</h3>
+    {formOpen?<Drawer
+      title={editing?`Edit ${editing.title}`:'Add a decoration'}
+      onClose={()=>{setFormOpen(false);setEditing(null);setForm({...emptyArt});}}
+      footer={<>
+        <button className="btn btn--primary btn--sm" disabled={busy||!form.title.trim()||!form.placements.length} onClick={save}>{editing?'Save changes':'Add decoration'}</button>
+        <button className="btn btn--outline btn--sm" onClick={()=>{setFormOpen(false);setEditing(null);setForm({...emptyArt});}}>Cancel</button>
+      </>}
+    >
       <div className="admin__form">
         <label>Name<input value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="e.g. Khmer New Year"/></label>
         <label>Motif
@@ -908,11 +926,7 @@ function ArtPanel({token,onError}:{token:string;onError:(m:string|null)=>void}){
         <label className="admin__check"><input type="checkbox" checked={form.enabled} onChange={e=>setForm({...form,enabled:e.target.checked})}/> Show on the site</label>
         <span className="admin__art-preview"><PageArtMotif motif={form.motif} size={56} tight/></span>
       </div>
-      <div className="admin__actions">
-        <button className="btn btn--primary btn--sm" disabled={busy||!form.title.trim()||!form.placements.length} onClick={save}>{editing?'Save changes':'Add decoration'}</button>
-        {editing?<button className="btn btn--outline btn--sm" onClick={()=>{setEditing(null);setForm({...emptyArt});}}>Cancel</button>:null}
-      </div>
-    </div>
+    </Drawer>:null}
 
     <table className="admin__table">
       <thead><tr><th>Motif</th><th>Name</th><th>Where</th><th>Window</th><th>Showing</th><th/></tr></thead>
@@ -1067,15 +1081,16 @@ function StaffPanel({token,onError,me}:{token:string;onError:(m:string|null)=>vo
   const [branches,setBranches]=useState<StoreRow[]>([]);
   const [form,setForm]=useState({...emptyStaffForm});
   const [editing,setEditing]=useState<AdminStaff|null>(null);
+  const [formOpen,setFormOpen]=useState(false);
   const [busy,setBusy]=useState(false);
 
   const load=async()=>{try{setStaff((await adminStaffList(token)).staff);}catch(e){onError(errorText(e));}};
   useEffect(()=>{void load();},[token]);
   useEffect(()=>{adminStores(token).then(r=>setBranches(r.stores)).catch(()=>{});},[token]);
 
-  const reset=()=>{setEditing(null);setForm({...emptyStaffForm});};
+  const reset=()=>{setEditing(null);setForm({...emptyStaffForm});setFormOpen(false);};
   const startEdit=(person:AdminStaff)=>{
-    setEditing(person);
+    setEditing(person);setFormOpen(true);
     setForm({name:person.name,phone:person.phone,role:person.role,stores:[...person.stores],password:''});
   };
 
@@ -1123,9 +1138,18 @@ function StaffPanel({token,onError,me}:{token:string;onError:(m:string|null)=>vo
     <div className="admin__panel-head">
       <h2>Staff</h2>
       <p>Who can open this panel, and what they may do. Staff run orders at their branch; a manager with branches runs that branch (including cancelling); site-wide settings stay with the owner.</p>
+      <button className="btn btn--primary btn--sm admin__add" onClick={()=>{setEditing(null);setForm({...emptyStaffForm});setFormOpen(true);}}>Add person</button>
     </div>
-    <div className="admin__card">
-      <h3>{editing?`Edit ${editing.name}`:'Add a person'}</h3>
+    {formOpen?<Drawer
+      title={editing?`Edit ${editing.name}`:'Add a person'}
+      onClose={reset}
+      footer={<>
+        <button className="btn btn--primary btn--sm" disabled={busy||!form.name.trim()||!form.phone.trim()||(form.role==='STAFF'&&!form.stores.length)||(!editing&&form.password.length<8)} onClick={save}>
+          {editing?'Save changes':'Add person'}
+        </button>
+        <button className="btn btn--outline btn--sm" onClick={reset}>Cancel</button>
+      </>}
+    >
       <div className="admin__form">
         <label>Name<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
         <label>Phone<input inputMode="tel" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="012 345 678"/></label>
@@ -1151,13 +1175,7 @@ function StaffPanel({token,onError,me}:{token:string;onError:(m:string|null)=>vo
         </fieldset>:null}
         {isSelf?<p className="admin__muted admin__hint">You cannot demote or disable yourself — that would leave nobody able to manage staff.</p>:null}
       </div>
-      <div className="admin__actions">
-        <button className="btn btn--primary btn--sm" disabled={busy||!form.name.trim()||!form.phone.trim()||(form.role==='STAFF'&&!form.stores.length)||(!editing&&form.password.length<8)} onClick={save}>
-          {editing?'Save changes':'Add person'}
-        </button>
-        {editing?<button className="btn btn--outline btn--sm" onClick={reset}>Cancel</button>:null}
-      </div>
-    </div>
+    </Drawer>:null}
     <table className="admin__table">
       <thead><tr><th>Person</th><th>Role</th><th>Branches</th><th>Last sign-in</th><th>Status</th><th/></tr></thead>
       <tbody>
@@ -1227,6 +1245,7 @@ function SliderPanel({token,onError}:{token:string;onError:(m:string|null)=>void
   const [slides,setSlides]=useState<ApiHeroSlide[]>([]);
   const [form,setForm]=useState({...emptySlide});
   const [editing,setEditing]=useState<ApiHeroSlide|null>(null);
+  const [formOpen,setFormOpen]=useState(false);
   const [busy,setBusy]=useState(false);
 
   const load=async()=>{try{setSlides((await adminHeroSlides(token)).slides);}catch(e){onError(errorText(e));}};
@@ -1238,9 +1257,9 @@ function SliderPanel({token,onError}:{token:string;onError:(m:string|null)=>void
   const nextOrder=slides.reduce((max,slide)=>Math.max(max,slide.sortOrder+1),0);
   useEffect(()=>{if(!editing)setForm(current=>({...current,sortOrder:nextOrder}));},[nextOrder,editing]);
 
-  const reset=()=>{setEditing(null);setForm({...emptySlide});};
+  const reset=()=>{setEditing(null);setForm({...emptySlide});setFormOpen(false);};
   const startEdit=(slide:ApiHeroSlide)=>{
-    setEditing(slide);
+    setEditing(slide);setFormOpen(true);
     setForm({
       layout:slide.layout,eyebrow:slide.eyebrow,title:slide.title,copy:slide.copy,
       image:slide.image??'',imageAlt:slide.imageAlt??'',
@@ -1308,9 +1327,18 @@ function SliderPanel({token,onError}:{token:string;onError:(m:string|null)=>void
     <div className="admin__panel-head">
       <h2>Homepage slider</h2>
       <p>{slides.length} slides · {slides.filter(s=>s.active).length} showing. The storefront shows them in this order and falls back to its built-in slides if none are active.</p>
+      <button className="btn btn--primary btn--sm admin__add" onClick={()=>{setEditing(null);setForm({...emptySlide});setFormOpen(true);}}>Add slide</button>
     </div>
-    <div className="admin__card">
-      <h3>{editing?'Edit slide':'Add a slide'}</h3>
+    {formOpen?<Drawer
+      title={editing?'Edit slide':'Add a slide'}
+      onClose={reset}
+      footer={<>
+        <button className="btn btn--primary btn--sm" disabled={busy||!form.eyebrow.trim()||!form.title.trim()||!form.copy.trim()||!form.primaryLabel.trim()||!form.primaryTo.trim()} onClick={save}>
+          {editing?'Save slide':'Add slide'}
+        </button>
+        <button className="btn btn--outline btn--sm" onClick={reset}>Cancel</button>
+      </>}
+    >
       <div className="admin__form">
         <label>Layout
           <select value={form.layout} onChange={e=>setForm({...form,layout:e.target.value as ApiHeroSlide['layout']})}>
@@ -1339,13 +1367,7 @@ function SliderPanel({token,onError}:{token:string;onError:(m:string|null)=>void
         <label className="admin__check"><input type="checkbox" checked={form.active} onChange={e=>setForm({...form,active:e.target.checked})}/> Show on the site</label>
         <p className="admin__muted admin__hint">Photos live in <code>frontend/public/branding/</code>, so <code>/branding/&lt;file&gt;.png</code> works without an upload; an absolute <code>https://</code> URL also works.</p>
       </div>
-      <div className="admin__actions">
-        <button className="btn btn--primary btn--sm" disabled={busy||!form.eyebrow.trim()||!form.title.trim()||!form.copy.trim()||!form.primaryLabel.trim()||!form.primaryTo.trim()} onClick={save}>
-          {editing?'Save slide':'Add slide'}
-        </button>
-        {editing?<button className="btn btn--outline btn--sm" onClick={reset}>Cancel</button>:null}
-      </div>
-    </div>
+    </Drawer>:null}
     <p className="admin__muted admin__hint">Drag a row, or use the arrows, to change the order the slides appear in. The storefront follows this list.</p>
     <table className="admin__table admin__table--sortable">
       <thead><tr><th aria-label="Reorder"/><th>Photo</th><th>Slide</th><th>Layout</th><th>Order</th><th>Showing</th><th/></tr></thead>
