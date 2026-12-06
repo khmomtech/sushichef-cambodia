@@ -290,6 +290,9 @@ export const STRINGS = {
     walletEmpty: 'No wallet activity yet. Top-ups and payments will appear here.',
     errUnreachable: 'We could not reach the kitchen just now. Refresh to try again.',
     errGenericLoad: 'Something went wrong loading this. Refresh to try again.',
+    notFoundEyebrow: 'Page not found',
+    notFoundTitle: 'This page moved.',
+    notFoundBody: 'The link may be out of date, or the address was mistyped. The menu, the branches and your orders are all one click away.',
   },
   km: {
     skipToContent: 'រំលងទៅមាតិកា',
@@ -562,6 +565,9 @@ export const STRINGS = {
     walletEmpty: 'មិនទាន់មានចលនាកាបូបទេ។ ការបញ្ចូលទឹកប្រាក់ និងការបង់ប្រាក់នឹងបង្ហាញនៅទីនេះ។',
     errUnreachable: 'យើងមិនអាចភ្ជាប់ទៅផ្ទះបាយបានឥឡូវទេ។ ផ្ទុកឡើងវិញ ហើយព្យាយាមម្តងទៀត។',
     errGenericLoad: 'មានបញ្ហាក្នុងការទាញយកទិន្នន័យ។ ផ្ទុកឡើងវិញ ហើយព្យាយាមម្តងទៀត។',
+    notFoundEyebrow: 'រកមិនឃើញទំព័រ',
+    notFoundTitle: 'ទំព័រនេះបានផ្លាស់ទី។',
+    notFoundBody: 'តំណអាចចាស់ ឬអាសយដ្ឋានវាយខុស។ ម៉ឺនុយ សាខា និងការបញ្ជាទិញរបស់អ្នក នៅចម្ងាយតែមួយចុចប៉ុណ្ណោះ។',
   },
 } as const satisfies Record<Lang, Record<string, string>>;
 
@@ -570,6 +576,39 @@ export type StringKey = keyof typeof STRINGS.en;
 
 /** The name of each language, written in itself — never translated. */
 export const LANG_LABEL: Record<Lang, string> = { en: 'English', km: 'ខ្មែរ' };
+
+/**
+ * Locale for `toLocaleString`, so a Khmer page formats dates in Khmer.
+ *
+ * `undefined` keeps the browser locale, which is right for English (a visitor
+ * reading English expects their own date order). Khmer gets `km-KH` explicitly.
+ */
+export const dateLocale = (lang: Lang): string | undefined => (lang === 'km' ? 'km-KH' : undefined);
+
+/** Khmer month names, for browsers whose ICU data omits Khmer. */
+const KHMER_MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
+
+/**
+ * An order date the way the reader's language writes it: `Dec 6, 13:06` or
+ * `6 ធ្នូ 13:06`.
+ *
+ * Android WebViews and smaller Chromium builds ship without Khmer ICU data —
+ * `Intl` silently answers in English there — so Khmer falls back to a month
+ * table of its own rather than mixing “Dec” into a Khmer sentence.
+ */
+export function formatDateTime(iso: string, lang: Lang): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  if (lang === 'km') {
+    if (Intl.DateTimeFormat.supportedLocalesOf(['km-KH']).length) {
+      return date.toLocaleString('km-KH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    }
+    const hh = String(date.getHours()).padStart(2, '0');
+    const mm = String(date.getMinutes()).padStart(2, '0');
+    return `${date.getDate()} ${KHMER_MONTHS[date.getMonth()]} ${hh}:${mm}`;
+  }
+  return date.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
 
 /**
  * Fills `{name}` slots in a translated sentence.

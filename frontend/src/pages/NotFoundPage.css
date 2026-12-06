@@ -1,0 +1,38 @@
+/* 404 page. Deliberately quiet: one apology, three ways back, nothing else to
+   read. It sits on the same heading scale as the other information pages. */
+.not-found {
+  padding-block: clamp(3rem, 8vw, 6rem);
+}
+
+.not-found__inner {
+  max-width: 640px;
+  text-align: left;
+}
+
+.not-found__inner h1 {
+  margin: 0.35rem 0 0.75rem;
+  font-size: clamp(1.9rem, 4.5vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.not-found__inner p {
+  margin: 0;
+  color: #5d5768;
+  line-height: 1.6;
+}
+
+.not-found__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1.75rem;
+}
+
+/* The shared button rule stretches to full width on phones; three stacked
+   buttons of equal width read better than three ragged ones. */
+@media (max-width: 560px) {
+  .not-found__actions .btn {
+    width: 100%;
+  }
+}

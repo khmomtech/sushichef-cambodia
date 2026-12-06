@@ -7,14 +7,14 @@
 import {useEffect,useState} from 'react';
 import {ApiError,getRewards,getWallet,redeemReward,type ApiRedemption,type ApiReward,type WalletTxn} from '../../lib/api';
 import {useI18n} from '../../lib/i18n';
-import {fill} from '../../lib/strings';
+import {fill,formatDateTime,type Lang} from '../../lib/strings';
 import './PortalPanels.css';
 import './WalletPanels.css';
 
 const money=(cents:number)=>`${cents<0?'−':''}$${(Math.abs(cents)/100).toFixed(2)}`;
 
-function when(iso:string){
-  return new Date(iso).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+function when(iso:string,lang:Lang){
+  return formatDateTime(iso,lang);
 }
 
 /** A failed fetch is shown as a sentence, never as the raw error. */
@@ -25,7 +25,7 @@ function failure(error:unknown,t:ReturnType<typeof useI18n>['t']){
 }
 
 export function WalletPanel({token,onBalance}:{token:string;onBalance?:(cents:number)=>void}){
-  const {t}=useI18n();
+  const {t,lang}=useI18n();
   const [state,setState]=useState<{balanceCents:number;transactions:WalletTxn[]}|null>(null);
   const [error,setError]=useState<string|null>(null);
 
@@ -59,7 +59,7 @@ export function WalletPanel({token,onBalance}:{token:string;onBalance?:(cents:nu
       {state.transactions.slice(0,12).map(txn=><li key={txn.id} className="account__txn">
         <div>
           <span className="account__txn-note">{txn.note}</span>
-          <span className="account__txn-date">{when(txn.createdAt)}</span>
+          <span className="account__txn-date">{when(txn.createdAt,lang)}</span>
         </div>
         <strong className={txn.amountCents<0?'is-out':'is-in'}>{money(txn.amountCents)}</strong>
       </li>)}
@@ -68,7 +68,7 @@ export function WalletPanel({token,onBalance}:{token:string;onBalance?:(cents:nu
 }
 
 export function RewardsPanel({token,points,onPoints}:{token:string;points:number;onPoints:(points:number)=>void}){
-  const {t}=useI18n();
+  const {t,lang}=useI18n();
   const [rewards,setRewards]=useState<ApiReward[]|null>(null);
   const [redemptions,setRedemptions]=useState<ApiRedemption[]>([]);
   const [busyId,setBusyId]=useState<string|null>(null);
@@ -137,7 +137,7 @@ export function RewardsPanel({token,points,onPoints}:{token:string;points:number
       <ul>
         {redemptions.slice(0,5).map(code=><li key={code.id}>
           <strong>{code.code}</strong>
-          <span>{code.title} · {code.pointsCost} pts · {when(code.createdAt)}</span>
+          <span>{code.title} · {fill(t('pointsShort'),{points:code.pointsCost})} · {when(code.createdAt,lang)}</span>
         </li>)}
       </ul>
     </div>:null}

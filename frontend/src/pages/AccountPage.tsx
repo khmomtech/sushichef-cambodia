@@ -6,7 +6,7 @@ import {useCart} from '../lib/cart';
 import {RewardsPanel,WalletPanel} from '../components/account/PortalPanels';
 import {Input} from '../components/ui/Input';
 import {useI18n} from '../lib/i18n';
-import {fill,type StringKey} from '../lib/strings';
+import {fill,formatDateTime,type StringKey} from '../lib/strings';
 import { Button } from '../components/ui/Button';
 import './AccountPage.css';
 
@@ -30,7 +30,7 @@ const STATUS_KEYS:Record<string,StringKey>={
 const STEPS={phone:0,code:1} as const;
 
 export function AccountPage(){
-  const {t}=useI18n();
+  const {t,lang}=useI18n();
   /** Order status and progress-step label, translated when a key exists. */
   const statusText=(status:string)=>STATUS_KEYS[status]?t(STATUS_KEYS[status]):status;
   const navigate=useNavigate();
@@ -253,7 +253,7 @@ export function AccountPage(){
           <strong className="account__total">${(order.totalCents/100).toFixed(2)}</strong>
         </div>
         <p className="account__order-items">{order.items.map(item=>`${item.quantity} × ${item.name}`).join(' · ')}</p>
-        <p className="account__order-meta">{order.mode} · {order.store.name} · {new Date(order.createdAt).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p>
+        <p className="account__order-meta">{order.mode==='DELIVERY'?t('delivery'):t('pickup')} · {order.store.name} · {formatDateTime(order.createdAt,lang)}</p>
         <div className="account__order-actions">
           <button className="btn btn--outline btn--sm" onClick={()=>reorder(order)}>{t('reorder')}</button>
         </div>
