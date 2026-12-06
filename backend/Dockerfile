@@ -7,6 +7,11 @@
 
 FROM node:22-bookworm-slim AS deps
 WORKDIR /app
+# Installed here too, so `prisma generate` probes the same openssl the runtime
+# stage has. Without it the client is generated for the 1.1.x engine.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends openssl \
+ && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json* ./
 # firebase-admin/ffmpeg-static are native-ish; a plain install is enough.
 RUN npm ci --omit=dev 2>/dev/null || npm install --omit=dev
@@ -15,6 +20,12 @@ RUN npx prisma generate
 
 FROM node:22-bookworm-slim
 ENV NODE_ENV=production
+# Prisma's engine probe needs the openssl binary, not just libssl. Without it
+# every query logs "failed to detect the libssl/openssl version" and the client
+# falls back to the 1.1.x engine, which is a latent break on the next upgrade.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends openssl \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./

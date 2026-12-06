@@ -17,6 +17,11 @@
 
 generator client {
   provider = "prisma-client-js"
+  // `native` covers the dev machine (darwin); the Debian target is the one the
+  // API image runs on. Declaring it explicitly means the engine is generated
+  // even when the build stage has no openssl binary to probe with — without
+  // this the image booted only while it *also* lacked openssl at runtime.
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
 }
 
 datasource db {
