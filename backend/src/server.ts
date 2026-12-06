@@ -20,6 +20,10 @@ import { aiEnabled } from './ai';
 import { sttEnabled } from './stt';
 
 const PORT = Number(process.env.PORT ?? 4000);
+// IPv4 wildcard by default, which is what the phone and the Caddy container need.
+// Note this leaves ::1 (IPv6 loopback) closed: `http://[::1]:4000` is refused, while
+// `localhost` and `127.0.0.1` both work because clients fall back to IPv4. Set
+// HOST=:: only if you specifically need the IPv6 loopback as well.
 const HOST = process.env.HOST ?? '0.0.0.0';
 
 /**

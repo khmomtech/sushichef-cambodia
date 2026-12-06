@@ -235,6 +235,47 @@ async function postCard(order: CardOrder, chats: string[], heading = '🆕 <b>Ne
   }
 }
 
+/**
+ * Rewrites every card this order already has so the staff chat shows its
+ * current status, and drops the advance button when the flow is over (a
+ * completed **or cancelled** order gets an empty keyboard).
+ *
+ * Posts a fresh card only when none is on record — a card that never posted, or
+ * rows lost across a restart.
+ */
+async function syncCards(order: CardOrder): Promise<void> {
+  const body = {
+    text: cardText(order as OrderForCard),
+    parse_mode: 'HTML',
+    // An empty keyboard removes the button on the final step, so a completed
+    // order cannot be advanced again from a stale card.
+    reply_markup: nextButton(order.id, order.mode, order.status) ?? { inline_keyboard: [] },
+  };
+
+  const existing = await db.orderCard.findMany({ where: { orderId: order.id } });
+  if (existing.length === 0) {
+    const chats = allowedChats();
+    if (chats.length > 0) await postCard(order, chats, '<b>Order updated</b>');
+    return;
+  }
+
+  for (const card of existing) {
+    const result = await call('editMessageText', {
+      chat_id: card.chatId,
+      message_id: card.messageId,
+      ...body,
+    });
+
+    // "message is not modified" is what a second press on an already-correct
+    // card returns; it is not a failure and must not spawn a duplicate card.
+    const harmless = result?.description === 'Bad Request: message is not modified';
+    if (!result?.ok && !harmless) {
+      // The message was deleted, or the bot was removed from that chat.
+      await postCard(order, [card.chatId], '<b>Order updated</b>');
+    }
+  }
+}
+
 /** Posts a new order into the staff chat. Best effort: never fails the request. */
 export async function announceOrder(orderId: string) {
   const chats = allowedChats();
@@ -247,6 +288,27 @@ export async function announceOrder(orderId: string) {
   if (!order) return;
 
   await postCard(order as CardOrder, chats);
+}
+
+/**
+ * Rewrites the staff card after something other than the bot moved the order —
+ * today, a customer cancelling from the app.
+ *
+ * Without this the kitchen keeps a ticket that still reads "Order confirmed"
+ * with a live **🍳 Start preparing** button, so food the customer already
+ * cancelled can still be cooked. Best effort: never fails the request.
+ */
+export async function announceOrderUpdate(orderId: string) {
+  const chats = allowedChats();
+  if (!telegramEnabled() || chats.length === 0) return;
+
+  const order = await db.order.findUnique({
+    where: { id: orderId },
+    include: { items: true, store: true },
+  });
+  if (!order) return;
+
+  await syncCards(order as CardOrder);
 }
 
 /** Handles one button press. Returns a short reply for the callback toast. */
@@ -275,38 +337,7 @@ async function advance(orderId: string): Promise<string> {
     body: statusLabel(updated.status, updated.mode),
   });
 
-  // Edit the cards this order already has in every chat. Only when none is on
-  // record (a card that never posted, or rows lost) does this post a new one.
-  const existing = await db.orderCard.findMany({ where: { orderId: updated.id } });
-  const body = {
-    text: cardText(updated as OrderForCard),
-    parse_mode: 'HTML',
-    // An empty keyboard removes the button on the final step, so a completed
-    // order cannot be advanced again from a stale card.
-    reply_markup: nextButton(updated.id, updated.mode, updated.status) ?? { inline_keyboard: [] },
-  };
-
-  if (existing.length === 0) {
-    const chats = allowedChats();
-    if (chats.length > 0) await postCard(updated as CardOrder, chats, '<b>Order updated</b>');
-    return statusLabel(updated.status, updated.mode);
-  }
-
-  for (const card of existing) {
-    const result = await call('editMessageText', {
-      chat_id: card.chatId,
-      message_id: card.messageId,
-      ...body,
-    });
-
-    // "message is not modified" is what a second press on an already-correct
-    // card returns; it is not a failure and must not spawn a duplicate card.
-    const harmless = result?.description === 'Bad Request: message is not modified';
-    if (!result?.ok && !harmless) {
-      // The message was deleted, or the bot was removed from that chat.
-      await postCard(updated as CardOrder, [card.chatId], '<b>Order updated</b>');
-    }
-  }
+  await syncCards(updated as CardOrder);
 
   return statusLabel(updated.status, updated.mode);
 }

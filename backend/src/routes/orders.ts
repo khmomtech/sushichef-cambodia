@@ -8,7 +8,7 @@ import { publish, subscribe } from '../realtime';
 import { notifyOrder } from '../notify';
 import { CANCELLABLE, DELIVERY_FLOW, PICKUP_FLOW } from '../flow';
 import { cancelOrderInTx, TooLateToCancelError } from '../cancel';
-import { announceOrder } from '../telegram';
+import { announceOrder, announceOrderUpdate } from '../telegram';
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -410,6 +410,12 @@ const orderRoutes: FastifyPluginAsync = async (app) => {
 
     const payload = serializeOrder(updated as OrderRow);
     notifyOrder(order.userId, payload, 'order.cancelled');
+    // The staff card still carries a live "Start preparing" button, so the
+    // kitchen has to hear about this too. Best effort: the cancel is already
+    // committed and must not fail because Telegram is down.
+    void announceOrderUpdate(updated.id).catch((error: unknown) => {
+      request.log.warn({ err: error }, 'telegram cancel update failed');
+    });
     return { order: payload };
   });
 };
