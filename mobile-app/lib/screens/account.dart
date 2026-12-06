@@ -12,6 +12,7 @@ import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'login.dart';
+import 'branches.dart';
 import 'profile_sheets.dart';
 
 class AccountScreen extends StatefulWidget {
@@ -546,6 +547,14 @@ class _AccountScreenState extends State<AccountScreen> {
         value: app.cart.store == null
             ? 'Not set'
             : '${app.cart.store!.city} · ${app.cart.store!.name}',
+      ),
+      _SettingsRow(
+        icon: 'location',
+        label: tr('branches.all', context.appLang),
+        value: tr('branches.title', context.appLang),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const BranchesScreen()),
+        ),
       ),
       _SettingsRow(
         icon: 'history',

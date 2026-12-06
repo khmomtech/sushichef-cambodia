@@ -280,6 +280,27 @@ const Map<String, Map<Lang, String>> appStrings = {
   },
   'rewards.redeem': {Lang.en: 'Redeem', Lang.km: 'ប្តូរ'},
 
+  // Branches.
+  'branches.title': {Lang.en: 'Our branches', Lang.km: 'សាខារបស់យើង'},
+  'branches.open': {Lang.en: 'Open now', Lang.km: 'បើកឥឡូវ'},
+  'branches.closed': {Lang.en: 'Closed', Lang.km: 'បិទ'},
+  'branches.call': {Lang.en: 'Call', Lang.km: 'ទូរសព្ទ'},
+  'branches.directions': {Lang.en: 'Directions', Lang.km: 'ផ្លូវទៅ'},
+  'branches.orderHere': {Lang.en: 'Order here', Lang.km: 'កុម្ម៉ង់នៅទីនេះ'},
+  'branches.all': {Lang.en: 'All branches', Lang.km: 'សាខាទាំងអស់'},
+  'branches.error': {
+    Lang.en: 'Could not load the branches.',
+    Lang.km: 'មិនអាចផ្ទុកសាខាបានទេ។',
+  },
+  'branches.callFailed': {
+    Lang.en: 'Could not open the dialler.',
+    Lang.km: 'មិនអាចបើកកម្មវិធីទូរសព្ទបានទេ។',
+  },
+  'branches.mapFailed': {
+    Lang.en: 'Could not open a map for this branch.',
+    Lang.km: 'មិនអាចបើកផែនទីសម្រាប់សាខានេះបានទេ។',
+  },
+
   // Units.
   'unit.pieces': {Lang.en: 'pieces', Lang.km: 'ដុំ'},
 

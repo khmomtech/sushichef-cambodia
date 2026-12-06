@@ -109,6 +109,10 @@ class StoreModel {
     this.opensAt,
     this.closesAt,
     this.lastOrderAt,
+    this.nameKm,
+    this.addressKm,
+    this.lat,
+    this.lng,
   });
 
   final String id;
@@ -127,6 +131,36 @@ class StoreModel {
   final String? opensAt;
   final String? closesAt;
   final String? lastOrderAt;
+
+  /// Khmer wording, when the branch has been translated.
+  final String? nameKm;
+  final String? addressKm;
+
+  /// Coordinates for a map deep link. Null for a branch someone added without
+  /// geocoding it, in which case directions fall back to the address text.
+  final double? lat;
+  final double? lng;
+
+  /// Opens the phone's map app rather than drawing a map in the app: a map SDK
+  /// is megabytes and a key, and every phone already has a better one. Google's
+  /// `search/?api=1` form is understood by Google Maps on both platforms.
+  String? get directionsUrl {
+    if (lat != null && lng != null) {
+      return 'https://www.google.com/maps/search/?api=1&query=$lat,$lng';
+    }
+    final query = '$name $address $city'.trim();
+    if (query.isEmpty) return null;
+    return 'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(query)}';
+  }
+
+  /// First dialable number, digits only. The real data reads
+  /// "010 913 913 / 012 686 050" — a `tel:` with the slash in it does nothing.
+  String? get dialUrl {
+    final raw = phone;
+    if (raw == null) return null;
+    final first = raw.split('/').first.replaceAll(RegExp(r'[^0-9+]'), '');
+    return first.isEmpty ? null : 'tel:$first';
+  }
 
   /// 'Closed · opens 11:00' when shut, otherwise the usual hours copy.
   String get statusLine => acceptingOrders
@@ -149,6 +183,10 @@ class StoreModel {
       opensAt: json['opensAt'] as String?,
       closesAt: json['closesAt'] as String?,
       lastOrderAt: json['lastOrderAt'] as String?,
+      nameKm: json['nameKm'] as String?,
+      addressKm: json['addressKm'] as String?,
+      lat: (json['lat'] as num?)?.toDouble(),
+      lng: (json['lng'] as num?)?.toDouble(),
     );
   }
 }
