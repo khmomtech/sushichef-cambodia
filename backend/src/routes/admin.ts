@@ -87,6 +87,9 @@ const categoryBody = z.object({
 
 const storeBody = z.object({
   name: z.string().trim().min(1).max(60),
+  // Khmer label and street address; both optional and independent.
+  nameKm: z.string().trim().max(120).nullable().optional(),
+  addressKm: z.string().trim().max(300).nullable().optional(),
   city: z.string().trim().min(1).max(60),
   address: z.string().trim().min(1).max(200),
   phone: z.string().trim().max(40).nullable().optional(),
@@ -842,6 +845,8 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
         data: {
           id: storeId,
           name: parsed.data.name,
+          nameKm: parsed.data.nameKm?.trim() || null,
+          addressKm: parsed.data.addressKm?.trim() || null,
           city: parsed.data.city,
           address: parsed.data.address,
           phone: parsed.data.phone ?? null,
@@ -913,7 +918,15 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
       if (parsed.data.isDefault) {
         await tx.store.updateMany({ where: { id: { not: existing.id } }, data: { isDefault: false } });
       }
-      return tx.store.update({ where: { id: existing.id }, data: parsed.data });
+      return tx.store.update({
+        where: { id: existing.id },
+        data: {
+          ...parsed.data,
+          // Blank Khmer is NULL, matching the rest of the panel.
+          ...(parsed.data.nameKm !== undefined ? { nameKm: parsed.data.nameKm?.trim() || null } : {}),
+          ...(parsed.data.addressKm !== undefined ? { addressKm: parsed.data.addressKm?.trim() || null } : {}),
+        },
+      });
     });
     return { store };
   });

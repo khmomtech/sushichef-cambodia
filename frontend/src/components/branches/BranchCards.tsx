@@ -2,6 +2,8 @@ import {useEffect,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {Link} from 'react-router-dom';
 import {formatDistance} from '../../lib/geo';
+import {useI18n} from '../../lib/i18n';
+import {localized} from '../../lib/strings';
 import {BrandIcon} from '../branding/BrandIcon';
 import type {ApiStore} from '../../lib/api';
 
@@ -32,6 +34,8 @@ const MENU_WIDTH = 224;
 
 export function BranchCards({items,selectedId,onSelect,emptyMessage}: Props){
   const [menu,setMenu] = useState<MenuState|null>(null);
+  // Branch name and street address carry optional Khmer copy.
+  const {lang} = useI18n();
 
   // Close on Escape, scroll or resize — the menu is fixed-positioned, so it
   // would otherwise drift away from its button.
@@ -76,9 +80,9 @@ export function BranchCards({items,selectedId,onSelect,emptyMessage}: Props){
             aria-pressed={selected}
             onClick={()=>onSelect(store.id)}
           >
-            <span className="branch-tile__name">{store.name}</span>
+            <span className="branch-tile__name">{localized(lang,store.name,store.nameKm)}</span>
             <span className="branch-tile__address">
-              {store.address}{store.city ? `, ${store.city}` : ''}
+              {localized(lang,store.address,store.addressKm)}{store.city ? `, ${store.city}` : ''}
             </span>
             <span className="branch-tile__meta">
               {km !== null ? <span className="branch-tile__distance">
@@ -93,7 +97,7 @@ export function BranchCards({items,selectedId,onSelect,emptyMessage}: Props){
           <button
             type="button"
             className="branch-tile__dots"
-            aria-label={`More actions for ${store.name}`}
+            aria-label={`More actions for ${localized(lang,store.name,store.nameKm)}`}
             aria-haspopup="menu"
             aria-expanded={menu?.id === store.id}
             onClick={event=>openMenu(event, store.id)}

@@ -134,6 +134,19 @@ export type Localizable = {
 };
 
 /**
+ * The Khmer value when there is one and the reader asked for Khmer.
+ *
+ * A blank or whitespace-only Khmer value counts as absent: an empty string in
+ * the database must never blank out a page. This is the single decision point,
+ * so the menu, the hero and the branch tiles all agree.
+ */
+export function localized(lang: Lang, english: string, khmer?: string | null): string {
+  if (lang !== 'km') return english;
+  const value = khmer?.trim();
+  return value ? value : english;
+}
+
+/**
  * The Khmer name when it exists, the English one otherwise.
  *
  * A blank or whitespace-only Khmer value counts as absent: an empty string in
@@ -141,9 +154,7 @@ export type Localizable = {
  * decides, so the list, the product sheet and the cart all agree.
  */
 export function localizedName(item: Localizable, lang: Lang): string {
-  if (lang !== 'km') return item.name;
-  const khmer = item.nameKm?.trim();
-  return khmer ? khmer : item.name;
+  return localized(lang, item.name, item.nameKm);
 }
 
 /** As `localizedName`, for the one-line description under it. */

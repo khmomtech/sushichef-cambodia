@@ -27,6 +27,13 @@ const slideBody = z.object({
   // the reveal, so newlines are meaningful, not decoration.
   title: z.string().trim().min(1).max(200),
   copy: z.string().trim().min(1).max(600),
+  // Khmer copy, optional and independent per field: translating the headline
+  // before the body is a normal half-step, and each falls back on its own.
+  eyebrowKm: z.string().trim().max(160).nullish(),
+  titleKm: z.string().trim().max(300).nullish(),
+  copyKm: z.string().trim().max(800).nullish(),
+  primaryLabelKm: z.string().trim().max(60).nullish(),
+  secondaryLabelKm: z.string().trim().max(60).nullish(),
   image: z.string().trim().max(300).nullish(),
   imageAlt: z.string().trim().max(200).nullish(),
   primaryLabel: z.string().trim().min(1).max(60),
@@ -47,6 +54,11 @@ const view = (slide: Slide) => ({
   copy: slide.copy,
   image: slide.image,
   imageAlt: slide.imageAlt,
+  eyebrowKm: slide.eyebrowKm,
+  titleKm: slide.titleKm,
+  copyKm: slide.copyKm,
+  primaryLabelKm: slide.primaryLabelKm,
+  secondaryLabelKm: slide.secondaryLabelKm,
   primaryLabel: slide.primaryLabel,
   primaryTo: slide.primaryTo,
   secondaryLabel: slide.secondaryLabel,
@@ -109,6 +121,11 @@ const slidesRoutes: FastifyPluginAsync = async (app) => {
             primaryTo: data.primaryTo,
             secondaryLabel: data.secondaryLabel?.trim() || null,
             secondaryTo: data.secondaryTo?.trim() || null,
+            eyebrowKm: data.eyebrowKm?.trim() || null,
+            titleKm: data.titleKm?.trim() || null,
+            copyKm: data.copyKm?.trim() || null,
+            primaryLabelKm: data.primaryLabelKm?.trim() || null,
+            secondaryLabelKm: data.secondaryLabelKm?.trim() || null,
             active: data.active ?? true,
             // New slides go last unless the caller says otherwise.
             sortOrder: data.sortOrder ?? (await tx.heroSlide.count()),
@@ -167,6 +184,16 @@ const slidesRoutes: FastifyPluginAsync = async (app) => {
             : {}),
           ...(parsed.data.secondaryTo !== undefined
             ? { secondaryTo: parsed.data.secondaryTo?.trim() || null }
+            : {}),
+          // Same rule as the English fields: blank Khmer is NULL, not "".
+          ...(parsed.data.eyebrowKm !== undefined ? { eyebrowKm: parsed.data.eyebrowKm?.trim() || null } : {}),
+          ...(parsed.data.titleKm !== undefined ? { titleKm: parsed.data.titleKm?.trim() || null } : {}),
+          ...(parsed.data.copyKm !== undefined ? { copyKm: parsed.data.copyKm?.trim() || null } : {}),
+          ...(parsed.data.primaryLabelKm !== undefined
+            ? { primaryLabelKm: parsed.data.primaryLabelKm?.trim() || null }
+            : {}),
+          ...(parsed.data.secondaryLabelKm !== undefined
+            ? { secondaryLabelKm: parsed.data.secondaryLabelKm?.trim() || null }
             : {}),
         },
       }),

@@ -45,6 +45,10 @@ const menuRoutes: FastifyPluginAsync = async (app) => {
         return {
           id: s.id,
           name: s.name,
+          // Khmer label and address for the branch tiles; the client falls back
+          // per field.
+          nameKm: s.nameKm,
+          addressKm: s.addressKm,
           city: s.city,
           address: s.address,
           phone: s.phone,

@@ -8,7 +8,7 @@ import {HeroSlider,type HeroSlide} from '../components/home/HeroSlider';
 import {Split} from '../components/home/SplitText';
 import {getMenu,getStores,getHeroSlides,mediaUrl,ApiError,type ApiCategory,type ApiItem,type ApiHeroSlide} from '../lib/api';
 import {useI18n} from '../lib/i18n';
-import {localizedName,localizedDescription,type Lang} from '../lib/strings';
+import {localized,localizedName,localizedDescription,type Lang} from '../lib/strings';
 import './HomePage.css';
 
 /**
@@ -123,22 +123,24 @@ function fallbackSlides(stats:{value:string;label:string}[]):HeroSlide[]{
 }
 
 /** A stored slide, with the `brand` layout's figures injected from live data. */
-function toHeroSlide(slide:ApiHeroSlide,stats:{value:string;label:string}[]):HeroSlide{
+function toHeroSlide(slide:ApiHeroSlide,stats:{value:string;label:string}[],lang:Lang):HeroSlide{
   return {
     id:slide.id,
     layout:slide.layout,
-    eyebrow:slide.eyebrow,
-    title:slide.title.split('\n').map(line=>line.trim()).filter(Boolean),
-    copy:slide.copy,
+    // Each Khmer field falls back on its own, so a slide translated headline-
+    // first still renders in full.
+    eyebrow:localized(lang,slide.eyebrow,slide.eyebrowKm),
+    title:localized(lang,slide.title,slide.titleKm).split('\n').map(line=>line.trim()).filter(Boolean),
+    copy:localized(lang,slide.copy,slide.copyKm),
     // Uploaded photos live on the API (/uploads/…); /branding/ stays on the
     // storefront origin, which is why mediaUrl leaves that prefix alone.
     image:mediaUrl(slide.image)??undefined,
     imageAlt:slide.imageAlt??undefined,
     // The `brand` layout's figures are live numbers, never editable copy.
     stats:slide.layout==='brand'?stats:undefined,
-    primary:{label:slide.primaryLabel,to:slide.primaryTo},
+    primary:{label:localized(lang,slide.primaryLabel,slide.primaryLabelKm),to:slide.primaryTo},
     secondary:slide.secondaryLabel&&slide.secondaryTo
-      ?{label:slide.secondaryLabel,to:slide.secondaryTo}
+      ?{label:localized(lang,slide.secondaryLabel,slide.secondaryLabelKm),to:slide.secondaryTo}
       :undefined,
   };
 }
@@ -157,7 +159,7 @@ export function HomePage(){
     {value:branches!==null?String(branches):'—',label:'branches'},
   ];
   const slides:HeroSlide[]=apiSlides&&apiSlides.length
-    ?apiSlides.map(slide=>toHeroSlide(slide,liveStats))
+    ?apiSlides.map(slide=>toHeroSlide(slide,liveStats,lang))
     :fallbackSlides(liveStats);
 
 

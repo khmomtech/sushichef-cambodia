@@ -111,6 +111,9 @@ export type ApiItem = {
 export type ApiStore = {
   id: string;
   name: string;
+  /** Khmer label and street address; each falls back to the English. */
+  nameKm: string | null;
+  addressKm: string | null;
   city: string;
   address: string;
   phone: string | null;
@@ -338,6 +341,9 @@ export const adminStores = (token: string) => admin<{ stores: StoreRow[] }>(toke
 
 export type StoreInput = {
   name: string;
+  /** Khmer label and street address; optional, each falls back on the site. */
+  nameKm?: string | null;
+  addressKm?: string | null;
   city: string;
   address: string;
   phone?: string | null;
@@ -464,6 +470,12 @@ export type ApiHeroSlide = {
   /** Newline-separated headline lines. */
   title: string;
   copy: string;
+  /** Khmer copy; each field falls back to its English twin when null. */
+  eyebrowKm: string | null;
+  titleKm: string | null;
+  copyKm: string | null;
+  primaryLabelKm: string | null;
+  secondaryLabelKm: string | null;
   image: string | null;
   imageAlt: string | null;
   primaryLabel: string;

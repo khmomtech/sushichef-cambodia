@@ -119,6 +119,10 @@ model DeviceToken {
 model Store {
   id        String    @id
   name      String
+  // Khmer label and street address, optional. The storefront falls back to
+  // the English per field rather than switching the whole tile.
+  nameKm    String?   @db.Text
+  addressKm String?   @db.Text
   city      String
   address   String
   phone     String?
@@ -355,6 +359,13 @@ model HeroSlide {
   copy      String   @db.Text
   image     String?  @db.VarChar(300)
   imageAlt  String?  @db.VarChar(200)
+  // Khmer hero copy. This is the largest text on the site, so it is the first
+  // thing a Khmer visitor reads; each field falls back independently.
+  eyebrowKm      String? @db.Text
+  titleKm        String? @db.Text
+  copyKm         String? @db.Text
+  primaryLabelKm   String? @db.VarChar(60)
+  secondaryLabelKm String? @db.VarChar(60)
   primaryLabel   String  @db.VarChar(60)
   primaryTo      String  @db.VarChar(120)
   secondaryLabel String? @db.VarChar(60)

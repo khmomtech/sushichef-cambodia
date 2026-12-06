@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {localizedName,localizedDescription} from '../.test-build/strings.js';
+import {fitWithin} from '../.test-build/image.js';
+import {localizedName,localizedDescription,localized} from '../.test-build/strings.js';
 
 const dish={name:'Salmon Nigiri',description:'Salmon over rice',nameKm:'សាល់ម៉ុននីហ្គីរី',descriptionKm:'ត្រីសាល់ម៉ុនលើបាយ'};
 
@@ -36,4 +37,12 @@ test('the name and the description fall back independently', () => {
 test('a dish with nothing at all still renders its name', () => {
   assert.equal(localizedName({name: 'Gyoza'}, 'km'), 'Gyoza');
   assert.equal(localizedDescription({name: 'Gyoza'}, 'km'), '');
+});
+
+// Hero copy and branch tiles use the generic helper, not the dish-shaped one.
+test('any field can localise, and falls back on its own', () => {
+  assert.equal(localized('km', 'Order now', 'កុម្ម៉ង់ឥឡូវ'), 'កុម្ម៉ង់ឥឡូវ');
+  assert.equal(localized('km', 'Order now', null), 'Order now');
+  assert.equal(localized('km', 'Order now', '  '), 'Order now');
+  assert.equal(localized('en', 'Order now', 'កុម្ម៉ង់ឥឡូវ'), 'Order now');
 });

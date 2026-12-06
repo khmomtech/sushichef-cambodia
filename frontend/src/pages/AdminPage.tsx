@@ -681,7 +681,7 @@ function CategoriesPanel({token,onError}:{token:string;onError:(m:string|null)=>
 
 // ---------- Branches ----------
 
-const emptyStore={name:'',city:'Phnom Penh',address:'',phone:'',hours:'11:00–22:00',openMinutes:660,closeMinutes:1320,lastOrderMinutes:1290,isDefault:false,latText:'',lngText:''};
+const emptyStore={name:'',nameKm:'',city:'Phnom Penh',address:'',addressKm:'',phone:'',hours:'11:00–22:00',openMinutes:660,closeMinutes:1320,lastOrderMinutes:1290,isDefault:false,latText:'',lngText:''};
 
 function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>void}){
   const [stores,setStores]=useState<StoreRow[]>([]);
@@ -707,7 +707,7 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
         onError('Give both latitude and longitude, or neither.');
         return;
       }
-      const payload={...rest,phone:rest.phone||null,hours:rest.hours||null,lat,lng};
+      const payload={...rest,nameKm:rest.nameKm.trim()||null,addressKm:rest.addressKm.trim()||null,phone:rest.phone||null,hours:rest.hours||null,lat,lng};
       if(editing)await adminUpdateStore(token,editing.id,payload);
       else await adminCreateStore(token,payload);
       setForm({...emptyStore});setEditing(null);setFormOpen(false);await load();
@@ -733,8 +733,14 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
     >
       <div className="admin__form">
         <label>Name<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
+        <label>Name in Khmer <span className="admin__optional">optional</span>
+          <input lang="km" className="admin__km" value={form.nameKm} onChange={e=>setForm({...form,nameKm:e.target.value})} placeholder="ឧ. សាខា បឹងកេងកង"/>
+        </label>
         <label>City<input value={form.city} onChange={e=>setForm({...form,city:e.target.value})}/></label>
         <label>Address<input value={form.address} onChange={e=>setForm({...form,address:e.target.value})}/></label>
+        <label>Address in Khmer <span className="admin__optional">optional</span>
+          <input lang="km" className="admin__km" value={form.addressKm} onChange={e=>setForm({...form,addressKm:e.target.value})} placeholder="ឧ. ផ្លូវលេខ ២៧១"/>
+        </label>
         <label>Latitude<input inputMode="decimal" placeholder="11.5494" value={form.latText} onChange={e=>setForm({...form,latText:e.target.value})}/></label>
         <label>Longitude<input inputMode="decimal" placeholder="104.9251" value={form.lngText} onChange={e=>setForm({...form,lngText:e.target.value})}/></label>
         <p className="admin__muted admin__hint">Map pin. Right-click the shop in Google Maps and copy the two numbers. Leave both empty and the branch shows no pin — better than a pin in the wrong place.</p>
@@ -757,7 +763,7 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
             <td>{s.hours??'—'}</td>
             <td>{s.isDefault?'Yes':'—'}</td>
             <td className="admin__row-actions">
-              <button onClick={()=>{setEditing(s);setForm({name:s.name,city:s.city,address:s.address,phone:s.phone??'',hours:s.hours??'',openMinutes:s.openMinutes,closeMinutes:s.closeMinutes,lastOrderMinutes:s.lastOrderMinutes,isDefault:s.isDefault,latText:s.lat===null?'':String(s.lat),lngText:s.lng===null?'':String(s.lng)});setFormOpen(true);}}>Edit</button>
+              <button onClick={()=>{setEditing(s);setForm({name:s.name,nameKm:s.nameKm??'',city:s.city,address:s.address,addressKm:s.addressKm??'',phone:s.phone??'',hours:s.hours??'',openMinutes:s.openMinutes,closeMinutes:s.closeMinutes,lastOrderMinutes:s.lastOrderMinutes,isDefault:s.isDefault,latText:s.lat===null?'':String(s.lat),lngText:s.lng===null?'':String(s.lng)});setFormOpen(true);}}>Edit</button>
               <button onClick={()=>remove(s)} className="is-danger">Delete</button>
             </td>
           </tr>
@@ -1299,6 +1305,13 @@ const emptySlide={
   eyebrow:'',
   title:'',
   copy:'',
+  // Khmer copy for the hero. Independent of the English: translating the
+  // headline before the body is a normal half-step.
+  eyebrowKm:'',
+  titleKm:'',
+  copyKm:'',
+  primaryLabelKm:'',
+  secondaryLabelKm:'',
   image:'',
   imageAlt:'',
   primaryLabel:'',
@@ -1338,6 +1351,8 @@ function SliderPanel({token,onError}:{token:string;onError:(m:string|null)=>void
     setEditing(slide);setFormOpen(true);
     setForm({
       layout:slide.layout,eyebrow:slide.eyebrow,title:slide.title,copy:slide.copy,
+      eyebrowKm:slide.eyebrowKm??'',titleKm:slide.titleKm??'',copyKm:slide.copyKm??'',
+      primaryLabelKm:slide.primaryLabelKm??'',secondaryLabelKm:slide.secondaryLabelKm??'',
       image:slide.image??'',imageAlt:slide.imageAlt??'',
       primaryLabel:slide.primaryLabel,primaryTo:slide.primaryTo,
       secondaryLabel:slide.secondaryLabel??'',secondaryTo:slide.secondaryTo??'',
@@ -1353,6 +1368,11 @@ function SliderPanel({token,onError}:{token:string;onError:(m:string|null)=>void
         eyebrow:form.eyebrow.trim(),
         title:form.title.trim(),
         copy:form.copy.trim(),
+        eyebrowKm:form.eyebrowKm.trim()||null,
+        titleKm:form.titleKm.trim()||null,
+        copyKm:form.copyKm.trim()||null,
+        primaryLabelKm:form.primaryLabelKm.trim()||null,
+        secondaryLabelKm:form.secondaryLabelKm.trim()||null,
         image:form.image.trim()||null,
         imageAlt:form.imageAlt.trim()||null,
         primaryLabel:form.primaryLabel.trim(),
@@ -1430,8 +1450,26 @@ function SliderPanel({token,onError}:{token:string;onError:(m:string|null)=>void
           <textarea rows={2} value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder={'However\nYou like it'}/>
         </label>
         <p className="admin__muted admin__hint">One line per headline line — the storefront animates them word by word.</p>
+        <p className="admin__muted admin__hint">Khmer: the fields below are optional and fall back to the English line by line.</p>
         <label className="admin__wide">Copy
           <textarea rows={3} value={form.copy} onChange={e=>setForm({...form,copy:e.target.value})}/>
+        </label>
+        {/* Khmer copy sits next to the English it replaces, in the same order.
+            Each box is optional and falls back on its own. */}
+        <label className="admin__wide">Eyebrow in Khmer <span className="admin__optional">optional</span>
+          <input lang="km" className="admin__km" value={form.eyebrowKm} onChange={e=>setForm({...form,eyebrowKm:e.target.value})} placeholder="ឧ. ដឹកជញ្ជូន ឬមកយក"/>
+        </label>
+        <label className="admin__wide">Headline in Khmer <span className="admin__optional">optional</span>
+          <textarea lang="km" className="admin__km" rows={2} value={form.titleKm} onChange={e=>setForm({...form,titleKm:e.target.value})} placeholder={'ឧ. តាមចិត្ត\nអ្នក'}/>
+        </label>
+        <label className="admin__wide">Copy in Khmer <span className="admin__optional">optional</span>
+          <textarea lang="km" className="admin__km" rows={3} value={form.copyKm} onChange={e=>setForm({...form,copyKm:e.target.value})}/>
+        </label>
+        <label>Primary button in Khmer <span className="admin__optional">optional</span>
+          <input lang="km" className="admin__km" value={form.primaryLabelKm} onChange={e=>setForm({...form,primaryLabelKm:e.target.value})} placeholder="ឧ. កុម្ម៉ង់ឥឡូវ"/>
+        </label>
+        <label>Secondary button in Khmer <span className="admin__optional">optional</span>
+          <input lang="km" className="admin__km" value={form.secondaryLabelKm} onChange={e=>setForm({...form,secondaryLabelKm:e.target.value})} placeholder="ឧ. តាមដានការកុម្ម៉ង់"/>
         </label>
         <label>Photo<input value={form.image} onChange={e=>setForm({...form,image:e.target.value})} placeholder="/branding/chefs-table.png or https://…"/></label>
         <ImageUpload token={token} label="Upload a photo" aspect={16/9} frameLabel="Homepage hero" onError={onError} onUploaded={url=>setForm(current=>({...current,image:url}))}/>
