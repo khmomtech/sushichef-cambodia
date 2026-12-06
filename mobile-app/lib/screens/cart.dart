@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../i18n.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -28,7 +29,10 @@ class CartScreen extends StatelessWidget {
             backgroundColor: AppColors.paper,
             surfaceTintColor: Colors.transparent,
             elevation: 0,
-            title: Text('Your cart', style: AppText.title),
+            title: Text(
+              tr('cart.title', context.appLang),
+              style: AppText.title,
+            ),
             leading: IconButton(
               icon: const Icon(Icons.arrow_back, color: AppColors.ink),
               onPressed: () => Navigator.of(context).pop(),
@@ -38,7 +42,7 @@ class CartScreen extends StatelessWidget {
                 TextButton(
                   onPressed: cart.clear,
                   child: Text(
-                    'Clear',
+                    tr('cart.clear', context.appLang),
                     style: AppText.ui(13, 600, color: AppColors.inkMuted),
                   ),
                 ),
@@ -47,10 +51,10 @@ class CartScreen extends StatelessWidget {
           body: cart.isEmpty
               ? EmptyState(
                   icon: 'cart',
-                  title: 'Your cart is empty',
-                  message: 'Add something from the menu to get started.',
+                  title: tr('cart.emptyTitle', context.appLang),
+                  message: tr('cart.emptyMessage', context.appLang),
                   action: OutlineButton(
-                    label: 'Browse the menu',
+                    label: tr('cart.browse', context.appLang),
                     onPressed: () => Navigator.of(context).pop(),
                     expand: false,
                   ),
@@ -73,7 +77,18 @@ class CartScreen extends StatelessWidget {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              '${cart.isDelivery ? 'Deliver from' : 'Pickup at'} ${cart.store!.city} · ${cart.store!.name}',
+                              fill(
+                                tr(
+                                  cart.isDelivery
+                                      ? 'cart.deliverFrom'
+                                      : 'cart.pickupAt',
+                                  context.appLang,
+                                ),
+                                {
+                                  'store':
+                                      '${cart.store!.city} · ${cart.store!.name}',
+                                },
+                              ),
                               style: AppText.bodySm.copyWith(
                                 color: AppColors.ink,
                               ),
@@ -93,8 +108,9 @@ class CartScreen extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
                     child: PrimaryButton(
-                      label:
-                          'Continue to checkout · ${formatMoney(totals.totalCents)}',
+                      label: fill(tr('cart.continue', context.appLang), {
+                        'total': formatMoney(totals.totalCents),
+                      }),
                       onPressed: () => _startCheckout(context, app, cart),
                     ),
                   ),
@@ -140,8 +156,20 @@ class _ModeToggle extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(child: _segment('Pickup', 'PICKUP', 'pickup')),
-          Expanded(child: _segment('Delivery', 'DELIVERY', 'delivery')),
+          Expanded(
+            child: _segment(
+              tr('cart.pickup', context.appLang),
+              'PICKUP',
+              'pickup',
+            ),
+          ),
+          Expanded(
+            child: _segment(
+              tr('cart.delivery', context.appLang),
+              'DELIVERY',
+              'delivery',
+            ),
+          ),
         ],
       ),
     );
@@ -264,23 +292,35 @@ class _TotalsCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          _row('Subtotal', formatMoney(totals.subtotalCents)),
+          _row(
+            tr('cart.subtotal', context.appLang),
+            formatMoney(totals.subtotalCents),
+          ),
           const SizedBox(height: 8),
-          _row('Delivery fee', formatMoney(totals.deliveryFeeCents)),
+          _row(
+            tr('cart.deliveryFee', context.appLang),
+            formatMoney(totals.deliveryFeeCents),
+          ),
           const SizedBox(height: 8),
-          _row('Tax (8%)', formatMoney(totals.taxCents)),
+          _row(tr('cart.tax', context.appLang), formatMoney(totals.taxCents)),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 10),
             child: Divider(height: 1, color: AppColors.line),
           ),
-          _row('Total', formatMoney(totals.totalCents), emphasis: true),
+          _row(
+            tr('cart.total', context.appLang),
+            formatMoney(totals.totalCents),
+            emphasis: true,
+          ),
           const SizedBox(height: 10),
           Row(
             children: [
               const BrandIcon('points', size: 16),
               const SizedBox(width: 6),
               Text(
-                'Earn ${totals.pointsEarned} Sushi Club points',
+                fill(tr('cart.earn', context.appLang), {
+                  'points': '${totals.pointsEarned}',
+                }),
                 style: AppText.caption,
               ),
             ],
@@ -358,19 +398,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final session = app.session;
 
     if (_name.text.trim().isEmpty) {
-      showAppSnack(context, 'Please add a name for the order.');
+      showAppSnack(context, tr('cart.needName', context.appLang));
       return;
     }
     if (_phone.text.trim().length < 6) {
-      showAppSnack(context, 'Please add a contact phone number.');
+      showAppSnack(context, tr('cart.needPhone', context.appLang));
       return;
     }
     if (cart.isDelivery && _address.text.trim().isEmpty) {
-      showAppSnack(context, 'Delivery needs an address.');
+      showAppSnack(context, tr('cart.needAddress', context.appLang));
       return;
     }
     if (cart.store == null) {
-      showAppSnack(context, 'Choose a store first.');
+      showAppSnack(context, tr('cart.needStore', context.appLang));
       return;
     }
 
@@ -446,7 +486,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         title: Text(
-          cart.isDelivery ? 'Delivery details' : 'Pickup details',
+          tr(
+            cart.isDelivery ? 'cart.deliveryDetails' : 'cart.pickupDetails',
+            context.appLang,
+          ),
           style: AppText.title,
         ),
         leading: IconButton(
@@ -457,22 +500,26 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         children: [
-          _field(label: 'Full name', controller: _name, hint: 'Sokha Chea'),
           _field(
-            label: 'Phone',
+            label: tr('cart.fullName', context.appLang),
+            controller: _name,
+            hint: 'Sokha Chea',
+          ),
+          _field(
+            label: tr('cart.phone', context.appLang),
             controller: _phone,
             hint: '+855 12 345 678',
             keyboard: TextInputType.phone,
           ),
           if (cart.isDelivery)
             _field(
-              label: 'Delivery address',
+              label: tr('cart.address', context.appLang),
               controller: _address,
               hint: 'Street, sangkat, khan',
               maxLines: 2,
             ),
           _field(
-            label: 'Note for the kitchen (optional)',
+            label: tr('cart.note', context.appLang),
             controller: _note,
             hint: 'Allergies, cutlery…',
             maxLines: 2,
@@ -495,13 +542,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       : (value) => setState(() => _payWithBalance = value),
                   activeThumbColor: AppColors.plum700,
                   title: Text(
-                    'Pay from Sushi Club balance',
+                    tr('cart.payBalance', context.appLang),
                     style: AppText.titleSm,
                   ),
                   subtitle: Text(
-                    balance < totals.totalCents
-                        ? 'Balance ${formatMoney(balance)} — not enough for this order'
-                        : 'Balance ${formatMoney(balance)}',
+                    fill(
+                      tr(
+                        balance < totals.totalCents
+                            ? 'cart.balanceShort'
+                            : 'cart.balance',
+                        context.appLang,
+                      ),
+                      {'amount': formatMoney(balance)},
+                    ),
                     style: AppText.caption,
                   ),
                 ),
@@ -514,8 +567,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     Expanded(
                       child: Text(
                         cart.isDelivery
-                            ? 'Delivery timing will be confirmed by the store.'
-                            : 'Ready for pickup at ${cart.store?.name ?? 'the store'}.',
+                            ? tr('cart.timingDelivery', context.appLang)
+                            : fill(tr('cart.timingPickup', context.appLang), {
+                                'store': cart.store?.name ?? 'the store',
+                              }),
                         style: AppText.caption,
                       ),
                     ),
@@ -533,7 +588,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
           child: PrimaryButton(
-            label: 'Place order · ${formatMoney(totals.totalCents)}',
+            label: fill(tr('cart.placeOrder', context.appLang), {
+              'total': formatMoney(totals.totalCents),
+            }),
             loading: _submitting,
             onPressed: _submitting ? null : _placeOrder,
           ),

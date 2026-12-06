@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'art.dart';
+import 'i18n.dart';
 import 'theme.dart';
 
 /// Crop rectangles for `assets/branding/icons.png` (1086 × 1448).
@@ -658,23 +659,12 @@ class StatusPill extends StatelessWidget {
 
   final String status;
 
-  static String label(String status) {
-    switch (status) {
-      case 'CONFIRMED':
-        return 'Confirmed';
-      case 'PREPARING':
-        return 'Preparing';
-      case 'READY':
-        return 'Ready';
-      case 'DELIVERING':
-        return 'On the way';
-      case 'COMPLETED':
-        return 'Completed';
-      case 'CANCELLED':
-        return 'Cancelled';
-      default:
-        return status;
-    }
+  /// Short chip wording, which is deliberately different from the full
+  /// `statusLabel` sentence ("Ready" vs "Ready for pickup").
+  static String label(String status, Lang lang) {
+    final key = 'pill.$status';
+    if (!appStrings.containsKey(key)) return status;
+    return tr(key, lang);
   }
 
   @override
@@ -699,7 +689,7 @@ class StatusPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        label(status).toUpperCase(),
+        label(status, context.appLang).toUpperCase(),
         style: AppText.ui(10.5, 700, letterSpacing: 0.9, color: foreground),
       ),
     );

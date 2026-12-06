@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The two languages the shop actually speaks.
@@ -83,6 +83,129 @@ const Map<String, Map<Lang, String>> appStrings = {
 
   // Units.
   'unit.pieces': {Lang.en: 'pieces', Lang.km: 'ដុំ'},
+
+  // Cart and checkout. These are the words a customer needs to spend money,
+  // which is why they came before Home or Rewards.
+  'cart.title': {Lang.en: 'Your cart', Lang.km: 'កន្ត្រករបស់អ្នក'},
+  'cart.emptyTitle': {
+    Lang.en: 'Your cart is empty',
+    Lang.km: 'កន្ត្រករបស់អ្នកទទេ',
+  },
+  'cart.browse': {Lang.en: 'Browse the menu', Lang.km: 'រកមើលម៉ឺនុយ'},
+  'cart.continue': {
+    Lang.en: 'Continue to checkout · {total}',
+    Lang.km: 'បន្តទៅបង់ប្រាក់ · {total}',
+  },
+  'cart.pickup': {Lang.en: 'Pickup', Lang.km: 'មកយក'},
+  'cart.delivery': {Lang.en: 'Delivery', Lang.km: 'ដឹកជញ្ជូន'},
+  'cart.pickupAt': {Lang.en: 'Pickup at {store}', Lang.km: 'មកយកនៅ {store}'},
+  'cart.deliverFrom': {
+    Lang.en: 'Deliver from {store}',
+    Lang.km: 'ដឹកពី {store}',
+  },
+  'cart.subtotal': {Lang.en: 'Subtotal', Lang.km: 'សរុបរង'},
+  'cart.deliveryFee': {Lang.en: 'Delivery fee', Lang.km: 'ថ្លៃដឹកជញ្ជូន'},
+  'cart.tax': {Lang.en: 'Tax (8%)', Lang.km: 'ពន្ធ (8%)'},
+  'cart.total': {Lang.en: 'Total', Lang.km: 'សរុប'},
+  'cart.earn': {
+    Lang.en: 'Earn {points} Sushi Club points',
+    Lang.km: 'ទទួលបាន {points} ពិន្ទុ Sushi Club',
+  },
+  'cart.pickupDetails': {Lang.en: 'Pickup details', Lang.km: 'ព័ត៌មានមកយក'},
+  'cart.deliveryDetails': {
+    Lang.en: 'Delivery details',
+    Lang.km: 'ព័ត៌មានដឹកជញ្ជូន',
+  },
+  'cart.fullName': {Lang.en: 'Full name', Lang.km: 'ឈ្មោះពេញ'},
+  'cart.phone': {Lang.en: 'Phone', Lang.km: 'លេខទូរសព្ទ'},
+  'cart.address': {Lang.en: 'Delivery address', Lang.km: 'អាសយដ្ឋានដឹកជញ្ជូន'},
+  'cart.note': {
+    Lang.en: 'Note for the kitchen (optional)',
+    Lang.km: 'កំណត់សម្គាល់សម្រាប់ផ្ទះបាយ (មិនចាំបាច់)',
+  },
+  'cart.payBalance': {
+    Lang.en: 'Pay from Sushi Club balance',
+    Lang.km: 'បង់ពីសមតុល្យ Sushi Club',
+  },
+  'cart.balance': {Lang.en: 'Balance {amount}', Lang.km: 'សមតុល្យ {amount}'},
+  'cart.balanceShort': {
+    Lang.en: 'Balance {amount} — not enough for this order',
+    Lang.km: 'សមតុល្យ {amount} — មិនគ្រប់សម្រាប់ការបញ្ជាទិញនេះ',
+  },
+  'cart.timingDelivery': {
+    Lang.en: 'Delivery timing will be confirmed by the store.',
+    Lang.km: 'ពេលវេលាដឹកជញ្ជូននឹងបញ្ជាក់ដោយហាង។',
+  },
+  'cart.timingPickup': {
+    Lang.en: 'Ready for pickup at {store}.',
+    Lang.km: 'រួចរាល់សម្រាប់មកយកនៅ {store}។',
+  },
+  'cart.placeOrder': {
+    Lang.en: 'Place order · {total}',
+    Lang.km: 'បញ្ជាទិញ · {total}',
+  },
+  'cart.needName': {
+    Lang.en: 'Please add a name for the order.',
+    Lang.km: 'សូមបញ្ចូលឈ្មោះសម្រាប់ការបញ្ជាទិញ។',
+  },
+  'cart.needPhone': {
+    Lang.en: 'Please add a contact phone number.',
+    Lang.km: 'សូមបញ្ចូលលេខទូរសព្ទទំនាក់ទំនង។',
+  },
+  'cart.needAddress': {
+    Lang.en: 'Delivery needs an address.',
+    Lang.km: 'ការដឹកជញ្ជូនត្រូវការអាសយដ្ឋាន។',
+  },
+  'cart.needStore': {
+    Lang.en: 'Choose a store first.',
+    Lang.km: 'សូមជ្រើសរើសសាខាជាមុន។',
+  },
+
+  'cart.emptyMessage': {
+    Lang.en: 'Add something from the menu to get started.',
+    Lang.km: 'បន្ថែមអ្វីមួយពីម៉ឺនុយដើម្បីចាប់ផ្តើម។',
+  },
+  'cart.clear': {Lang.en: 'Clear', Lang.km: 'សម្អាត'},
+  // Two English keys because English inflects for the plural and Khmer does
+  // not — the alternative is "1 item(s)" in one language or the other.
+  'cart.viewOne': {
+    Lang.en: 'View cart · {count} item',
+    Lang.km: 'មើលកន្ត្រក · {count} មុខ',
+  },
+  'cart.viewMany': {
+    Lang.en: 'View cart · {count} items',
+    Lang.km: 'មើលកន្ត្រក · {count} មុខ',
+  },
+
+  // Orders.
+  'home.orderStatus': {
+    Lang.en: 'Your order is {status}',
+    Lang.km: 'ការបញ្ជាទិញរបស់អ្នកឺ {status}',
+  },
+  'orders.title': {Lang.en: 'YOUR ORDERS', Lang.km: 'ការបញ្ជាទិញរបស់អ្នក'},
+  'orders.retry': {Lang.en: 'Try again', Lang.km: 'ព្យាយាមម្តងទៀត'},
+
+  // Short status chips in the order list.
+  'pill.CONFIRMED': {Lang.en: 'Confirmed', Lang.km: 'បានបញ្ជាក់'},
+  'pill.PREPARING': {Lang.en: 'Preparing', Lang.km: 'កំពុងធ្វើ'},
+  'pill.READY': {Lang.en: 'Ready', Lang.km: 'រួចរាល់'},
+  'pill.DELIVERING': {Lang.en: 'On the way', Lang.km: 'កំពុងដឹក'},
+  'pill.COMPLETED': {Lang.en: 'Completed', Lang.km: 'បញ្ចប់'},
+  'pill.CANCELLED': {Lang.en: 'Cancelled', Lang.km: 'បោះបង់'},
+
+  // Full sentences for notifications and the order timeline.
+  'status.CONFIRMED': {
+    Lang.en: 'Order confirmed',
+    Lang.km: 'បានបញ្ជាក់ការបញ្ជាទិញ',
+  },
+  'status.PREPARING': {
+    Lang.en: 'In the kitchen',
+    Lang.km: 'កំពុងធ្វើនៅផ្ទះបាយ',
+  },
+  'status.READY': {Lang.en: 'Ready for pickup', Lang.km: 'រួចរាល់សម្រាប់មកយក'},
+  'status.DELIVERING': {Lang.en: 'On the way', Lang.km: 'កំពុងដឹកជញ្ជូន'},
+  'status.COMPLETED': {Lang.en: 'Completed', Lang.km: 'បានបញ្ចប់'},
+  'status.CANCELLED': {Lang.en: 'Cancelled', Lang.km: 'បានបោះបង់'},
 };
 
 /// Looks up [key] in [lang], falling back to English so a key that only exists
@@ -120,6 +243,17 @@ String localized(String name, String? nameKm, Lang lang) {
     if (km != null && km.isNotEmpty) return km;
   }
   return name;
+}
+
+/// The app's language for a widget's context.
+///
+/// Read from `Localizations` rather than from `AppScope`, so a small widget that
+/// only draws a translated chip does not have to depend on the whole app state.
+/// `MaterialApp` is given the same `Locale`, so the two cannot disagree.
+extension LangContext on BuildContext {
+  Lang get appLang => Localizations.localeOf(this).languageCode == Lang.km.code
+      ? Lang.km
+      : Lang.en;
 }
 
 /// Holds the chosen language and persists it.

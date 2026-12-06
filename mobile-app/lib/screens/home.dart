@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../art.dart';
+import '../i18n.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -555,7 +556,12 @@ class _ActiveOrderBanner extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Your order is ${StatusPill.label(order.status).toLowerCase()}',
+                            fill(tr('home.orderStatus', context.appLang), {
+                              'status': StatusPill.label(
+                                order.status,
+                                context.appLang,
+                              ).toLowerCase(),
+                            }),
                             style: AppText.titleSm,
                           ),
                           const SizedBox(height: 2),

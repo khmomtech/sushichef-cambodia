@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../i18n.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -54,7 +55,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: Text('YOUR ORDERS', style: AppText.displayXl),
+            child: Text(
+              tr('orders.title', context.appLang),
+              style: AppText.displayXl,
+            ),
           ),
           const Expanded(
             child: Center(
@@ -81,7 +85,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
           child: Row(
             children: [
-              Expanded(child: Text('YOUR ORDERS', style: AppText.displayXl)),
+              Expanded(
+                child: Text(
+                  tr('orders.title', context.appLang),
+                  style: AppText.displayXl,
+                ),
+              ),
               IconButton(
                 onPressed: _load,
                 icon: const Icon(
@@ -120,7 +129,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       ? error.message
                       : 'Unknown error',
                   action: OutlineButton(
-                    label: 'Try again',
+                    label: tr('orders.retry', context.appLang),
                     onPressed: _load,
                     expand: false,
                   ),

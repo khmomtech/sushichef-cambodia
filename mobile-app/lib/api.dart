@@ -162,15 +162,14 @@ class OrderEvent {
 }
 
 /// Human wording for an order status, shared by the timeline and change alerts.
-String statusLabel(String status) => switch (status) {
-  'CONFIRMED' => 'Order confirmed',
-  'PREPARING' => 'In the kitchen',
-  'READY' => 'Ready for pickup',
-  'DELIVERING' => 'On the way',
-  'COMPLETED' => 'Completed',
-  'CANCELLED' => 'Cancelled',
-  _ => status,
-};
+///
+/// A status this build does not know (the server added one) still shows its raw
+/// code rather than an empty line, which is how the old switch behaved.
+String statusLabel(String status, [Lang lang = Lang.en]) {
+  final key = 'status.$status';
+  if (!appStrings.containsKey(key)) return status;
+  return tr(key, lang);
+}
 
 class CategoryModel {
   const CategoryModel({

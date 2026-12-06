@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../connection.dart';
+import '../i18n.dart';
 import '../notifications.dart';
 import '../push.dart';
 import '../realtime.dart';
@@ -29,6 +30,11 @@ class RootShell extends StatefulWidget {
 class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   int _index = 0;
   int _ordersRefreshToken = 0;
+
+  /// Kept here because [_onOrderEvent] runs from a listener, where asking the
+  /// context for a locale is not allowed. `didChangeDependencies` is the hook
+  /// that fires when the locale changes.
+  Lang _lang = Lang.en;
 
   /// Last seen status per order, so a change is announced exactly once.
   final Map<String, String> _lastStatus = {};
@@ -74,6 +80,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _lang = context.appLang;
     // didChangeDependencies fires once, before the saved token has loaded, so
     // the session is watched directly — checking it here missed the sign-in.
     final session = AppScope.of(context).session;
@@ -127,7 +134,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     _lastStatus[order.id] = order.status;
     if (previous == null || previous == order.status) return;
 
-    final label = statusLabel(order.status);
+    final label = statusLabel(order.status, _lang);
     showAppSnack(context, '${order.code} · $label');
     AppNotifications.show(
       title: order.code,
@@ -355,7 +362,13 @@ class _CartBar extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'View cart · $itemCount item${itemCount == 1 ? '' : 's'}',
+                    fill(
+                      tr(
+                        itemCount == 1 ? 'cart.viewOne' : 'cart.viewMany',
+                        context.appLang,
+                      ),
+                      {'count': '$itemCount'},
+                    ),
                     style: AppText.ui(14.5, 600, color: Colors.white),
                   ),
                 ),
