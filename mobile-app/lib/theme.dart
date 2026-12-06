@@ -47,6 +47,12 @@ class AppRadii {
 class AppText {
   static const _inter = 'Inter';
 
+  /// Khmer has no glyphs in Inter, so every style names the bundled Noto Sans
+  /// Khmer as its fallback. Per-glyph fallback means Latin keeps Inter's
+  /// metrics and only the Khmer runs change face — before this the OEM picked
+  /// the fallback, which was a serif on the TECNO.
+  static const _fallback = <String>['Noto Sans Khmer'];
+
   static TextStyle ui(
     double size,
     int weight, {
@@ -56,6 +62,7 @@ class AppText {
   }) {
     return TextStyle(
       fontFamily: _inter,
+      fontFamilyFallback: _fallback,
       fontSize: size,
       height: height,
       color: color,
@@ -79,6 +86,7 @@ class AppText {
   }) {
     return TextStyle(
       fontFamily: _inter,
+      fontFamilyFallback: _fallback,
       fontSize: size,
       height: height,
       color: color,
@@ -125,6 +133,9 @@ ThemeData buildAppTheme() {
     brightness: Brightness.light,
     scaffoldBackgroundColor: AppColors.paper,
     fontFamily: 'Inter',
+    // Material widgets (TextFields, dialogs, snackbars) do not go through
+    // AppText, so the Khmer face is declared at theme level as well.
+    fontFamilyFallback: const ['Noto Sans Khmer'],
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.plum700,
       primary: AppColors.plum700,
@@ -139,6 +150,7 @@ ThemeData buildAppTheme() {
       bodyColor: AppColors.ink,
       displayColor: AppColors.ink,
       fontFamily: 'Inter',
+      fontFamilyFallback: const ['Noto Sans Khmer'],
     ),
     splashFactory: InkSparkle.splashFactory,
     dividerTheme: const DividerThemeData(

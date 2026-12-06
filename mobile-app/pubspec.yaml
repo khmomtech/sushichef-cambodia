@@ -86,6 +86,13 @@ flutter:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf
+    # Khmer has no glyphs in Inter. Without this the app fell back to whatever
+    # Khmer face the OEM ships — a serif on the TECNO, and nothing like the
+    # Noto Sans Khmer the website uses. Latin still comes from Inter; this only
+    # covers the Khmer code points.
+    - family: Noto Sans Khmer
+      fonts:
+        - asset: assets/fonts/NotoSansKhmer.ttf
     - family: Playfair
       fonts:
         - asset: assets/fonts/PlayfairDisplay.ttf
