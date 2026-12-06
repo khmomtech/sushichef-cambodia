@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { db } from '../db';
 import {
@@ -45,12 +45,23 @@ const itemId = () => `item_${randomUUID().replace(/-/g, '').slice(0, 8)}`;
 /** `phone → recent failed panel logins. Per process; a restart clears it. */
 const loginFailures = new Map<string, { count: number; since: number }>();
 
-/** Branch ids in, branch names out, in the same order; an unknown id stays as-is. */
-async function storeNamesFor(ids: string[]): Promise<string[]> {
+/** Branch ids in, branch names out, in the same order; an unknown id stays as-is. */async function storeNamesFor(ids: string[]): Promise<string[]> {
   if (!ids.length) return [];
   const rows = await db.store.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } });
   const byId = new Map(rows.map((row) => [row.id, row.name]));
   return ids.map((id) => byId.get(id) ?? id);
+}
+
+/** A live reset link, or null. Expired, used and unknown links look the same. */
+async function lookupReset(token: string | undefined) {
+  if (!token) return null;
+  const tokenHash = createHash('sha256').update(token).digest('hex');
+  const reset = await db.adminPasswordReset.findUnique({
+    where: { tokenHash },
+    include: { adminUser: { select: { id: true, name: true } } },
+  });
+  if (!reset || reset.usedAt || reset.expiresAt.getTime() < Date.now()) return null;
+  return reset;
 }
 
 /**
@@ -427,6 +438,95 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
         }),
     );
     return { staff: staffView(updated) };
+  });
+
+  /**
+   * Issue a one-off reset link for a person.
+   *
+   * No SMS provider is wired in production, and not every staff member has
+   * Telegram, so a reset has to travel through a human: the owner copies the
+   * link and hands it over. Only the sha256 of the token is stored, it is
+   * single-use, and it dies after an hour.
+   */
+  app.post('/admin/staff/:id/reset-link', { preHandler: requireOwner }, async (request, reply) => {
+    const params = z.object({ id: z.string() }).safeParse(request.params);
+    if (!params.success) return reply.code(400).send({ error: 'invalid_request' });
+
+    const person = await db.adminUser.findUnique({ where: { id: params.data.id } });
+    if (!person) return reply.code(404).send({ error: 'not_found' });
+    // A disabled account cannot sign in, so a link for it is a password reset
+    // that cannot be used. Say so rather than handing over a dead link.
+    if (!person.active) return reply.code(400).send({ error: 'account_disabled' });
+
+    const principal = request.admin as AdminPrincipal;
+    const token = randomBytes(32).toString('base64url');
+    const tokenHash = createHash('sha256').update(token).digest('hex');
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+
+    await audited(principal, 'staff', person.id, 'update', `Issued a password reset link for ${person.name}`, async (tx) => {
+      // One live link at a time: issuing a new one retires the old.
+      await tx.adminPasswordReset.updateMany({
+        where: { adminUserId: person.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      return tx.adminPasswordReset.create({
+        data: { adminUserId: person.id, tokenHash, expiresAt, createdBy: principal.id },
+      });
+    });
+
+    // The token is returned exactly once; nothing can read it back later.
+    return { token, expiresAt: expiresAt.toISOString() };
+  });
+
+  /** Public: whose password is this link for? */
+  app.get('/admin/reset/:token', async (request, reply) => {
+    const reset = await lookupReset((request.params as { token?: string }).token);
+    if (!reset) return reply.code(404).send({ error: 'invalid_reset' });
+    return { name: reset.adminUser.name };
+  });
+
+  /** Public: spend the link and set a new password. */
+  app.post('/admin/reset/:token', async (request, reply) => {
+    const parsed = z.object({ newPassword: z.string().min(8).max(120) }).safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'invalid_request' });
+
+    const reset = await lookupReset((request.params as { token?: string }).token);
+    if (!reset) return reply.code(404).send({ error: 'invalid_reset' });
+
+    const now = new Date();
+    try {
+      await db.$transaction(async (tx) => {
+        // Claim the link first: two submissions cannot both set a password.
+        const claimed = await tx.adminPasswordReset.updateMany({
+          where: { id: reset.id, usedAt: null },
+          data: { usedAt: now },
+        });
+        if (claimed.count === 0) throw new Error('already_used');
+
+        await tx.adminUser.update({
+          where: { id: reset.adminUser.id },
+          data: { passwordHash: hashPassword(parsed.data.newPassword), passwordChangedAt: now },
+        });
+        // No principal: the link holder is not signed in. Record both sides.
+        await tx.auditLog.create({
+          data: {
+            entity: 'staff',
+            entityId: reset.adminUser.id,
+            action: 'update',
+            summary: 'Password set through a reset link',
+            actorId: reset.createdBy,
+            actorName: `${reset.adminUser.name} (reset link)`,
+            actorRole: 'OWNER',
+          },
+        });
+      });
+    } catch (error) {
+      if ((error as Error).message === 'already_used') {
+        return reply.code(409).send({ error: 'reset_used' });
+      }
+      throw error;
+    }
+    return { ok: true };
   });
 
   app.get('/admin/summary', { preHandler: requireAdmin }, async (request) => {

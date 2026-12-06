@@ -40,6 +40,12 @@ from the Staff tab) invalidates **every session issued before it** — the token
 carries the password version it was minted against (`pv`) and the guard compares
 it on every request. The tab that made the change gets a fresh token back.
 
+**Forgotten password?** There is no SMS provider in production, so a reset travels
+through a person: an owner presses **Reset** on the Staff row, copies the one-off
+link and hands it over. The link opens `Set a new password`, works **once**, and
+expires after an hour. Only its sha256 is stored, so it cannot be shown again —
+issue a new one if it is lost. Opening it also signs that person out everywhere.
+
 ## Who can do what
 
 Roles live on `AdminUser`; the server enforces them, the tab list only reflects
@@ -116,6 +122,7 @@ The API refuses rather than silently doing something destructive:
 | `400 cannot_disable_self` / `cannot_demote_self` | An owner tried to lock themselves out of staff management. |
 | `400 password_unchanged` | The "new" password is the current one. |
 | `400 not_a_person` | The shared `ADMIN_TOKEN` has no password to change. |
+| `404 invalid_reset` / `409 reset_used` | The reset link is unknown, expired or already spent. |
 | `413 file_too_large` | A photo over 4 MB. Resize before uploading. |
 | `415 unsupported_image` / `content_type_mismatch` | Only PNG, JPEG and WebP are accepted, and the bytes must match the declared type. |
 
@@ -163,7 +170,7 @@ and any absolute `https://` URL.
 ## Still missing
 
 - No image *editing* (crop/resize): the panel stores what it is given.
-- No self-service **forgotten** password: a manager/owner sets a new one from
-  **Staff** (which also signs the person out everywhere).
+- No self-service **forgotten** password without an owner: the Staff tab issues a
+  one-off reset link (no SMS provider exists), so the owner is still in the loop.
 - The storefront cart is still local state; only the menu, categories, branches,
   orders, customers and homepage slides are wired to the database.

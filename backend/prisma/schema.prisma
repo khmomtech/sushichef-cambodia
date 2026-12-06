@@ -323,6 +323,7 @@ model AdminUser {
   passwordHash String
   active       Boolean   @default(true)
   lastLoginAt  DateTime?
+  resets       AdminPasswordReset[]
   // Bumped on every password change/reset. A JWT issued before this moment is
   // refused, so resetting someone's password also signs them out everywhere.
   passwordChangedAt DateTime?
@@ -405,4 +406,25 @@ model AuditLog {
 
   @@index([createdAt])
   @@index([entity, entityId])
+}
+
+/// A one-off password reset link an owner hands to a person.
+///
+/// No messaging channel is wired in production (no SMS provider), so a reset has
+/// to travel through a human. The token is stored **hashed**, is single-use and
+/// dies after an hour — a link left in a chat stops being a credential.
+model AdminPasswordReset {
+  id          String    @id @default(cuid())
+  adminUserId String
+  // sha256 of the token; the token itself is only ever shown once.
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  usedAt      DateTime?
+  // AdminUser id of whoever issued it (or 'env-token').
+  createdBy   String
+  createdAt   DateTime  @default(now())
+
+  adminUser   AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  @@index([adminUserId])
 }

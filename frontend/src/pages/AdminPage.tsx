@@ -9,6 +9,7 @@ import {
   adminOrders,adminSetOrderStatus,
   adminPageArt,adminCreateArt,adminUpdateArt,adminDeleteArt,
   adminLogin,adminMe,adminStaffList,adminCreateStaff,adminUpdateStaff,
+  adminResetLink,getPasswordReset,submitPasswordReset,
   adminChangePassword,
   adminCustomers,adminCustomer,
   adminHeroSlides,adminCreateHeroSlide,adminUpdateHeroSlide,adminDeleteHeroSlide,adminReorderHeroSlides,
@@ -122,6 +123,9 @@ function errorText(e:unknown):string{
       case 'not_found': return 'That record no longer exists.';
       case 'password_unchanged': return 'That is the current password — pick a different one.';
       case 'not_a_person': return 'The shared admin token has no password to change.';
+      case 'invalid_reset': return 'That reset link is invalid, already used, or expired. Ask for a new one.';
+      case 'reset_used': return 'That reset link has already been used. Ask for a new one.';
+      case 'account_disabled': return 'That account is disabled — re-enable it before resetting the password.';
       case 'slug_taken': return 'Another category already uses that slug.';
       case 'category_not_empty': return 'That category still has dishes. Move or delete them first.';
       case 'item_in_orders': return 'This dish appears on past orders, so it is hidden rather than deleted — use the Available toggle.';
@@ -187,6 +191,14 @@ export function AdminPage(){
   const [passwordOpen,setPasswordOpen]=useState(false);
   const [pwDraft,setPwDraft]=useState({current:'',next:'',confirm:''});
   const [pwBusy,setPwBusy]=useState(false);
+  // A reset link arrives as /admin?reset=<token>. The token is the credential, so
+  // this screen replaces sign-in until the password is set.
+  const resetToken=new URLSearchParams(window.location.search).get('reset');
+  const [resetInfo,setResetInfo]=useState<{name:string}|null>(null);
+  const [resetError,setResetError]=useState<string|null>(null);
+  const [resetDraft,setResetDraft]=useState({next:'',confirm:''});
+  const [resetBusy,setResetBusy]=useState(false);
+  const [resetDone,setResetDone]=useState(false);
 
   // The stored credential says whether the surface is on. When it is valid, the
   // identity behind it is refreshed too — a role or branch change takes effect on
@@ -210,6 +222,31 @@ export function AdminPage(){
       });
     return ()=>{alive=false;};
   },[token,probeKey]);
+
+  useEffect(()=>{
+    if(!resetToken)return;
+    let alive=true;
+    getPasswordReset(resetToken)
+      .then(info=>{if(alive)setResetInfo(info);})
+      .catch(e=>{if(alive)setResetError(errorText(e));});
+    return ()=>{alive=false;};
+  },[resetToken]);
+
+  const saveReset=async()=>{
+    if(!resetToken)return;
+    setResetError(null);
+    if(resetDraft.next!==resetDraft.confirm){setResetError('The two passwords do not match.');return;}
+    setResetBusy(true);
+    try{
+      await submitPasswordReset(resetToken,resetDraft.next);
+      // Drop the token from the URL: it is spent, and it should not sit in the
+      // address bar or the history entry.
+      window.history.replaceState({},'','/admin');
+      setResetDone(true);
+      setNotice('Password set. Sign in with the new one.');
+    }catch(e){setResetError(errorText(e));}
+    finally{setResetBusy(false);}
+  };
 
   useEffect(()=>{
     if(!authed||!token)return;
@@ -267,6 +304,31 @@ export function AdminPage(){
     document.title='Admin — Sushi Chef Cambodia';
     return ()=>{document.title=previous;};
   },[]);
+
+  if(!authed&&resetToken&&!resetDone){
+    return <div className="admin admin--gate-page">
+      <AdminTopBar me={me}/>
+      <div className="container admin__gate">
+        <span className="eyebrow">Password reset</span>
+        <h1>Set a new password</h1>
+        {resetError?<p className="admin__warn" role="alert">{resetError}</p>:null}
+        {!resetError&&!resetInfo?<p className="admin__muted">Checking the link…</p>:null}
+        {resetInfo?<>
+          <p>For <strong>{resetInfo.name}</strong>. The link works once, then stops working.</p>
+          <form onSubmit={e=>{e.preventDefault();void saveReset();}} className="admin__gate-form">
+            <label htmlFor="reset-next">New password</label>
+            <input id="reset-next" type="password" autoComplete="new-password" value={resetDraft.next} onChange={e=>setResetDraft({...resetDraft,next:e.target.value})}/>
+            <label htmlFor="reset-confirm">Repeat new password</label>
+            <input id="reset-confirm" type="password" autoComplete="new-password" value={resetDraft.confirm} onChange={e=>setResetDraft({...resetDraft,confirm:e.target.value})}/>
+            <button className="btn btn--primary btn--md" type="submit" disabled={resetBusy||resetDraft.next.length<8||!resetDraft.confirm}>
+              {resetBusy?'Saving…':'Set password'}
+            </button>
+          </form>
+          <p className="admin__muted">At least 8 characters.</p>
+        </>:null}
+      </div>
+    </div>;
+  }
 
   if(!authed){
     return <div className="admin admin--gate-page">
@@ -1036,6 +1098,23 @@ function StaffPanel({token,onError,me}:{token:string;onError:(m:string|null)=>vo
     catch(e){onError(errorText(e));}finally{setBusy(false);}
   };
 
+  // A reset link is shown exactly once — the server only keeps its hash, so
+  // closing this modal means issuing another one.
+  const [link,setLink]=useState<{name:string;url:string;expiresAt:string}|null>(null);
+  const [linkBusy,setLinkBusy]=useState<string|null>(null);
+  const issueLink=async(person:AdminStaff)=>{
+    setLinkBusy(person.id);onError(null);
+    try{
+      const result=await adminResetLink(token,person.id);
+      setLink({
+        name:person.name,
+        url:`${window.location.origin}/admin?reset=${result.token}`,
+        expiresAt:result.expiresAt,
+      });
+    }catch(e){onError(errorText(e));}
+    finally{setLinkBusy(null);}
+  };
+
   const isSelf=editing&&me&&editing.id===me.id;
   /** ids are what the API stores; names are what a person reads. */
   const branchNames=(ids:string[])=>ids.map(id=>branches.find(b=>b.id===id)?.name??id).join(', ');
@@ -1089,12 +1168,27 @@ function StaffPanel({token,onError,me}:{token:string;onError:(m:string|null)=>vo
             <td>{person.role==='OWNER'?'all':person.stores.length?branchNames(person.stores):'all'}</td>
             <td>{person.lastLoginAt?new Date(person.lastLoginAt).toLocaleString():'never'}</td>
             <td><button className="admin__pill" disabled={busy} onClick={()=>toggle(person)}>{person.active?'Active':'Disabled'}</button></td>
-            <td className="admin__row-actions"><button onClick={()=>startEdit(person)}>Edit</button></td>
+            <td className="admin__row-actions">
+              <button onClick={()=>issueLink(person)} disabled={busy||linkBusy===person.id||!person.active}>
+                {linkBusy===person.id?'…':'Reset'}
+              </button>
+              <button onClick={()=>startEdit(person)}>Edit</button>
+            </td>
           </tr>
         ))}
       </tbody>
     </table>
     <p className="admin__muted">Set <code>ADMIN_TOKEN</code> in <code>backend/.env</code> to keep a break-glass owner sign-in for the very first account.</p>
+
+    {link?<Modal title={`Reset link for ${link.name}`} onClose={()=>setLink(null)}>
+      <p>Send this to them. It works once, and expires {new Date(link.expiresAt).toLocaleString()}.</p>
+      <input readOnly value={link.url} aria-label="Reset link" onFocus={e=>e.currentTarget.select()}/>
+      <div className="admin__actions">
+        <button className="btn btn--primary btn--sm" onClick={()=>{void navigator.clipboard?.writeText(link.url);}}>Copy link</button>
+        <button className="btn btn--outline btn--sm" onClick={()=>setLink(null)}>Done</button>
+      </div>
+      <p className="admin__muted">Only a hash is stored, so this link cannot be shown again — issue a new one if it is lost.</p>
+    </Modal>:null}
   </section>;
 }
 

@@ -261,6 +261,21 @@ export const adminCreateStaff = (token: string, body: StaffInput) =>
 export const adminUpdateStaff = (token: string, id: string, body: Partial<StaffInput>) =>
   admin<{ staff: AdminStaff }>(token, `/admin/staff/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
 
+/** Owner-issued, single-use, one hour. Returned once — nothing can read it back. */
+export const adminResetLink = (token: string, id: string) =>
+  admin<{ token: string; expiresAt: string }>(token, `/admin/staff/${id}/reset-link`, { method: 'POST' });
+
+/** Public: whose password is this link for? */
+export const getPasswordReset = (token: string) =>
+  request<{ name: string }>(`/admin/reset/${encodeURIComponent(token)}`);
+
+/** Public: spend the link and set the password. */
+export const submitPasswordReset = (token: string, newPassword: string) =>
+  request<{ ok: true }>(`/admin/reset/${encodeURIComponent(token)}`, {
+    method: 'POST',
+    body: JSON.stringify({ newPassword }),
+  });
+
 export const adminSession = (token?: string) =>
   request<{ enabled: boolean; authenticated: boolean }>('/admin/session', {
     headers: token ? adminAuthHeaders(token) : undefined,
