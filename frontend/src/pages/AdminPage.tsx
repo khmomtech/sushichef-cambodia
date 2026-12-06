@@ -15,6 +15,7 @@ import {
   mediaUrl,
   ApiError,
   API_BASE,
+  adminUpload,fileToBase64,
   type AdminCategory,type AdminItem,type AdminOrder,type AdminArt,type StoreRow,
   type AdminStaff,type AdminRole,type StaffInput,type AdminCustomer,type AdminCustomerDetail,
   type ApiHeroSlide,type HeroSlideInput,type AuditEntry,
@@ -68,6 +69,35 @@ function AdminTopBar({onLock,me}:{onLock?:()=>void;me?:AdminStaff|null}){
 }
 
 const money=(cents:number)=>'$'+(cents/100).toFixed(2);
+
+/**
+ * Pick a photo, store it on the API, put the returned path in the form.
+ *
+ * The bytes are checked server-side (PNG/JPEG/WebP by signature, 4 MB cap), so
+ * this only has to hand over the file and report what came back.
+ */
+function ImageUpload({token,label,onUploaded,onError}:{token:string;label:string;onUploaded:(url:string)=>void;onError:(m:string|null)=>void}){
+  const [busy,setBusy]=useState(false);
+  return <label className="admin__upload">{label}
+    <input
+      type="file"
+      accept="image/png,image/jpeg,image/webp"
+      disabled={busy}
+      onChange={async event=>{
+        const file=event.target.files?.[0];
+        if(!file)return;
+        setBusy(true);onError(null);
+        try{
+          const base64=await fileToBase64(file);
+          const result=await adminUpload(token,{name:file.name,type:file.type,base64});
+          onUploaded(result.url);
+        }catch(error){onError(errorText(error));}
+        finally{setBusy(false);event.target.value='';}
+      }}
+    />
+    <span className="admin__muted">{busy?'Uploading…':'PNG, JPEG or WebP, up to 4 MB.'}</span>
+  </label>;
+}
 
 function errorText(e:unknown):string{
   if(e instanceof ApiError){
@@ -365,6 +395,7 @@ function ItemsPanel({token,onError}:{token:string;onError:(m:string|null)=>void}
         <label>Photo URL
           <input value={form.imageUrl} onChange={e=>setForm({...form,imageUrl:e.target.value})} placeholder="/menu/sn9.png or https://…"/>
         </label>
+        <ImageUpload token={token} label="Upload a photo" onError={onError} onUploaded={url=>setForm(current=>({...current,imageUrl:url}))}/>
         <p className="admin__muted admin__hint">Leave empty and the card shows the category illustration. A mirrored photo lives at <code>/menu/&lt;code&gt;.png</code>; any absolute <code>https://</code> image also works.</p>
         {form.imageUrl.trim()?<img className="admin__thumb is-large" src={mediaUrl(form.imageUrl.trim())??''} alt="Photo preview" onError={e=>{e.currentTarget.style.opacity='0.25';}}/>:null}
         <label className="admin__check"><input type="checkbox" checked={form.available} onChange={e=>setForm({...form,available:e.target.checked})}/> Visible on the site</label>
@@ -1149,6 +1180,7 @@ function SliderPanel({token,onError}:{token:string;onError:(m:string|null)=>void
           <textarea rows={3} value={form.copy} onChange={e=>setForm({...form,copy:e.target.value})}/>
         </label>
         <label>Photo<input value={form.image} onChange={e=>setForm({...form,image:e.target.value})} placeholder="/branding/chefs-table.png or https://…"/></label>
+        <ImageUpload token={token} label="Upload a photo" onError={onError} onUploaded={url=>setForm(current=>({...current,image:url}))}/>
         <label>Photo description<input value={form.imageAlt} onChange={e=>setForm({...form,imageAlt:e.target.value})} placeholder="What the photo shows (screen readers)"/></label>
         <label>Primary button<input value={form.primaryLabel} onChange={e=>setForm({...form,primaryLabel:e.target.value})} placeholder="Order now"/></label>
         <label>Primary link<input value={form.primaryTo} onChange={e=>setForm({...form,primaryTo:e.target.value})} placeholder="/menu"/></label>
@@ -1195,7 +1227,7 @@ function SliderPanel({token,onError}:{token:string;onError:(m:string|null)=>void
           >
             <td className="admin__row-handle" aria-hidden="true">⋮⋮</td>
             <td>{slide.image
-              ? <img className="admin__thumb" src={slide.image} alt=""/>
+              ? <img className="admin__thumb" src={mediaUrl(slide.image)??''} alt=""/>
               : <span className="admin__muted">none</span>}</td>
             <td>
               <strong>{slide.eyebrow}</strong>

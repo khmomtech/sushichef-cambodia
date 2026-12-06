@@ -31,6 +31,9 @@ const BASE = API_BASE;
 export const mediaUrl = (path: string | null | undefined): string | null => {
   if (!path) return null;
   if (/^(https?:)?\/\//i.test(path)) return path;
+  // /branding/ is the storefront's own folder (frontend/public), not an API
+  // asset — rewriting it to the API origin would 404.
+  if (path.startsWith('/branding/')) return path;
   const origin = BASE.replace(/\/api\/?$/, '');
   return origin + (path.startsWith('/') ? path : `/${path}`);
 };
@@ -381,8 +384,31 @@ export const adminCustomers = (token: string, params: { q?: string; limit?: numb
 export const adminCustomer = (token: string, id: string) =>
   admin<AdminCustomerDetail>(token, `/admin/customers/${id}`);
 
-/** One recorded staff change. Order status changes live on the order itself. */
-export type AuditEntry = {
+// ---------- Uploads ----------
+//
+// Photos are sent as base64 JSON: one screen needs an upload, and adding a
+// multipart plugin for that is a dependency plus a second body-size limit.
+
+export const fileToBase64 = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result ?? '');
+      // Data URL is "data:image/png;base64,AAAA…"; the API wants only the tail.
+      resolve(result.includes(',') ? result.slice(result.indexOf(',') + 1) : result);
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('read_failed'));
+    reader.readAsDataURL(file);
+  });
+
+/** Stores the image and returns a path (`/uploads/<file>`) — never an absolute URL. */
+export const adminUpload = (token: string, file: { name: string; type: string; base64: string }) =>
+  admin<{ url: string; bytes: number }>(token, '/admin/uploads', {
+    method: 'POST',
+    body: JSON.stringify({ filename: file.name, contentType: file.type, dataBase64: file.base64 }),
+  });
+
+/** One recorded staff change. Order status changes live on the order itself. */export type AuditEntry = {
   id: string;
   entity: string;
   entityId: string;

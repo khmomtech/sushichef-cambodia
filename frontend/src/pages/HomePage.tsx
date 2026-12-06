@@ -6,7 +6,7 @@ import {MenuCard,type Dish} from '../components/menu/MenuCard';
 import {ProductDetails} from '../components/menu/ProductDetails';
 import {HeroSlider,type HeroSlide} from '../components/home/HeroSlider';
 import {Split} from '../components/home/SplitText';
-import {getMenu,getStores,getHeroSlides,ApiError,type ApiCategory,type ApiItem,type ApiHeroSlide} from '../lib/api';
+import {getMenu,getStores,getHeroSlides,mediaUrl,ApiError,type ApiCategory,type ApiItem,type ApiHeroSlide} from '../lib/api';
 import './HomePage.css';
 
 /**
@@ -128,7 +128,9 @@ function toHeroSlide(slide:ApiHeroSlide,stats:{value:string;label:string}[]):Her
     eyebrow:slide.eyebrow,
     title:slide.title.split('\n').map(line=>line.trim()).filter(Boolean),
     copy:slide.copy,
-    image:slide.image??undefined,
+    // Uploaded photos live on the API (/uploads/…); /branding/ stays on the
+    // storefront origin, which is why mediaUrl leaves that prefix alone.
+    image:mediaUrl(slide.image)??undefined,
     imageAlt:slide.imageAlt??undefined,
     // The `brand` layout's figures are live numbers, never editable copy.
     stats:slide.layout==='brand'?stats:undefined,

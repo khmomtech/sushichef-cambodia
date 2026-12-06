@@ -86,6 +86,8 @@ The API refuses rather than silently doing something destructive:
 | `400 secondary_link_incomplete` | A hero slide has a secondary button with no link, or a link with no text. |
 | `409 last_slide` | The only hero slide cannot be deleted. Switch it off instead. |
 | `400 cannot_disable_self` / `cannot_demote_self` | An owner tried to lock themselves out of staff management. |
+| `413 file_too_large` | A photo over 4 MB. Resize before uploading. |
+| `415 unsupported_image` / `content_type_mismatch` | Only PNG, JPEG and WebP are accepted, and the bytes must match the declared type. |
 
 ## Moving an order
 
@@ -113,10 +115,24 @@ that a non-empty category is refused, checks an invalid order status is refused,
 and confirms the row counts return to their starting values. It writes to the
 development database only.
 
+## Photos
+
+Dish photos and hero-slide photos can be **uploaded** from the panel
+(*Upload a photo* next to the URL field). Files are checked by their bytes (PNG,
+JPEG or WebP; 4 MB max), renamed to `<name>-<random>.<ext>` and stored under
+`backend/public/uploads/`, which is served at `/uploads/<file>`.
+
+What gets saved in the database is that **path**, not an absolute URL, so the
+same row works on localhost, staging and production. The storefront resolves it
+through `mediaUrl()`; `/branding/…` keeps pointing at the storefront's own
+`frontend/public/branding/` folder.
+
+The URL field still accepts `/menu/<code>.png` (the archived supplier photos)
+and any absolute `https://` URL.
+
 ## Still missing
 
-- No image upload: dishes carry the existing `imageKey`/`imageUrl`, hero slides a
-  path under `frontend/public/branding/` or an absolute URL.
+- No image *editing* (crop/resize): the panel stores what it is given.
 - No password reset by email/SMS: an owner sets a new password from **Staff**.
 - The storefront cart is still local state; only the menu, categories, branches,
   orders, customers and homepage slides are wired to the database.
