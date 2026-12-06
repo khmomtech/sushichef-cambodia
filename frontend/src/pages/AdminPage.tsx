@@ -11,12 +11,13 @@ import {
   adminLogin,adminMe,adminStaffList,adminCreateStaff,adminUpdateStaff,
   adminCustomers,adminCustomer,
   adminHeroSlides,adminCreateHeroSlide,adminUpdateHeroSlide,adminDeleteHeroSlide,adminReorderHeroSlides,
+  adminAudit,
   mediaUrl,
   ApiError,
   API_BASE,
   type AdminCategory,type AdminItem,type AdminOrder,type AdminArt,type StoreRow,
   type AdminStaff,type AdminRole,type StaffInput,type AdminCustomer,type AdminCustomerDetail,
-  type ApiHeroSlide,type HeroSlideInput,
+  type ApiHeroSlide,type HeroSlideInput,type AuditEntry,
 } from '../lib/api';
 import {PageArtMotif} from '../components/branding/Motifs';
 import './AdminPage.css';
@@ -99,7 +100,7 @@ function errorText(e:unknown):string{
   return 'Something went wrong.';
 }
 
-type Tab='orders'|'customers'|'items'|'categories'|'branches'|'art'|'slider'|'staff';
+type Tab='orders'|'customers'|'items'|'categories'|'branches'|'art'|'slider'|'staff'|'activity';
 
 /** Which sections a role may open. The server enforces the same split. */
 const TABS:[Tab,string,AdminRole][]=[
@@ -110,6 +111,7 @@ const TABS:[Tab,string,AdminRole][]=[
   ['branches','Branches','MANAGER'],
   ['art','Art','MANAGER'],
   ['slider','Slider','MANAGER'],
+  ['activity','Activity','MANAGER'],
   ['staff','Staff','OWNER'],
 ];
 const RANK:Record<AdminRole,number>={STAFF:1,MANAGER:2,OWNER:3};
@@ -269,6 +271,7 @@ export function AdminPage(){
         {activeTab==='branches'?<BranchesPanel key={`branches-${reloadKey}`} token={token} onError={setNotice}/>:null}
         {activeTab==='art'?<ArtPanel key={`art-${reloadKey}`} token={token} onError={setNotice}/>:null}
         {activeTab==='slider'?<SliderPanel key={`slider-${reloadKey}`} token={token} onError={setNotice}/>:null}
+        {activeTab==='activity'?<ActivityPanel key={`activity-${reloadKey}`} token={token} onError={setNotice}/>:null}
         {activeTab==='staff'?<StaffPanel key={`staff-${reloadKey}`} token={token} onError={setNotice} me={me}/>:null}
       </div>
     </div>
@@ -1214,5 +1217,64 @@ function SliderPanel({token,onError}:{token:string;onError:(m:string|null)=>void
       </tbody>
     </table>
     {!slides.length?<p className="admin__muted">No slides yet — the homepage is using its built-in three.</p>:null}
+  </section>;
+}
+
+// ---------- Activity ----------
+
+const ENTITY_LABELS:Record<string,string>={item:'dish',category:'category',store:'branch',slide:'slide',staff:'person'};
+
+/**
+ * Who changed what, newest first.
+ *
+ * Order status changes are not here — they belong to the order and show in its
+ * detail modal, next to the lines they moved. This is the shop's configuration:
+ * prices, dish visibility, branches, the hero and staff accounts.
+ */
+function ActivityPanel({token,onError}:{token:string;onError:(m:string|null)=>void}){
+  const [entries,setEntries]=useState<AuditEntry[]|null>(null);
+  const [entity,setEntity]=useState('');
+
+  useEffect(()=>{
+    let alive=true;
+    adminAudit(token,200)
+      .then(r=>{if(alive)setEntries(r.entries);})
+      .catch(e=>{if(alive){onError(errorText(e));setEntries([]);}});
+    return ()=>{alive=false;};
+  },[token]);
+
+  const shown=(entries??[]).filter(entry=>!entity||entry.entity===entity);
+
+  return <section className="admin__panel">
+    <div className="admin__panel-head">
+      <h2>Activity</h2>
+      <p>The last 200 changes to the shop's configuration, with who made them. Order status changes appear in the order's own History.</p>
+    </div>
+    <div className="admin__toolbar">
+      <label>Show
+        <select value={entity} onChange={e=>setEntity(e.target.value)}>
+          <option value="">Everything</option>
+          {Object.keys(ENTITY_LABELS).map(key=><option key={key} value={key}>{ENTITY_LABELS[key]}</option>)}
+        </select>
+      </label>
+      <span>{entries===null?'loading…':`${shown.length} shown`}</span>
+    </div>
+    <table className="admin__table">
+      <thead><tr><th>When</th><th>Who</th><th>What</th><th>Change</th></tr></thead>
+      <tbody>
+        {shown.map(entry=>(
+          <tr key={entry.id}>
+            <td className="admin__muted">{new Date(entry.createdAt).toLocaleString()}</td>
+            <td>{entry.actorName}<br/><span className="admin__muted">{entry.actorRole.toLowerCase()}</span></td>
+            <td><span className={'admin__status is-'+(entry.action==='delete'?'cancelled':'confirmed')}>{entry.action}</span>{' '}
+              {ENTITY_LABELS[entry.entity]??entry.entity}</td>
+            <td>{entry.summary}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {entries&&!shown.length
+      ?<p className="admin__muted">{entries.length?'Nothing of that kind yet.':'Nothing recorded yet. Edits made in this panel will appear here.'}</p>
+      :null}
   </section>;
 }

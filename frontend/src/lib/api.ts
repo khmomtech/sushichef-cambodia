@@ -381,6 +381,21 @@ export const adminCustomers = (token: string, params: { q?: string; limit?: numb
 export const adminCustomer = (token: string, id: string) =>
   admin<AdminCustomerDetail>(token, `/admin/customers/${id}`);
 
+/** One recorded staff change. Order status changes live on the order itself. */
+export type AuditEntry = {
+  id: string;
+  entity: string;
+  entityId: string;
+  action: string;
+  summary: string;
+  actorName: string;
+  actorRole: string;
+  createdAt: string;
+};
+
+export const adminAudit = (token: string, limit = 200) =>
+  admin<{ entries: AuditEntry[] }>(token, `/admin/audit?limit=${limit}`);
+
 /** Homepage hero slides. Text lives in the database; the photo is a path or URL. */
 export type ApiHeroSlide = {
   id: string;

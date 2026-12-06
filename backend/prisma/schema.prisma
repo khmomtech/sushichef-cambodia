@@ -374,3 +374,27 @@ model OrderEvent {
 
   @@index([orderId, createdAt])
 }
+
+/// Staff changes to the shop's configuration (menu, branches, slides, staff).
+///
+/// Order status changes have their own table (`OrderEvent`) because they belong
+/// to the order; everything else lands here, one row per write, in the same
+/// transaction as the write it describes.
+model AuditLog {
+  id        String   @id @default(cuid())
+  // item | category | store | slide | staff
+  entity    String   @db.VarChar(20)
+  entityId  String
+  // create | update | delete | reorder
+  action    String   @db.VarChar(10)
+  // Human summary of the change ("Price $6.90 → $7.20"). Ids alone answer
+  // nothing when someone asks what a manager did last Tuesday.
+  summary   String   @db.Text
+  actorId   String
+  actorName String
+  actorRole String   @db.VarChar(10)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}

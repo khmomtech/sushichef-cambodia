@@ -63,6 +63,7 @@ is `403 forbidden_store`, not an empty list — "no orders" is a different answe
 | **Branches** | Add, edit, delete branches including opening/closing/last-order minutes, which are what the API uses to decide whether ordering is open. |
 | **Art** | Seasonal decorations: motif, placements, date window, live/off. |
 | **Slider** | Homepage hero slides: layout, eyebrow, headline lines, copy, photo, buttons, order. Drag a row (or use ↑/↓) to reorder. |
+| **Activity** | The last 200 configuration changes — dishes, categories, branches, slides, staff — with who made them and a readable diff (`Price $6.50 → $6.60`). Order status changes are in the order's own History instead. |
 | **Staff** | Create and edit accounts: name, phone, role, branches, password reset, disable. You cannot demote or disable yourself. |
 
 Every write goes to the same database the storefront reads, so a change in the
@@ -97,6 +98,10 @@ when — **inside the same transaction as the status write**, so a crash cannot
 leave a status nobody is accountable for. Opening the order shows that history;
 the `ADMIN_TOKEN` path records as `ADMIN_TOKEN (owner)`.
 
+Configuration changes (menu, categories, branches, slides, staff) go through
+`audited()` (`backend/src/audit.ts`), which writes an `AuditLog` row in the same
+transaction as the change. Passwords are never logged — only "Password reset".
+
 ## Verifying it
 
 ```bash
@@ -110,8 +115,6 @@ development database only.
 
 ## Still missing
 
-- Audit covers **order status changes** only. Menu/price/branch/slider edits are
-  role-gated but not recorded per person yet.
 - No image upload: dishes carry the existing `imageKey`/`imageUrl`, hero slides a
   path under `frontend/public/branding/` or an absolute URL.
 - No password reset by email/SMS: an owner sets a new password from **Staff**.

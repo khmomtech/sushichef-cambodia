@@ -17,6 +17,7 @@ import {
 import { CANCELLABLE, flowFor } from '../flow';
 import { cancelOrderInTx, TooLateToCancelError } from '../cancel';
 import { notifyOrder } from '../notify';
+import { audited, describeChanges, moneyText } from '../audit';
 
 /**
  * Admin surface: everything the storefront displays, made editable.
@@ -253,16 +254,27 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     const exists = await db.adminUser.findUnique({ where: { phone } });
     if (exists) return reply.code(409).send({ error: 'phone_taken' });
 
-    const created = await db.adminUser.create({
-      data: {
-        name,
-        phone,
-        role,
-        stores: role === 'STAFF' ? stores.join(',') : '',
-        passwordHash: hashPassword(parsed.data.password),
-        active: active ?? true,
-      },
-    });
+    const staffId = `staff_${randomUUID().replace(/-/g, '').slice(0, 10)}`;
+
+    const created = await audited(
+      request.admin as AdminPrincipal,
+      'staff',
+      staffId,
+      'create',
+      `Added ${name} as ${role.toLowerCase()}${stores.length ? ` (${stores.join(', ')})` : ''}`,
+      (tx) =>
+        tx.adminUser.create({
+          data: {
+            id: staffId,
+            name,
+            phone,
+            role,
+            stores: role === 'STAFF' ? stores.join(',') : '',
+            passwordHash: hashPassword(parsed.data.password!),
+            active: active ?? true,
+          },
+        }),
+    );
     return reply.code(201).send({ staff: staffView(created) });
   });
 
@@ -297,17 +309,50 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
       if (clash) return reply.code(409).send({ error: 'phone_taken' });
     }
 
-    const updated = await db.adminUser.update({
-      where: { id: existing.id },
-      data: {
-        ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
-        ...(parsed.data.phone !== undefined ? { phone: parsed.data.phone } : {}),
-        ...(parsed.data.role !== undefined ? { role: parsed.data.role } : {}),
-        ...(parsed.data.stores !== undefined ? { stores: role === 'STAFF' ? stores.join(',') : '' } : {}),
-        ...(parsed.data.active !== undefined ? { active: parsed.data.active } : {}),
-        ...(parsed.data.password ? { passwordHash: hashPassword(parsed.data.password) } : {}),
+    const changes = describeChanges(
+      {
+        name: existing.name,
+        phone: existing.phone,
+        role: existing.role,
+        branches: parseStores(existing.stores).join(',') || 'all',
+        active: existing.active,
       },
-    });
+      {
+        name: parsed.data.name ?? existing.name,
+        phone: parsed.data.phone ?? existing.phone,
+        role: parsed.data.role ?? existing.role,
+        branches:
+          parsed.data.stores !== undefined
+            ? role === 'STAFF'
+              ? stores.join(',') || 'all'
+              : 'all'
+            : parseStores(existing.stores).join(',') || 'all',
+        active: parsed.data.active ?? existing.active,
+      },
+      { branches: 'Branches' },
+    );
+    // Never log the password itself — only that it was reset.
+    const summary = [changes, parsed.data.password ? 'Password reset' : ''].filter(Boolean).join('; ');
+
+    const updated = await audited(
+      request.admin as AdminPrincipal,
+      'staff',
+      existing.id,
+      'update',
+      summary || 'Saved without a change',
+      (tx) =>
+        tx.adminUser.update({
+          where: { id: existing.id },
+          data: {
+            ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
+            ...(parsed.data.phone !== undefined ? { phone: parsed.data.phone } : {}),
+            ...(parsed.data.role !== undefined ? { role: parsed.data.role } : {}),
+            ...(parsed.data.stores !== undefined ? { stores: role === 'STAFF' ? stores.join(',') : '' } : {}),
+            ...(parsed.data.active !== undefined ? { active: parsed.data.active } : {}),
+            ...(parsed.data.password ? { passwordHash: hashPassword(parsed.data.password) } : {}),
+          },
+        }),
+    );
     return { staff: staffView(updated) };
   });
 
@@ -327,6 +372,28 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
       }),
     ]);
     return { categories, items, available, stores, orders, openOrders };
+  });
+
+  // ---------- Audit ----------
+  //
+  // Manager-level: staff can move orders but cannot change the menu, so the
+  // catalogue's history is not theirs to read.
+  app.get('/admin/audit', { preHandler: requireManager }, async (request) => {
+    const parsed = z.object({ limit: z.coerce.number().int().min(1).max(500).optional() }).safeParse(request.query);
+    const limit = (parsed.success ? parsed.data.limit : 200) ?? 200;
+    const entries = await db.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take: limit });
+    return {
+      entries: entries.map((entry) => ({
+        id: entry.id,
+        entity: entry.entity,
+        entityId: entry.entityId,
+        action: entry.action,
+        summary: entry.summary,
+        actorName: entry.actorName,
+        actorRole: entry.actorRole,
+        createdAt: entry.createdAt.toISOString(),
+      })),
+    };
   });
 
   // ---------- Categories ----------
@@ -354,14 +421,17 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     const clash = await db.category.findUnique({ where: { slug } });
     if (clash) return reply.code(409).send({ error: 'slug_taken' });
 
-    const category = await db.category.create({
-      data: {
-        id: `cat_${slug}`,
-        name: parsed.data.name,
-        slug,
-        sortOrder: parsed.data.sortOrder ?? 0,
-      },
-    });
+    const principal = request.admin as AdminPrincipal;
+    const category = await audited(principal, 'category', `cat_${slug}`, 'create', `Added category "${parsed.data.name}"`, (tx) =>
+      tx.category.create({
+        data: {
+          id: `cat_${slug}`,
+          name: parsed.data.name,
+          slug,
+          sortOrder: parsed.data.sortOrder ?? 0,
+        },
+      }),
+    );
     return reply.code(201).send({ category });
   });
 
@@ -387,7 +457,22 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
       data.slug = slug;
     }
 
-    const category = await db.category.update({ where: { id: existing.id }, data });
+    const category = await audited(
+      request.admin as AdminPrincipal,
+      'category',
+      existing.id,
+      'update',
+      describeChanges(
+        { name: existing.name, slug: existing.slug, order: existing.sortOrder },
+        {
+          name: data.name ?? existing.name,
+          slug: data.slug ?? existing.slug,
+          order: data.sortOrder ?? existing.sortOrder,
+        },
+        { order: 'Position' },
+      ) || 'Saved without a change',
+      (tx) => tx.category.update({ where: { id: existing.id }, data }),
+    );
     return { category };
   });
 
@@ -400,8 +485,18 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     // so it is refused rather than silently emptying it.
     if (items > 0) return reply.code(409).send({ error: 'category_not_empty', items });
 
+    const existing = await db.category.findUnique({ where: { id: params.data.id } });
+    if (!existing) return reply.code(404).send({ error: 'not_found' });
+
     try {
-      await db.category.delete({ where: { id: params.data.id } });
+      await audited(
+        request.admin as AdminPrincipal,
+        'category',
+        existing.id,
+        'delete',
+        `Deleted category "${existing.name}"`,
+        (tx) => tx.category.delete({ where: { id: existing.id } }),
+      );
     } catch {
       return reply.code(404).send({ error: 'not_found' });
     }
@@ -433,21 +528,32 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     const category = await db.category.findUnique({ where: { id: parsed.data.categoryId } });
     if (!category) return reply.code(400).send({ error: 'unknown_category' });
 
-    const item = await db.menuItem.create({
-      data: {
-        id: itemId(),
-        name: parsed.data.name,
-        description: parsed.data.description,
-        priceCents: parsed.data.priceCents,
-        pieces: parsed.data.pieces ?? null,
-        imageKey: parsed.data.imageKey ?? 'sushi',
-        imageUrl: parsed.data.imageUrl ?? null,
-        available: parsed.data.available ?? true,
-        sortOrder: parsed.data.sortOrder ?? 0,
-        categoryId: parsed.data.categoryId,
-      },
-      include: { category: true },
-    });
+    const principal = request.admin as AdminPrincipal;
+    // Id up front so the log row can point at the record it created.
+    const id = itemId();
+    const item = await audited(
+      principal,
+      'item',
+      id,
+      'create',
+      `Added "${parsed.data.name}" at ${moneyText(parsed.data.priceCents)}`,
+      (tx) =>
+        tx.menuItem.create({
+          data: {
+            id,
+            name: parsed.data.name,
+            description: parsed.data.description,
+            priceCents: parsed.data.priceCents,
+            pieces: parsed.data.pieces ?? null,
+            imageKey: parsed.data.imageKey ?? 'sushi',
+            imageUrl: parsed.data.imageUrl ?? null,
+            available: parsed.data.available ?? true,
+            sortOrder: parsed.data.sortOrder ?? 0,
+            categoryId: parsed.data.categoryId,
+          },
+          include: { category: true },
+        }),
+    );
     return reply.code(201).send({ item: toItem(item) });
   });
 
@@ -464,11 +570,35 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
       if (!category) return reply.code(400).send({ error: 'unknown_category' });
     }
 
-    const item = await db.menuItem.update({
-      where: { id: existing.id },
-      data: parsed.data,
-      include: { category: true },
-    });
+    // Compare what a person cares about, formatted the way they see it. A diff
+    // of raw ids and cents is not an answer to "what changed?"
+    const principal = request.admin as AdminPrincipal;
+    const summary =
+      describeChanges(
+        {
+          name: existing.name,
+          price: moneyText(existing.priceCents),
+          visible: existing.available,
+          category: existing.categoryId,
+          photo: existing.imageUrl,
+        },
+        {
+          name: parsed.data.name ?? existing.name,
+          price: moneyText(parsed.data.priceCents ?? existing.priceCents),
+          visible: parsed.data.available ?? existing.available,
+          category: parsed.data.categoryId ?? existing.categoryId,
+          photo: parsed.data.imageUrl === undefined ? existing.imageUrl : parsed.data.imageUrl,
+        },
+        { price: 'Price', visible: 'Visible', category: 'Category', photo: 'Photo' },
+      ) || 'Saved without a change';
+
+    const item = await audited(principal, 'item', existing.id, 'update', summary, (tx) =>
+      tx.menuItem.update({
+        where: { id: existing.id },
+        data: parsed.data,
+        include: { category: true },
+      }),
+    );
     return { item: toItem(item) };
   });
 
@@ -481,8 +611,14 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     // than break history, hide it from the menu (`available = false`).
     if (used > 0) return reply.code(409).send({ error: 'item_in_orders', orderItems: used });
 
+    const existing = await db.menuItem.findUnique({ where: { id: params.data.id } });
+    if (!existing) return reply.code(404).send({ error: 'not_found' });
+
+    const principal = request.admin as AdminPrincipal;
     try {
-      await db.menuItem.delete({ where: { id: params.data.id } });
+      await audited(principal, 'item', existing.id, 'delete', `Deleted "${existing.name}"`, (tx) =>
+        tx.menuItem.delete({ where: { id: existing.id } }),
+      );
     } catch {
       return reply.code(404).send({ error: 'not_found' });
     }
@@ -499,13 +635,15 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     const parsed = storeBody.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: 'invalid_request', issues: parsed.error.issues });
 
-    const store = await db.$transaction(async (tx) => {
+    const principal = request.admin as AdminPrincipal;
+    const storeId = randomUUID().replace(/-/g, '').slice(0, 10);
+    const store = await audited(principal, 'store', storeId, 'create', `Added branch "${parsed.data.name}"`, async (tx) => {
       // Only one default at a time; the storefront uses it when the customer has
       // not chosen a branch yet.
       if (parsed.data.isDefault) await tx.store.updateMany({ data: { isDefault: false } });
       return tx.store.create({
         data: {
-          id: randomUUID().replace(/-/g, '').slice(0, 10),
+          id: storeId,
           name: parsed.data.name,
           city: parsed.data.city,
           address: parsed.data.address,
@@ -541,7 +679,40 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
       }
     }
 
-    const store = await db.$transaction(async (tx) => {
+    const minutes = (value: number) => `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
+    const summary =
+      describeChanges(
+        {
+          name: existing.name,
+          address: existing.address,
+          hours: existing.hours,
+          open: minutes(existing.openMinutes),
+          close: minutes(existing.closeMinutes),
+          lastOrder: minutes(existing.lastOrderMinutes),
+          pin: existing.lat !== null && existing.lng !== null ? `${existing.lat}, ${existing.lng}` : null,
+          isDefault: existing.isDefault,
+        },
+        {
+          name: parsed.data.name ?? existing.name,
+          address: parsed.data.address ?? existing.address,
+          hours: parsed.data.hours === undefined ? existing.hours : parsed.data.hours,
+          open: minutes(parsed.data.openMinutes ?? existing.openMinutes),
+          close: minutes(parsed.data.closeMinutes ?? existing.closeMinutes),
+          lastOrder: minutes(parsed.data.lastOrderMinutes ?? existing.lastOrderMinutes),
+          pin:
+            'lat' in parsed.data || 'lng' in parsed.data
+              ? parsed.data.lat !== null && parsed.data.lat !== undefined && parsed.data.lng !== null && parsed.data.lng !== undefined
+                ? `${parsed.data.lat}, ${parsed.data.lng}`
+                : null
+              : existing.lat !== null && existing.lng !== null
+                ? `${existing.lat}, ${existing.lng}`
+                : null,
+          isDefault: parsed.data.isDefault ?? existing.isDefault,
+        },
+        { open: 'Opens', close: 'Closes', lastOrder: 'Last order', pin: 'Pin', isDefault: 'Default' },
+      ) || 'Saved without a change';
+
+    const store = await audited(request.admin as AdminPrincipal, 'store', existing.id, 'update', summary, async (tx) => {
       if (parsed.data.isDefault) {
         await tx.store.updateMany({ where: { id: { not: existing.id } }, data: { isDefault: false } });
       }
@@ -557,8 +728,18 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     const orders = await db.order.count({ where: { storeId: params.data.id } });
     if (orders > 0) return reply.code(409).send({ error: 'store_has_orders', orders });
 
+    const existing = await db.store.findUnique({ where: { id: params.data.id } });
+    if (!existing) return reply.code(404).send({ error: 'not_found' });
+
     try {
-      await db.store.delete({ where: { id: params.data.id } });
+      await audited(
+        request.admin as AdminPrincipal,
+        'store',
+        existing.id,
+        'delete',
+        `Deleted branch "${existing.name}"`,
+        (tx) => tx.store.delete({ where: { id: existing.id } }),
+      );
     } catch {
       return reply.code(404).send({ error: 'not_found' });
     }
