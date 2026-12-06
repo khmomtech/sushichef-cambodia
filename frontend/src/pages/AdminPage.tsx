@@ -60,7 +60,7 @@ function AdminTopBar({onLock,me,onPassword}:{onLock?:()=>void;me?:AdminStaff|nul
       <div className="admin__top-actions">
         {me?<span className="admin__who">
           <strong>{me.name}</strong>
-          <span className="admin__muted">{me.role.toLowerCase()}{me.stores.length?` · ${me.stores.join(', ')}`:''}</span>
+          <span className="admin__muted">{me.role.toLowerCase()}{me.stores.length?` · ${(me.storeNames?.length?me.storeNames:me.stores).join(', ')}`:''}</span>
         </span>:null}
         <Link to="/" className="admin__top-link">View storefront ↗</Link>
         {me&&!me.viaToken&&onPassword?<button className="admin__top-link admin__top-button" onClick={onPassword}>Password</button>:null}
@@ -150,6 +150,8 @@ const TABS:[Tab,string,AdminRole][]=[
   ['staff','Staff','OWNER'],
 ];
 const RANK:Record<AdminRole,number>={STAFF:1,MANAGER:2,OWNER:3};
+/** Tabs whose changes apply to every branch — `requireGlobalManager` on the API. */
+const SITE_WIDE=new Set<Tab>(['items','categories','branches','art','slider']);
 const storedStaff=():AdminStaff|null=>{
   try{const raw=sessionStorage.getItem(STAFF_KEY);return raw?JSON.parse(raw) as AdminStaff:null;}catch{return null;}
 };
@@ -299,7 +301,14 @@ export function AdminPage(){
     </div>;
   }
 
-  const visibleTabs=TABS.filter(([, , min])=>RANK[me?.role??'STAFF']>=RANK[min]);
+  // A manager with branches is a branch manager: the server refuses the
+  // site-wide sections, so the sidebar must not offer them.
+  const branchScoped=(me?.stores.length??0)>0;
+  const visibleTabs=TABS.filter(([key,,min])=>{
+    if(RANK[me?.role??'STAFF']<RANK[min])return false;
+    if(branchScoped&&SITE_WIDE.has(key))return false;
+    return true;
+  });
   const activeTab=visibleTabs.some(([key])=>key===tab)?tab:visibleTabs[0][0];
 
   return <div className="admin">
@@ -320,7 +329,7 @@ export function AdminPage(){
           {notice}{' '}
           <button type="button" className="btn btn--outline btn--sm" onClick={()=>{setNotice(null);setReloadKey(k=>k+1);}}>Retry</button>
         </p>:null}
-        {activeTab==='orders'?<OrdersPanel key={`orders-${reloadKey}`} token={token} onError={setNotice} staffStores={me?.role==='STAFF'?(me.stores):[]} canCancel={(me?.role??'STAFF')!=='STAFF'}/>:null}
+        {activeTab==='orders'?<OrdersPanel key={`orders-${reloadKey}`} token={token} onError={setNotice} staffStores={me?.stores.length?me.stores:[]} canCancel={(me?.role??'STAFF')!=='STAFF'}/>:null}
         {activeTab==='customers'?<CustomersPanel key={`customers-${reloadKey}`} token={token} onError={setNotice} scoped={me?.role==='STAFF'}/>:null}
         {activeTab==='items'?<ItemsPanel key={`items-${reloadKey}`} token={token} onError={setNotice}/>:null}
         {activeTab==='categories'?<CategoriesPanel key={`categories-${reloadKey}`} token={token} onError={setNotice}/>:null}
@@ -632,6 +641,9 @@ function OrdersPanel({token,onError,staffStores=[],canCancel=true}:{token:string
   const [storeId,setStoreId]=useState('');
   const [busy,setBusy]=useState(false);
   const [open,setOpen]=useState<AdminOrder|null>(null);
+  // Non-empty = this login is tied to these branches (a staff account, or a
+  // branch manager). The server clamps either way; the picker just should not
+  // offer a branch the caller will get a 403 for.
   const locked=staffStores.length>0;
 
   const load=async()=>{
@@ -1025,11 +1037,13 @@ function StaffPanel({token,onError,me}:{token:string;onError:(m:string|null)=>vo
   };
 
   const isSelf=editing&&me&&editing.id===me.id;
+  /** ids are what the API stores; names are what a person reads. */
+  const branchNames=(ids:string[])=>ids.map(id=>branches.find(b=>b.id===id)?.name??id).join(', ');
 
   return <section className="admin__panel">
     <div className="admin__panel-head">
       <h2>Staff</h2>
-      <p>Who can open this panel, and what they may do. Branch staff only see their own branch's orders and cannot cancel, edit prices or delete records.</p>
+      <p>Who can open this panel, and what they may do. Staff run orders at their branch; a manager with branches runs that branch (including cancelling); site-wide settings stay with the owner.</p>
     </div>
     <div className="admin__card">
       <h3>{editing?`Edit ${editing.name}`:'Add a person'}</h3>
@@ -1072,7 +1086,7 @@ function StaffPanel({token,onError,me}:{token:string;onError:(m:string|null)=>vo
           <tr key={person.id}>
             <td><strong>{person.name}</strong><br/><span className="admin__muted">{person.phone}</span></td>
             <td>{person.role.toLowerCase()}</td>
-            <td>{person.role==='STAFF'?(person.stores.join(', ')||'—'):'all'}</td>
+            <td>{person.role==='OWNER'?'all':person.stores.length?branchNames(person.stores):'all'}</td>
             <td>{person.lastLoginAt?new Date(person.lastLoginAt).toLocaleString():'never'}</td>
             <td><button className="admin__pill" disabled={busy} onClick={()=>toggle(person)}>{person.active?'Active':'Disabled'}</button></td>
             <td className="admin__row-actions"><button onClick={()=>startEdit(person)}>Edit</button></td>

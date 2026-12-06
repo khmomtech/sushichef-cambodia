@@ -42,8 +42,16 @@ const slugify = (value: string) =>
 
 const itemId = () => `item_${randomUUID().replace(/-/g, '').slice(0, 8)}`;
 
-/** phone → recent failed panel logins. Per process; a restart clears it. */
+/** `phone → recent failed panel logins. Per process; a restart clears it. */
 const loginFailures = new Map<string, { count: number; since: number }>();
+
+/** Branch ids in, branch names out, in the same order; an unknown id stays as-is. */
+async function storeNamesFor(ids: string[]): Promise<string[]> {
+  if (!ids.length) return [];
+  const rows = await db.store.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } });
+  const byId = new Map(rows.map((row) => [row.id, row.name]));
+  return ids.map((id) => byId.get(id) ?? id);
+}
 
 /**
  * The staff half of an order's history. Written in the same transaction as the
@@ -150,6 +158,8 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
         name: principal.name,
         role: principal.role,
         stores: principal.stores,
+        // The bar says "BKK1", not "bkk1".
+        storeNames: await storeNamesFor(principal.stores),
         viaToken: principal.viaToken,
       },
     };
@@ -193,6 +203,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
 
     await db.adminUser.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
     const role = user.role as 'STAFF' | 'MANAGER' | 'OWNER';
+    const stores = parseStores(user.stores);
     return {
       // pv = the password version this session belongs to (see principalOf).
       token: app.jwt.sign(
@@ -203,7 +214,8 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
         id: user.id,
         name: user.name,
         role,
-        stores: parseStores(user.stores),
+        stores,
+        storeNames: await storeNamesFor(stores),
         viaToken: false,
       },
     };
