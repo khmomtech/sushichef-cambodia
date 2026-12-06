@@ -46,6 +46,15 @@
   max-width: 520px;
 }
 
+/* Everything on this page is a short row: a three-field details table, an order
+   whose total sat ~950px from its code, a 46ch danger note. At the site's
+   1168px container those rows read as a spreadsheet with empty ends, so the
+   column keeps an 880px measure while staying flush with the header's left
+   edge. The gate is narrower still (520). */
+.account > .container > * {
+  max-width: 880px;
+}
+
 /* `.container` wins on source order (AccountPage.css loads before
    redesign.css), so the gate silently stretched to 1240px and a single phone
    field spanned the page. Two classes out-specify `.container`. */
