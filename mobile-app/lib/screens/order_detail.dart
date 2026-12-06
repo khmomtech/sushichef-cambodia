@@ -2,35 +2,39 @@ import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../api.dart';
+import '../i18n.dart';
 import '../realtime.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
+// `label` and `hint` hold **string keys**, not text: the same status reads
+// differently per flow (READY is "Ready for pickup" for pickup, "Packed" for
+// delivery), so the wording is resolved at render time in the app's language.
 const _pickupFlow = <({String status, String label, String icon, String hint})>[
   (
     status: 'CONFIRMED',
-    label: 'Order confirmed',
+    label: 'status.CONFIRMED',
     icon: 'receipt',
-    hint: 'The store has your order.',
+    hint: 'flow.hint.hasOrder',
   ),
   (
     status: 'PREPARING',
-    label: 'In the kitchen',
+    label: 'status.PREPARING',
     icon: 'preparing',
-    hint: 'Our chefs are rolling it now.',
+    hint: 'flow.hint.rolling',
   ),
   (
     status: 'READY',
-    label: 'Ready for pickup',
+    label: 'status.READY',
     icon: 'ready',
-    hint: 'Come to the counter and show your code.',
+    hint: 'flow.hint.showCode',
   ),
   (
     status: 'COMPLETED',
-    label: 'Collected',
+    label: 'flow.collected',
     icon: 'delivered',
-    hint: 'Enjoy — thanks for ordering.',
+    hint: 'flow.hint.enjoy',
   ),
 ];
 
@@ -38,33 +42,33 @@ const _deliveryFlow =
     <({String status, String label, String icon, String hint})>[
       (
         status: 'CONFIRMED',
-        label: 'Order confirmed',
+        label: 'status.CONFIRMED',
         icon: 'receipt',
-        hint: 'The store has your order.',
+        hint: 'flow.hint.hasOrder',
       ),
       (
         status: 'PREPARING',
-        label: 'In the kitchen',
+        label: 'status.PREPARING',
         icon: 'preparing',
-        hint: 'Our chefs are rolling it now.',
+        hint: 'flow.hint.rolling',
       ),
       (
         status: 'READY',
-        label: 'Packed',
+        label: 'flow.packed',
         icon: 'ready',
-        hint: 'Waiting for the rider.',
+        hint: 'flow.hint.riderWaiting',
       ),
       (
         status: 'DELIVERING',
-        label: 'On the way',
+        label: 'status.DELIVERING',
         icon: 'delivery',
-        hint: 'Your rider is heading over.',
+        hint: 'flow.hint.riderHeading',
       ),
       (
         status: 'COMPLETED',
-        label: 'Delivered',
+        label: 'flow.delivered',
         icon: 'delivered',
-        hint: 'Enjoy — thanks for ordering.',
+        hint: 'flow.hint.enjoy',
       ),
     ];
 
@@ -134,7 +138,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Cancel this order?', style: AppText.title),
+        title: Text(
+          tr('order.cancelTitle', context.appLang),
+          style: AppText.title,
+        ),
         content: Text(
           '${order.code} will be cancelled and any wallet payment refunded.',
           style: AppText.body,
@@ -201,7 +208,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       title: 'Order unavailable',
                       message: _error!,
                       action: OutlineButton(
-                        label: 'Retry',
+                        label: tr('orders.retry', context.appLang),
                         onPressed: _load,
                         expand: false,
                       ),
@@ -220,7 +227,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 else
                   _Timeline(order: order),
                 const Hairline(vertical: 18),
-                Text('YOUR ORDER', style: AppText.displayMd),
+                Text(
+                  tr('order.detailTitle', context.appLang),
+                  style: AppText.displayMd,
+                ),
                 const SizedBox(height: 8),
                 for (final line in order.items)
                   Padding(
@@ -261,17 +271,23 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     ),
                   ),
                 const Hairline(vertical: 12),
-                _summaryRow('Subtotal', formatMoney(order.subtotalCents)),
+                _summaryRow(
+                  tr('cart.subtotal', context.appLang),
+                  formatMoney(order.subtotalCents),
+                ),
                 const SizedBox(height: 6),
                 _summaryRow(
-                  'Delivery fee',
+                  tr('cart.deliveryFee', context.appLang),
                   formatMoney(order.deliveryFeeCents),
                 ),
                 const SizedBox(height: 6),
-                _summaryRow('Tax', formatMoney(order.taxCents)),
+                _summaryRow(
+                  tr('cart.tax', context.appLang),
+                  formatMoney(order.taxCents),
+                ),
                 const SizedBox(height: 10),
                 _summaryRow(
-                  'Total',
+                  tr('cart.total', context.appLang),
                   formatMoney(order.totalCents),
                   emphasis: true,
                 ),
@@ -297,18 +313,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 if (order.address != null)
                   _InfoRow(
                     icon: 'delivery',
-                    label: 'Deliver to',
+                    label: tr('order.deliverTo', context.appLang),
                     value: order.address!,
                   ),
                 _InfoRow(
                   icon: order.isPickup ? 'pickup' : 'delivery',
-                  label: order.isPickup ? 'Pickup order' : 'Delivery order',
+                  label: order.isPickup
+                      ? tr('order.pickupOrder', context.appLang)
+                      : tr('order.deliveryOrder', context.appLang),
                   value: formatDateTime(order.createdAt),
                 ),
                 if (order.note != null && order.note!.trim().isNotEmpty)
                   _InfoRow(
                     icon: 'kitchen',
-                    label: 'Kitchen note',
+                    label: tr('order.kitchenNote', context.appLang),
                     value: order.note!,
                   ),
                 const SizedBox(height: 20),
@@ -385,7 +403,7 @@ class _SuccessBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Follow the status below — it updates as your order moves.',
+                  tr('order.followStatus', context.appLang),
                   style: AppText.ui(
                     12.5,
                     400,
@@ -415,7 +433,9 @@ class _OrderHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                order.isPickup ? 'PICKUP' : 'DELIVERY',
+                order.isPickup
+                    ? tr('cart.pickup', context.appLang).toUpperCase()
+                    : tr('cart.delivery', context.appLang).toUpperCase(),
                 style: AppText.eyebrow.copyWith(color: AppColors.plum700),
               ),
               const SizedBox(height: 4),
@@ -518,7 +538,7 @@ class _TimelineStep extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    step.label,
+                    tr(step.label, context.appLang),
                     style: AppText.ui(
                       14,
                       current ? 600 : 500,
@@ -527,7 +547,10 @@ class _TimelineStep extends StatelessWidget {
                   ),
                   if (current) ...[
                     const SizedBox(height: 2),
-                    Text(step.hint, style: AppText.caption),
+                    Text(
+                      tr(step.hint, context.appLang),
+                      style: AppText.caption,
+                    ),
                   ],
                 ],
               ),
@@ -582,7 +605,10 @@ class _PickupCodeCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Show this at the counter', style: AppText.titleSm),
+                Text(
+                  tr('order.showCode', context.appLang),
+                  style: AppText.titleSm,
+                ),
                 const SizedBox(height: 4),
                 Text(
                   order.code,
@@ -594,7 +620,7 @@ class _PickupCodeCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Staff scan it to hand over your order.',
+                  tr('order.showCodeHint', context.appLang),
                   style: AppText.caption,
                 ),
               ],
@@ -628,7 +654,10 @@ class _CancelledCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Order cancelled', style: AppText.titleSm),
+                Text(
+                  tr('order.cancelledTitle', context.appLang),
+                  style: AppText.titleSm,
+                ),
                 const SizedBox(height: 2),
                 Text(
                   order.paidWithBalance

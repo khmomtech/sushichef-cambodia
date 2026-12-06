@@ -146,9 +146,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   icon: 'orders',
                   title: _segment == 0
                       ? 'Nothing on the way'
-                      : 'No past orders',
+                      : tr('orders.emptyPast', context.appLang),
                   message: _segment == 0
-                      ? 'Your active orders will show up here.'
+                      ? tr('orders.emptyActive', context.appLang)
                       : 'Completed orders will collect here for quick reordering.',
                 );
               }
@@ -203,7 +203,9 @@ class _Segmented extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 9),
                     child: Center(
                       child: Text(
-                        i == 0 ? 'Active' : 'Past',
+                        i == 0
+                            ? tr('orders.active', context.appLang)
+                            : tr('orders.past', context.appLang),
                         style: AppText.ui(
                           13.5,
                           600,
@@ -298,7 +300,7 @@ class _OrderCard extends StatelessWidget {
                     ),
                   if (order.isActive)
                     TextAction(
-                      'Track order',
+                      tr('orders.track', context.appLang),
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(

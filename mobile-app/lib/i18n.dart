@@ -178,12 +178,86 @@ const Map<String, Map<Lang, String>> appStrings = {
   },
 
   // Orders.
+  'order.detailTitle': {Lang.en: 'YOUR ORDER', Lang.km: 'ការបញ្ជាទិញរបស់អ្នក'},
+  'order.deliverTo': {Lang.en: 'Deliver to', Lang.km: 'ដឹកជូនទៅ'},
+  'order.pickupOrder': {Lang.en: 'Pickup order', Lang.km: 'ការបញ្ជាទិញមកយក'},
+  'order.deliveryOrder': {
+    Lang.en: 'Delivery order',
+    Lang.km: 'ការបញ្ជាទិញដឹកជញ្ជូន',
+  },
+  'order.kitchenNote': {
+    Lang.en: 'Kitchen note',
+    Lang.km: 'កំណត់សម្គាល់ផ្ទះបាយ',
+  },
+  'order.cancelTitle': {
+    Lang.en: 'Cancel this order?',
+    Lang.km: 'បោះបង់ការបញ្ជាទិញនេះ?',
+  },
+  'order.showCode': {
+    Lang.en: 'Show this at the counter',
+    Lang.km: 'បង្ហាញនេះនៅបញ្ជរ',
+  },
+  'order.showCodeHint': {
+    Lang.en: 'Staff scan it to hand over your order.',
+    Lang.km: 'បុគ្គលិកស្កេនវាដើម្បីប្រគល់ការបញ្ជាទិញរបស់អ្នក។',
+  },
+  'order.cancelledTitle': {
+    Lang.en: 'Order cancelled',
+    Lang.km: 'បានបោះបង់ការបញ្ជាទិញ',
+  },
+  'order.followStatus': {
+    Lang.en: 'Follow the status below — it updates as your order moves.',
+    Lang.km:
+        'តាមដានស្ថានភាពខាងក្រោម — វានឹងប្តូរនៅពេលការបញ្ជាទិញរបស់អ្នកផ្លាស់ទី។',
+  },
+
+  // Order timeline. Separate from `status.*` because the same status reads
+  // differently in the two flows (READY is "Ready for pickup" for pickup and
+  // "Packed" for delivery), and each step carries its own hint.
+  'flow.collected': {Lang.en: 'Collected', Lang.km: 'បានមកយក'},
+  'flow.packed': {Lang.en: 'Packed', Lang.km: 'បានវេចខ្ចប់'},
+  'flow.delivered': {Lang.en: 'Delivered', Lang.km: 'បានដឹកជូន'},
+  'flow.hint.hasOrder': {
+    Lang.en: 'The store has your order.',
+    Lang.km: 'ហាងបានទទួលការបញ្ជាទិញរបស់អ្នកហើយ។',
+  },
+  'flow.hint.rolling': {
+    Lang.en: 'Our chefs are rolling it now.',
+    Lang.km: 'ចុងភៅរបស់យើងកំពុងធ្វើវាឥឡូវនេះ។',
+  },
+  'flow.hint.showCode': {
+    Lang.en: 'Come to the counter and show your code.',
+    Lang.km: 'មកកាន់បញ្ជរ ហើយបង្ហាញកូដរបស់អ្នក។',
+  },
+  'flow.hint.enjoy': {
+    Lang.en: 'Enjoy — thanks for ordering.',
+    Lang.km: 'សូមអរគុណសម្រាប់ការបញ្ជាទិញ។',
+  },
+  'flow.hint.riderWaiting': {
+    Lang.en: 'Waiting for the rider.',
+    Lang.km: 'កំពុងរង់ចាំអ្នកដឹក។',
+  },
+  'flow.hint.riderHeading': {
+    Lang.en: 'Your rider is heading over.',
+    Lang.km: 'អ្នកដឹកកំពុងមករកអ្នក។',
+  },
   'home.orderStatus': {
     Lang.en: 'Your order is {status}',
     Lang.km: 'ការបញ្ជាទិញរបស់អ្នកឺ {status}',
   },
   'orders.title': {Lang.en: 'YOUR ORDERS', Lang.km: 'ការបញ្ជាទិញរបស់អ្នក'},
   'orders.retry': {Lang.en: 'Try again', Lang.km: 'ព្យាយាមម្តងទៀត'},
+  'orders.active': {Lang.en: 'Active', Lang.km: 'សកម្ម'},
+  'orders.past': {Lang.en: 'Past', Lang.km: 'កន្លងមក'},
+  'orders.track': {Lang.en: 'Track order', Lang.km: 'តាមដានការបញ្ជាទិញ'},
+  'orders.emptyActive': {
+    Lang.en: 'Your active orders will show up here.',
+    Lang.km: 'ការបញ្ជាទិញសកម្មរបស់អ្នកនឹងបង្ហាញនៅទីនេះ។',
+  },
+  'orders.emptyPast': {
+    Lang.en: 'No past orders',
+    Lang.km: 'គ្មានការបញ្ជាទិញកន្លងមក',
+  },
 
   // Short status chips in the order list.
   'pill.CONFIRMED': {Lang.en: 'Confirmed', Lang.km: 'បានបញ្ជាក់'},
