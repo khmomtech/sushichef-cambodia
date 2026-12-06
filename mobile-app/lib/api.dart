@@ -4,6 +4,8 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import 'i18n.dart';
+
 /// Where the API lives. Override with:
 ///   flutter run --dart-define=API_BASE=http://192.168.1.21:4000
 ///
@@ -175,16 +177,22 @@ class CategoryModel {
     required this.id,
     required this.name,
     required this.slug,
+    this.nameKm,
   });
 
   final String id;
   final String name;
+
+  /// Khmer name, or null when this category has not been translated. The API
+  /// always sends both languages; the client picks, so no `?lang=` round trip.
+  final String? nameKm;
   final String slug;
 
   factory CategoryModel.fromJson(Map<String, dynamic> json) {
     return CategoryModel(
       id: json['id'] as String,
       name: json['name'] as String,
+      nameKm: json['nameKm'] as String?,
       slug: json['slug'] as String,
     );
   }
@@ -199,6 +207,9 @@ class MenuItemModel {
     required this.imageKey,
     required this.categorySlug,
     required this.categoryName,
+    this.nameKm,
+    this.descriptionKm,
+    this.categoryNameKm,
     this.pieces,
     this.imageUrl,
   });
@@ -206,34 +217,52 @@ class MenuItemModel {
   final String id;
   final String name;
   final String description;
+
+  /// Khmer name/description. Null or blank means this dish is not translated
+  /// yet and the English one is shown (see `localized` in i18n.dart).
+  final String? nameKm;
+  final String? descriptionKm;
   final int priceCents;
   final String imageKey;
   final String categorySlug;
   final String categoryName;
+  final String? categoryNameKm;
   final int? pieces;
 
   /// Server-relative photo path, e.g. `/menu/sn9.png`. Null when no photo of
   /// this dish was archived — the UI falls back to the brand glyph.
   final String? imageUrl;
 
-  /// "8 pieces · Salmon, avocado"
-  String get subtitle {
-    final parts = <String>[if (pieces != null) '$pieces pieces', description];
+  /// "8 pieces · Salmon, avocado", in the language asked for.
+  ///
+  /// The unit word lives in `i18n.dart` rather than being concatenated here, so
+  /// Khmer can put its own word after the number without a second format.
+  String subtitleIn(Lang lang) {
+    final parts = <String>[
+      if (pieces != null) '$pieces ${tr('unit.pieces', lang)}',
+      localized(description, descriptionKm, lang),
+    ];
     return parts.join(' · ');
   }
+
+  /// English subtitle, for callers with no language to hand (notifications).
+  String get subtitle => subtitleIn(Lang.en);
 
   factory MenuItemModel.fromJson(Map<String, dynamic> json) {
     final category = json['category'] as Map<String, dynamic>? ?? const {};
     return MenuItemModel(
       id: json['id'] as String,
       name: json['name'] as String,
+      nameKm: json['nameKm'] as String?,
       description: json['description'] as String? ?? '',
+      descriptionKm: json['descriptionKm'] as String?,
       priceCents: json['priceCents'] as int,
       pieces: json['pieces'] as int?,
       imageKey: json['imageKey'] as String? ?? 'sushi',
       imageUrl: json['imageUrl'] as String?,
       categorySlug: category['slug'] as String? ?? '',
       categoryName: category['name'] as String? ?? '',
+      categoryNameKm: category['nameKm'] as String?,
     );
   }
 }

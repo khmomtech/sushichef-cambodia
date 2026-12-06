@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../i18n.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -67,7 +68,7 @@ class _MenuScreenState extends State<MenuScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const BrandBar(page: 'menu'),
-              Text('FIND YOUR FAVORITE.', style: AppText.displayXl),
+              Text(app.t('menu.title'), style: AppText.displayXl),
               const SizedBox(height: 12),
               Container(
                 decoration: BoxDecoration(
@@ -87,7 +88,7 @@ class _MenuScreenState extends State<MenuScreen> {
                         onChanged: _onQueryChanged,
                         style: AppText.ui(14.5, 400),
                         decoration: InputDecoration(
-                          hintText: 'Try salmon or tempura',
+                          hintText: app.t('menu.searchHint'),
                           hintStyle: AppText.bodySm,
                           border: InputBorder.none,
                           contentPadding: const EdgeInsets.symmetric(
@@ -140,7 +141,7 @@ class _MenuScreenState extends State<MenuScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   children: [
                     _CategoryChip(
-                      label: 'All',
+                      label: app.t('menu.all'),
                       selected: _categorySlug == null,
                       onTap: () {
                         _categorySlug = null;
@@ -149,7 +150,9 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                     for (final category in categories)
                       _CategoryChip(
-                        label: category.name,
+                        // The API sends both names, so the chip follows the app's
+                        // language with no refetch.
+                        label: app.place(category.name, category.nameKm),
                         selected: _categorySlug == category.slug,
                         onTap: () {
                           _categorySlug = category.slug;
@@ -245,7 +248,12 @@ class _MenuScreenState extends State<MenuScreen> {
                       quantity: app.cart.quantityOf(item.id),
                       onAdd: () {
                         app.cart.add(item);
-                        showAppSnack(context, '${item.name} added to cart');
+                        showAppSnack(
+                          context,
+                          fill(app.t('menu.added'), {
+                            'name': app.place(item.name, item.nameKm),
+                          }),
+                        );
                       },
                       onOpen: () => showItemSheet(context, item),
                     );
@@ -319,6 +327,7 @@ class _MenuRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
     // Price 0 means the menu publishes no price for this item (Sushi Cake) —
     // it can be viewed but not added to a cart.
     final priced = item.priceCents > 0;
@@ -336,9 +345,13 @@ class _MenuRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(item.name, style: AppText.title),
+                  Text(app.place(item.name, item.nameKm), style: AppText.title),
                   const SizedBox(height: 3),
-                  Text(item.subtitle, style: AppText.caption, maxLines: 2),
+                  Text(
+                    item.subtitleIn(app.lang),
+                    style: AppText.caption,
+                    maxLines: 2,
+                  ),
                   const SizedBox(height: 6),
                   Row(
                     children: [

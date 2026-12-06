@@ -191,7 +191,10 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
                 constraints: const BoxConstraints(maxWidth: 520),
                 child: Column(
                   children: [
-                    const _OfflineBar(),
+                    // Not const: an identical widget would be reused as-is on a
+                    // language switch, and Flutter skips rebuilding it — which
+                    // left this strip speaking English under a Khmer app.
+                    _OfflineBar(),
                     Expanded(
                       child: IndexedStack(index: _index, children: screens),
                     ),
@@ -293,6 +296,7 @@ class _OfflineBar extends StatelessWidget {
       valueListenable: ConnectionMonitor.instance,
       builder: (context, offline, _) {
         if (!offline) return const SizedBox.shrink();
+        final app = AppScope.of(context);
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Container(
@@ -305,13 +309,11 @@ class _OfflineBar extends StatelessWidget {
               children: [
                 const Icon(Icons.cloud_off, size: 18, color: AppColors.danger),
                 const SizedBox(width: 10),
-                const Expanded(
-                  child: Text('Offline — showing what was already loaded.'),
-                ),
+                Expanded(child: Text(app.t('offline.message'))),
                 TextButton(
                   onPressed: () =>
                       unawaited(ConnectionMonitor.instance.probe()),
-                  child: const Text('Retry'),
+                  child: Text(app.t('offline.retry')),
                 ),
               ],
             ),
@@ -376,16 +378,19 @@ class _BottomBar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onSelect;
 
-  static const _tabs = <({String icon, String label})>[
-    (icon: 'home', label: 'Home'),
-    (icon: 'menu', label: 'Menu'),
-    (icon: 'orders', label: 'Orders'),
-    (icon: 'rewards', label: 'Rewards'),
-    (icon: 'account', label: 'Account'),
+  /// Keys, not text: the label is resolved in [build] so a language switch does
+  /// not need a new list.
+  static const _tabs = <({String icon, String key})>[
+    (icon: 'home', key: 'nav.home'),
+    (icon: 'menu', key: 'nav.menu'),
+    (icon: 'orders', key: 'nav.orders'),
+    (icon: 'rewards', key: 'nav.rewards'),
+    (icon: 'account', key: 'nav.account'),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.surface,
@@ -398,7 +403,7 @@ class _BottomBar extends StatelessWidget {
             Expanded(
               child: _TabButton(
                 icon: _tabs[i].icon,
-                label: _tabs[i].label,
+                label: app.t(_tabs[i].key),
                 selected: index == i,
                 onTap: () => onSelect(i),
               ),
@@ -452,12 +457,19 @@ class _TabButton extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 1),
-            Text(
-              label,
-              style: AppText.ui(
-                10.5,
-                selected ? 600 : 500,
-                color: selected ? AppColors.plum700 : AppColors.inkMuted,
+            // Khmer tab words are wider than their English equivalents
+            // ("បញ្ជាទិញ" vs "Orders") and there is only ~72dp per tab at 360dp,
+            // so the label scales down instead of clipping its last glyph.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: AppText.ui(
+                  10.5,
+                  selected ? 600 : 500,
+                  color: selected ? AppColors.plum700 : AppColors.inkMuted,
+                ),
               ),
             ),
           ],

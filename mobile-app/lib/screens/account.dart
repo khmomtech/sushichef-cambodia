@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
 import '../art.dart';
+import '../i18n.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -234,16 +235,29 @@ class _AccountScreenState extends State<AccountScreen> {
             const BrandBar(page: 'account'),
             Row(
               children: [
-                Expanded(child: Text('ACCOUNT', style: AppText.displayXl)),
+                Expanded(
+                  child: Text(app.t('account.title'), style: AppText.displayXl),
+                ),
                 // No settings glyph here: the atlas `settings` mark is a solid
                 // silhouette at 22px and it had no tap target, so it read as a
                 // broken button. The rows below are the settings.
               ],
             ),
             const SizedBox(height: 14),
-            if (user == null)
-              _GuestCard(onSignIn: _signIn, showDevHint: _devCode)
-            else
+            if (user == null) ...[
+              _GuestCard(onSignIn: _signIn, showDevHint: _devCode),
+              const SizedBox(height: 18),
+              // Deliberately before sign-in: a customer who reads only Khmer has
+              // to be able to switch *before* meeting an English login screen,
+              // otherwise the language list inside _signedIn is unreachable to
+              // exactly the person who needs it.
+              _SettingsRow(
+                icon: 'settings',
+                label: app.t('account.language'),
+                value: app.lang.label,
+                onTap: () => _pickLanguage(context),
+              ),
+            ] else
               ..._signedIn(user, app),
             const SizedBox(height: 20),
             const _DecorationsSwitch(),
@@ -538,6 +552,12 @@ class _AccountScreenState extends State<AccountScreen> {
         label: 'Order history',
         value: 'In the Orders tab',
       ),
+      _SettingsRow(
+        icon: 'settings',
+        label: app.t('account.language'),
+        value: app.lang.label,
+        onTap: () => _pickLanguage(context),
+      ),
       // The bot is the support channel that actually exists. A made-up address
       // was worse than no row: the customer would write into nothing.
       _SettingsRow(
@@ -571,6 +591,37 @@ class _AccountScreenState extends State<AccountScreen> {
 
   /// The support bot the restaurant actually runs (`@sushichef_ops_bot`).
   /// Opening it beats a mail address nobody reads.
+  /// Two labelled rows rather than a toggle.
+  ///
+  /// Each option is written in its own language ("English" / "ខ្មែរ"), so a
+  /// Khmer speaker does not have to read an English label to find Khmer — and
+  /// the current choice is shown with a tick, not implied by the button state.
+  Future<void> _pickLanguage(BuildContext context) async {
+    final app = AppScope.of(context);
+    final picked = await showModalBottomSheet<Lang>(
+      context: context,
+      backgroundColor: AppColors.paper,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            for (final lang in Lang.values)
+              ListTile(
+                title: Text(lang.label, style: AppText.ui(15, 600)),
+                trailing: lang == app.lang
+                    ? const Icon(Icons.check, color: AppColors.plum700)
+                    : null,
+                onTap: () => Navigator.of(sheetContext).pop(lang),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked != null) await app.locale.setLang(picked);
+  }
+
   Future<void> _openSupport() async {
     final uri = Uri.parse('https://t.me/sushichef_ops_bot');
     try {
@@ -634,6 +685,7 @@ class _GuestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -646,14 +698,11 @@ class _GuestCard extends StatelessWidget {
         children: [
           // No mark above the title: `membership` is a rounded rectangle in the
           // atlas, so any size renders as an empty purple box.
-          Text('SIGN IN TO ORDER', style: AppText.displayMd),
+          Text(app.t('account.signInTitle'), style: AppText.displayMd),
           const SizedBox(height: 6),
-          Text(
-            'Use your phone number or Telegram to collect Sushi Club points, keep your wallet, and see your order history.',
-            style: AppText.body,
-          ),
+          Text(app.t('account.signInBody'), style: AppText.body),
           const SizedBox(height: 18),
-          PrimaryButton(label: 'Sign in', onPressed: onSignIn),
+          PrimaryButton(label: app.t('account.signIn'), onPressed: onSignIn),
           if (showDevHint) ...[
             const SizedBox(height: 10),
             Text(

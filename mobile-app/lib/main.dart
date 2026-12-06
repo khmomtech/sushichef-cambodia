@@ -1,8 +1,10 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'api.dart';
+import 'i18n.dart';
 import 'notifications.dart';
 import 'push.dart';
 import 'screens/shell.dart';
@@ -37,7 +39,12 @@ class SushiChefApp extends StatefulWidget {
 class _SushiChefAppState extends State<SushiChefApp> {
   final _session = SessionController();
   final _cart = CartController();
-  late final AppState _state = AppState(session: _session, cart: _cart);
+  final _locale = LocaleController();
+  late final AppState _state = AppState(
+    session: _session,
+    cart: _cart,
+    locale: _locale,
+  );
 
   @override
   void initState() {
@@ -49,6 +56,9 @@ class _SushiChefAppState extends State<SushiChefApp> {
     // Fire-and-forget: a refused notification permission must never block the
     // catalogue or the session restore.
     AppNotifications.requestPermission();
+    // Before the first frame's text settles, so a Khmer customer does not watch
+    // the app flip from English on launch.
+    await _locale.load();
     await _session.restore();
     await Push.start();
     try {
@@ -62,24 +72,34 @@ class _SushiChefAppState extends State<SushiChefApp> {
   Widget build(BuildContext context) {
     return AppScope(
       state: _state,
-      child: MaterialApp(
-        title: 'Sushi Chef',
-        debugShowCheckedModeBanner: false,
-        theme: buildAppTheme(),
-        // Without this the window keeps the platform defaults: a translucent
-        // black status-bar scrim (the grey band across every screen) and a
-        // black navigation bar under a cream page.
-        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-          value: const SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarIconBrightness: Brightness.dark,
-            statusBarBrightness: Brightness.light,
-            systemNavigationBarColor: AppColors.paper,
-            systemNavigationBarIconBrightness: Brightness.dark,
+      child: ListenableBuilder(
+        listenable: _locale,
+        // `shell` rides in as the child so a language switch rebuilds the
+        // MaterialApp around the same RootShell instance — otherwise the tab,
+        // the scroll position and any open sheet would reset on every switch.
+        child: const RootShell(),
+        builder: (context, shell) => MaterialApp(
+          title: 'Sushi Chef',
+          debugShowCheckedModeBanner: false,
+          theme: buildAppTheme(),
+          locale: Locale(_locale.lang.code),
+          supportedLocales: const [Locale('en'), Locale('km')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          // Without this the window keeps the platform defaults: a translucent
+          // black status-bar scrim (the grey band across every screen) and a
+          // black navigation bar under a cream page.
+          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value: const SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarIconBrightness: Brightness.dark,
+              statusBarBrightness: Brightness.light,
+              systemNavigationBarColor: AppColors.paper,
+              systemNavigationBarIconBrightness: Brightness.dark,
+            ),
+            child: child ?? const SizedBox.shrink(),
           ),
-          child: child ?? const SizedBox.shrink(),
+          home: shell ?? const RootShell(),
         ),
-        home: const RootShell(),
       ),
     );
   }

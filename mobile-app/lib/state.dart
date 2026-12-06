@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
+import 'i18n.dart';
 
 String formatMoney(int cents) => '\$${(cents / 100).toStringAsFixed(2)}';
 
@@ -294,11 +295,16 @@ class SessionController extends ChangeNotifier {
 
 /// Rebuilds every listener when either controller changes.
 class AppState extends Listenable {
-  AppState({required this.session, required this.cart})
-    : _merged = Listenable.merge([session, cart]);
+  AppState({required this.session, required this.cart, required this.locale})
+    : _merged = Listenable.merge([session, cart, locale]);
 
   final SessionController session;
   final CartController cart;
+
+  /// The chosen language. In the merge above on purpose: every screen already
+  /// rebuilds when the cart or session changes, so joining them means one
+  /// listener covers a language switch too — no second plumbing path.
+  final LocaleController locale;
   final Listenable _merged;
 
   @override
@@ -307,6 +313,18 @@ class AppState extends Listenable {
   @override
   void removeListener(VoidCallback listener) =>
       _merged.removeListener(listener);
+}
+
+/// Short-hands so a build method reads `app.t('nav.home')` rather than threading
+/// the current `Lang` through every call.
+extension AppStateI18n on AppState {
+  Lang get lang => locale.lang;
+
+  String t(String key) => tr(key, locale.lang);
+
+  /// A name the API sends in both languages, resolved for the current one.
+  String place(String name, String? nameKm) =>
+      localized(name, nameKm, locale.lang);
 }
 
 class AppScope extends InheritedWidget {
