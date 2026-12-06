@@ -10,7 +10,18 @@
  *    hardcoded sample menu, because then nothing on the page is true.
  */
 
-const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:4000/api';
+/** Base URL of the API. Exported so a "cannot reach" message can name it. */
+export const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:4000/api';
+
+const BASE = API_BASE;
+
+/**
+ * "Cannot reach the API at …" (thrown below) is usually a restart, not a wrong
+ * URL: `tsx watch` rebinds port 4000 on every backend save, so a page loaded in
+ * that window reports a refused connection and recovers on reload. Checked from
+ * the browser on 2026-12-06 — `localhost:4000` answers 200 either side of it, and
+ * only `[::1]:4000` is genuinely closed (the API binds IPv4).
+ */
 
 /**
  * Dish photos are served by the API (`/menu/sn9.png`), not by the Vite dev

@@ -8,6 +8,7 @@ import {
   adminPageArt,adminCreateArt,adminUpdateArt,adminDeleteArt,
   mediaUrl,
   ApiError,
+  API_BASE,
   type AdminCategory,type AdminItem,type AdminOrder,type AdminArt,type StoreRow,
 } from '../lib/api';
 import {PageArtMotif} from '../components/branding/Motifs';
@@ -55,14 +56,37 @@ export function AdminPage(){
   const [authed,setAuthed]=useState(false);
   const [notice,setNotice]=useState<string|null>(null);
   const [tab,setTab]=useState<Tab>('items');
+  // Bumped by Retry. Every panel loads in a useEffect keyed on its props, so
+  // changing this key remounts the active panel and re-runs that load — which is
+  // what a refused connection during an API restart (`tsx watch` rebinds the port)
+  // needs. Cheaper and less invasive than threading a refetch through five panels.
+  const [reloadKey,setReloadKey]=useState(0);
+  // The gate asks the API whether the token is good. If that question cannot be
+  // asked (refused connection, i.e. `tsx watch` rebinding the port) the answer is
+  // "unknown", not "signed out" — see the gate warning below.
+  const [probeKey,setProbeKey]=useState(0);
+  const [unreachable,setUnreachable]=useState(false);
 
   // Ask the API whether the surface is even switched on, so a wrong token is not
   // confused with a server that has no ADMIN_TOKEN.
   useEffect(()=>{
+    let alive=true;
     adminSession(token||undefined)
-      .then(s=>{setEnabled(s.enabled);setAuthed(s.authenticated);if(!s.authenticated&&token)setNotice('That token was rejected.');})
-      .catch(()=>setEnabled(null));
-  },[token]);
+      .then(s=>{
+        if(!alive)return;
+        setEnabled(s.enabled);setUnreachable(false);setAuthed(s.authenticated);
+        if(!s.authenticated&&token)setNotice('That token was rejected.');
+      })
+      .catch(e=>{
+        if(!alive)return;
+        // A stored token must not be thrown away because the server blinked: the
+        // gate would look like "you are signed out" and stays that way until a
+        // full page reload, since this effect only re-runs on token change.
+        setEnabled(null);
+        setUnreachable(e instanceof ApiError&&e.status===0);
+      });
+    return ()=>{alive=false;};
+  },[token,probeKey]);
 
   const unlock=()=>{
     const value=draftToken.trim();
@@ -80,6 +104,10 @@ export function AdminPage(){
       <span className="eyebrow">Staff only</span>
       <h1>Admin</h1>
       <p>Management for the menu, branches and orders. The panel writes to the same database the storefront reads.</p>
+      {unreachable?<p className="admin__warn" role="alert">
+        Cannot reach the API at <code>{API_BASE}</code> — it may be restarting. Your saved token has not been discarded.{' '}
+        <button type="button" className="btn btn--outline btn--sm" onClick={()=>{setNotice(null);setProbeKey(k=>k+1);}}>Retry</button>
+      </p>:null}
       {enabled===false?<p className="admin__warn">The admin API is disabled on the server. Set <code>ADMIN_TOKEN</code> (16+ characters) in <code>backend/.env</code> and restart it.</p>:null}
       <form onSubmit={e=>{e.preventDefault();unlock();}} className="admin__gate-form">
         <label htmlFor="admin-token">Admin token</label>
@@ -104,12 +132,15 @@ export function AdminPage(){
           {name[0].toUpperCase()+name.slice(1)}
         </button>)}
     </nav>
-    {notice?<p className="admin__warn" role="alert">{notice}</p>:null}
-    {tab==='items'?<ItemsPanel token={token} onError={setNotice}/>:null}
-    {tab==='categories'?<CategoriesPanel token={token} onError={setNotice}/>:null}
-    {tab==='branches'?<BranchesPanel token={token} onError={setNotice}/>:null}
-    {tab==='orders'?<OrdersPanel token={token} onError={setNotice}/>:null}
-    {tab==='art'?<ArtPanel token={token} onError={setNotice}/>:null}
+    {notice?<p className="admin__warn" role="alert">
+      {notice}{' '}
+      <button type="button" className="btn btn--outline btn--sm" onClick={()=>{setNotice(null);setReloadKey(k=>k+1);}}>Retry</button>
+    </p>:null}
+    {tab==='items'?<ItemsPanel key={`items-${reloadKey}`} token={token} onError={setNotice}/>:null}
+    {tab==='categories'?<CategoriesPanel key={`categories-${reloadKey}`} token={token} onError={setNotice}/>:null}
+    {tab==='branches'?<BranchesPanel key={`branches-${reloadKey}`} token={token} onError={setNotice}/>:null}
+    {tab==='orders'?<OrdersPanel key={`orders-${reloadKey}`} token={token} onError={setNotice}/>:null}
+    {tab==='art'?<ArtPanel key={`art-${reloadKey}`} token={token} onError={setNotice}/>:null}
   </div></div>;
 }
 
