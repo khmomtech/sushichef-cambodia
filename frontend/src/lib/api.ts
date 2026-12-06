@@ -379,6 +379,45 @@ export const adminCustomers = (token: string, params: { q?: string; limit?: numb
 export const adminCustomer = (token: string, id: string) =>
   admin<AdminCustomerDetail>(token, `/admin/customers/${id}`);
 
+/** Homepage hero slides. Text lives in the database; the photo is a path or URL. */
+export type ApiHeroSlide = {
+  id: string;
+  layout: 'split' | 'cover' | 'brand';
+  eyebrow: string;
+  /** Newline-separated headline lines. */
+  title: string;
+  copy: string;
+  image: string | null;
+  imageAlt: string | null;
+  primaryLabel: string;
+  primaryTo: string;
+  secondaryLabel: string | null;
+  secondaryTo: string | null;
+  active: boolean;
+  sortOrder: number;
+  updatedAt: string;
+};
+
+export const getHeroSlides = () => request<{ slides: ApiHeroSlide[] }>('/hero-slides');
+
+export type HeroSlideInput = Omit<ApiHeroSlide, 'id' | 'updatedAt'>;
+
+export const adminHeroSlides = (token: string) =>
+  admin<{ slides: ApiHeroSlide[] }>(token, '/admin/hero-slides');
+export const adminCreateHeroSlide = (token: string, body: HeroSlideInput) =>
+  admin<{ slide: ApiHeroSlide }>(token, '/admin/hero-slides', { method: 'POST', body: JSON.stringify(body) });
+export const adminUpdateHeroSlide = (token: string, id: string, body: Partial<HeroSlideInput>) =>
+  admin<{ slide: ApiHeroSlide }>(token, `/admin/hero-slides/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+export const adminDeleteHeroSlide = (token: string, id: string) =>
+  admin<{ ok: true }>(token, `/admin/hero-slides/${id}`, { method: 'DELETE' });
+
+/** Whole visible order; the server refuses a set that does not match. */
+export const adminReorderHeroSlides = (token: string, ids: string[]) =>
+  admin<{ slides: ApiHeroSlide[] }>(token, '/admin/hero-slides/reorder', {
+    method: 'POST',
+    body: JSON.stringify({ ids }),
+  });
+
 export const adminPageArt = (token: string) => admin<{ art: AdminArt[] }>(token, '/admin/page-art');
 
 export const adminCreateArt = (token: string, body: ArtInput) =>

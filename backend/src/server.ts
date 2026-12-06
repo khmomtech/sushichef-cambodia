@@ -9,6 +9,7 @@ import orderRoutes from './routes/orders';
 import loyaltyRoutes from './routes/loyalty';
 import adminRoutes from './routes/admin';
 import artRoutes from './routes/art';
+import slidesRoutes from './routes/slides';
 import { hoursEnforced } from './hours';
 import { adminEnabled } from './adminAuth';
 import { advanceEnabled, walletTopUpEnabled } from './demo';
@@ -105,6 +106,7 @@ await app.register(loyaltyRoutes, { prefix: '/api' });
 // Seasonal decorations: a public read (active art for one page) plus the
 // token-guarded CRUD the admin panel writes through.
 await app.register(artRoutes, { prefix: '/api' });
+await app.register(slidesRoutes, { prefix: '/api' });
 // Write surface for the admin panel. Its routes answer 503 until ADMIN_TOKEN is
 // set, so registering it unconditionally cannot leave an anonymous admin API.
 await app.register(adminRoutes, { prefix: '/api' });

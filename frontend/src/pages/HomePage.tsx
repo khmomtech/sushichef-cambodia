@@ -6,7 +6,7 @@ import {MenuCard,type Dish} from '../components/menu/MenuCard';
 import {ProductDetails} from '../components/menu/ProductDetails';
 import {HeroSlider,type HeroSlide} from '../components/home/HeroSlider';
 import {Split} from '../components/home/SplitText';
-import {getMenu,getStores,ApiError,type ApiCategory,type ApiItem} from '../lib/api';
+import {getMenu,getStores,getHeroSlides,ApiError,type ApiCategory,type ApiItem,type ApiHeroSlide} from '../lib/api';
 import './HomePage.css';
 
 /**
@@ -32,13 +32,15 @@ function useHomeData(){
   const [items,setItems]=useState<ApiItem[]|null>(null);
   const [categories,setCategories]=useState<ApiCategory[]>([]);
   const [branches,setBranches]=useState<number|null>(null);
+  const [slides,setSlides]=useState<ApiHeroSlide[]|null>(null);
   const [error,setError]=useState<string|null>(null);
 
   useEffect(()=>{
     let alive=true;
-    // Two independent requests: the branches figure should not disappear just
-    // because the menu failed.
-    Promise.allSettled([getMenu(),getStores()]).then(([menu,stores])=>{
+    // Independent requests: the branches figure should not disappear just
+    // because the menu failed, and a hero that cannot load must not blank the
+    // homepage (the built-in slides stay in that case).
+    Promise.allSettled([getMenu(),getStores(),getHeroSlides()]).then(([menu,stores,art])=>{
       if(!alive)return;
       if(menu.status==='fulfilled'){
         setItems(menu.value.items);
@@ -50,11 +52,12 @@ function useHomeData(){
           :'The menu could not be loaded.');
       }
       if(stores.status==='fulfilled')setBranches(stores.value.stores.length);
+      if(art.status==='fulfilled')setSlides(art.value.slides);
     });
     return ()=>{alive=false;};
   },[]);
 
-  return {items,categories,branches,error};
+  return {items,categories,branches,error,slides};
 }
 
 const marquee=['Maki','Sashimi','Sushi Cake','Bento','Yakitori','Tempura','Salmon','California Roll'];
@@ -70,14 +73,14 @@ function iconFor(slug:string):BrandIconName{
   return key?ICON_BY_SLUG[key]:'menu';
 }
 
-export function HomePage(){
-  const [selected,setSelected]=useState<Dish|null>(null);
-  const {items,categories,branches,error}=useHomeData();
-  const featured=(items??[]).slice(0,4);
-
-  // Slide copy is static, but every figure in it comes from the API. A slide
-  // with no data yet shows a dash rather than a number nobody verified.
-  const slides:HeroSlide[]=[
+/**
+ * The three slides the storefront shipped with. They are the fallback when the
+ * hero endpoint is empty or unreachable — a marketing API outage should not
+ * leave the homepage without a hero — and the same copy now lives in the
+ * database, editable from the admin Slider tab.
+ */
+function fallbackSlides(stats:{value:string;label:string}[]):HeroSlide[]{
+  return [
     {
       id:'welcome',
       layout:'split',
@@ -100,11 +103,7 @@ export function HomePage(){
       // empty purple field with the copy stranded on the left.
       image:'/branding/chefs-table.png',
       imageAlt:'Salmon nigiri and California rolls on a slate plate',
-      stats:[
-        {value:items?String(items.length):'—',label:'dishes'},
-        {value:categories.length?String(categories.length):'—',label:'categories'},
-        {value:branches!==null?String(branches):'—',label:'branches'},
-      ],
+      stats,
       primary:{label:'See the menu',to:'/menu'},
       secondary:{label:'Find a branch',to:'/contact'},
     },
@@ -119,6 +118,43 @@ export function HomePage(){
       secondary:{label:'Track an order',to:'/orders'},
     },
   ];
+}
+
+/** A stored slide, with the `brand` layout's figures injected from live data. */
+function toHeroSlide(slide:ApiHeroSlide,stats:{value:string;label:string}[]):HeroSlide{
+  return {
+    id:slide.id,
+    layout:slide.layout,
+    eyebrow:slide.eyebrow,
+    title:slide.title.split('\n').map(line=>line.trim()).filter(Boolean),
+    copy:slide.copy,
+    image:slide.image??undefined,
+    imageAlt:slide.imageAlt??undefined,
+    // The `brand` layout's figures are live numbers, never editable copy.
+    stats:slide.layout==='brand'?stats:undefined,
+    primary:{label:slide.primaryLabel,to:slide.primaryTo},
+    secondary:slide.secondaryLabel&&slide.secondaryTo
+      ?{label:slide.secondaryLabel,to:slide.secondaryTo}
+      :undefined,
+  };
+}
+
+export function HomePage(){
+  const [selected,setSelected]=useState<Dish|null>(null);
+  const {items,categories,branches,error,slides:apiSlides}=useHomeData();
+  const featured=(items??[]).slice(0,4);
+
+  // Every figure on the `brand` slide comes from the API. A slide with no data
+  // yet shows a dash rather than a number nobody verified.
+  const liveStats=[
+    {value:items?String(items.length):'—',label:'dishes'},
+    {value:categories.length?String(categories.length):'—',label:'categories'},
+    {value:branches!==null?String(branches):'—',label:'branches'},
+  ];
+  const slides:HeroSlide[]=apiSlides&&apiSlides.length
+    ?apiSlides.map(slide=>toHeroSlide(slide,liveStats))
+    :fallbackSlides(liveStats);
+
 
   return <div className="ed">
     {/* Hero: full-width slider — three slide layouts, see HeroSlider. */}

@@ -10,11 +10,13 @@ import {
   adminPageArt,adminCreateArt,adminUpdateArt,adminDeleteArt,
   adminLogin,adminMe,adminStaffList,adminCreateStaff,adminUpdateStaff,
   adminCustomers,adminCustomer,
+  adminHeroSlides,adminCreateHeroSlide,adminUpdateHeroSlide,adminDeleteHeroSlide,adminReorderHeroSlides,
   mediaUrl,
   ApiError,
   API_BASE,
   type AdminCategory,type AdminItem,type AdminOrder,type AdminArt,type StoreRow,
   type AdminStaff,type AdminRole,type StaffInput,type AdminCustomer,type AdminCustomerDetail,
+  type ApiHeroSlide,type HeroSlideInput,
 } from '../lib/api';
 import {PageArtMotif} from '../components/branding/Motifs';
 import './AdminPage.css';
@@ -75,6 +77,8 @@ function errorText(e:unknown):string{
       case 'too_many_attempts': return 'Too many attempts. Wait 15 minutes, or ask an owner to reset the password.';
       case 'forbidden': return 'Your role does not allow that action.';
       case 'forbidden_store': return 'That record belongs to another branch.';
+      case 'secondary_link_incomplete': return 'Give both the secondary button text and its link, or neither.';
+      case 'last_slide': return 'The last slide cannot be deleted — switch it off instead.';
       case 'phone_taken': return 'That phone number already has an account.';
       case 'stores_required': return 'Pick at least one branch for a staff account.';
       case 'unknown_store': return 'One of those branches no longer exists.';
@@ -95,7 +99,7 @@ function errorText(e:unknown):string{
   return 'Something went wrong.';
 }
 
-type Tab='orders'|'customers'|'items'|'categories'|'branches'|'art'|'staff';
+type Tab='orders'|'customers'|'items'|'categories'|'branches'|'art'|'slider'|'staff';
 
 /** Which sections a role may open. The server enforces the same split. */
 const TABS:[Tab,string,AdminRole][]=[
@@ -105,6 +109,7 @@ const TABS:[Tab,string,AdminRole][]=[
   ['categories','Categories','MANAGER'],
   ['branches','Branches','MANAGER'],
   ['art','Art','MANAGER'],
+  ['slider','Slider','MANAGER'],
   ['staff','Staff','OWNER'],
 ];
 const RANK:Record<AdminRole,number>={STAFF:1,MANAGER:2,OWNER:3};
@@ -263,6 +268,7 @@ export function AdminPage(){
         {activeTab==='categories'?<CategoriesPanel key={`categories-${reloadKey}`} token={token} onError={setNotice}/>:null}
         {activeTab==='branches'?<BranchesPanel key={`branches-${reloadKey}`} token={token} onError={setNotice}/>:null}
         {activeTab==='art'?<ArtPanel key={`art-${reloadKey}`} token={token} onError={setNotice}/>:null}
+        {activeTab==='slider'?<SliderPanel key={`slider-${reloadKey}`} token={token} onError={setNotice}/>:null}
         {activeTab==='staff'?<StaffPanel key={`staff-${reloadKey}`} token={token} onError={setNotice} me={me}/>:null}
       </div>
     </div>
@@ -990,5 +996,214 @@ function StaffPanel({token,onError,me}:{token:string;onError:(m:string|null)=>vo
       </tbody>
     </table>
     <p className="admin__muted">Set <code>ADMIN_TOKEN</code> in <code>backend/.env</code> to keep a break-glass owner sign-in for the very first account.</p>
+  </section>;
+}
+
+// ---------- Hero slider ----------
+
+const LAYOUT_HINTS:Record<ApiHeroSlide['layout'],string>={
+  split:'Copy left, photo right.',
+  cover:'Photo full-bleed behind the copy.',
+  brand:'Plum field with live figures, photo on the right. The numbers come from the menu, not from here.',
+};
+
+const emptySlide={
+  layout:'cover' as ApiHeroSlide['layout'],
+  eyebrow:'',
+  title:'',
+  copy:'',
+  image:'',
+  imageAlt:'',
+  primaryLabel:'',
+  primaryTo:'/menu',
+  secondaryLabel:'',
+  secondaryTo:'',
+  active:true,
+  sortOrder:0,
+};
+
+/**
+ * Homepage hero. The copy used to be three objects in HomePage.tsx, so a
+ * festival headline was a code change and a deploy. The storefront reads these
+ * from /hero-slides and keeps its built-in slides only as a fallback.
+ *
+ * MANAGER-only: the hero is site-wide, and it is the first thing every customer
+ * sees.
+ */
+function SliderPanel({token,onError}:{token:string;onError:(m:string|null)=>void}){
+  const [slides,setSlides]=useState<ApiHeroSlide[]>([]);
+  const [form,setForm]=useState({...emptySlide});
+  const [editing,setEditing]=useState<ApiHeroSlide|null>(null);
+  const [busy,setBusy]=useState(false);
+
+  const load=async()=>{try{setSlides((await adminHeroSlides(token)).slides);}catch(e){onError(errorText(e));}};
+  useEffect(()=>{void load();},[token]);
+
+  // A new slide belongs at the end of the carousel. Without this the form's
+  // default 0 ties with the first slide and, on equal sortOrder, the tie-break
+  // put the newcomer in front of the hero everyone already approved.
+  const nextOrder=slides.reduce((max,slide)=>Math.max(max,slide.sortOrder+1),0);
+  useEffect(()=>{if(!editing)setForm(current=>({...current,sortOrder:nextOrder}));},[nextOrder,editing]);
+
+  const reset=()=>{setEditing(null);setForm({...emptySlide});};
+  const startEdit=(slide:ApiHeroSlide)=>{
+    setEditing(slide);
+    setForm({
+      layout:slide.layout,eyebrow:slide.eyebrow,title:slide.title,copy:slide.copy,
+      image:slide.image??'',imageAlt:slide.imageAlt??'',
+      primaryLabel:slide.primaryLabel,primaryTo:slide.primaryTo,
+      secondaryLabel:slide.secondaryLabel??'',secondaryTo:slide.secondaryTo??'',
+      active:slide.active,sortOrder:slide.sortOrder,
+    });
+  };
+
+  const save=async()=>{
+    setBusy(true);onError(null);
+    try{
+      const body:HeroSlideInput={
+        layout:form.layout,
+        eyebrow:form.eyebrow.trim(),
+        title:form.title.trim(),
+        copy:form.copy.trim(),
+        image:form.image.trim()||null,
+        imageAlt:form.imageAlt.trim()||null,
+        primaryLabel:form.primaryLabel.trim(),
+        primaryTo:form.primaryTo.trim(),
+        secondaryLabel:form.secondaryLabel.trim()||null,
+        secondaryTo:form.secondaryTo.trim()||null,
+        active:form.active,
+        sortOrder:form.sortOrder,
+      };
+      if(editing)await adminUpdateHeroSlide(token,editing.id,body);
+      else await adminCreateHeroSlide(token,body);
+      reset();await load();
+    }catch(e){onError(errorText(e));}finally{setBusy(false);}
+  };
+
+  const toggle=async(slide:ApiHeroSlide)=>{
+    setBusy(true);onError(null);
+    try{await adminUpdateHeroSlide(token,slide.id,{active:!slide.active});await load();}
+    catch(e){onError(errorText(e));}finally{setBusy(false);}
+  };
+
+  const remove=async(slide:ApiHeroSlide)=>{
+    if(!confirm('Delete the slide "'+(slide.eyebrow||slide.title)+'"?'))return;
+    setBusy(true);onError(null);
+    try{await adminDeleteHeroSlide(token,slide.id);await load();}
+    catch(e){onError(errorText(e));}finally{setBusy(false);}
+  };
+
+  // Reordering writes the whole order in one request. The row moves immediately
+  // (a drag that only snaps back after a round trip feels broken), then the
+  // server's answer replaces the local list so the two cannot disagree.
+  const [dragIndex,setDragIndex]=useState<number|null>(null);
+  const [overIndex,setOverIndex]=useState<number|null>(null);
+  const persistOrder=async(next:ApiHeroSlide[])=>{
+    setSlides(next);onError(null);
+    try{setSlides((await adminReorderHeroSlides(token,next.map(slide=>slide.id))).slides);}
+    catch(e){onError(errorText(e));await load();}
+  };
+  const move=async(from:number,to:number)=>{
+    if(to<0||to>=slides.length||from===to)return;
+    const next=[...slides];
+    const [moved]=next.splice(from,1);
+    next.splice(to,0,moved);
+    await persistOrder(next);
+  };
+
+  return <section className="admin__panel">
+    <div className="admin__panel-head">
+      <h2>Homepage slider</h2>
+      <p>{slides.length} slides · {slides.filter(s=>s.active).length} showing. The storefront shows them in this order and falls back to its built-in slides if none are active.</p>
+    </div>
+    <div className="admin__card">
+      <h3>{editing?'Edit slide':'Add a slide'}</h3>
+      <div className="admin__form">
+        <label>Layout
+          <select value={form.layout} onChange={e=>setForm({...form,layout:e.target.value as ApiHeroSlide['layout']})}>
+            {(['split','cover','brand'] as const).map(layout=><option key={layout} value={layout}>{layout}</option>)}
+          </select>
+        </label>
+        <label>Order
+          <input type="number" min={0} max={999} value={form.sortOrder} onChange={e=>setForm({...form,sortOrder:Number(e.target.value)})}/>
+        </label>
+        <p className="admin__muted admin__hint">{LAYOUT_HINTS[form.layout]}</p>
+        <label>Eyebrow<input value={form.eyebrow} onChange={e=>setForm({...form,eyebrow:e.target.value})} placeholder="Delivery or pickup"/></label>
+        <label className="admin__wide">Headline
+          <textarea rows={2} value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder={'However\nYou like it'}/>
+        </label>
+        <p className="admin__muted admin__hint">One line per headline line — the storefront animates them word by word.</p>
+        <label className="admin__wide">Copy
+          <textarea rows={3} value={form.copy} onChange={e=>setForm({...form,copy:e.target.value})}/>
+        </label>
+        <label>Photo<input value={form.image} onChange={e=>setForm({...form,image:e.target.value})} placeholder="/branding/chefs-table.png or https://…"/></label>
+        <label>Photo description<input value={form.imageAlt} onChange={e=>setForm({...form,imageAlt:e.target.value})} placeholder="What the photo shows (screen readers)"/></label>
+        <label>Primary button<input value={form.primaryLabel} onChange={e=>setForm({...form,primaryLabel:e.target.value})} placeholder="Order now"/></label>
+        <label>Primary link<input value={form.primaryTo} onChange={e=>setForm({...form,primaryTo:e.target.value})} placeholder="/menu"/></label>
+        <label>Secondary button<input value={form.secondaryLabel} onChange={e=>setForm({...form,secondaryLabel:e.target.value})} placeholder="Track an order (optional)"/></label>
+        <label>Secondary link<input value={form.secondaryTo} onChange={e=>setForm({...form,secondaryTo:e.target.value})} placeholder="/orders (optional)"/></label>
+        <label className="admin__check"><input type="checkbox" checked={form.active} onChange={e=>setForm({...form,active:e.target.checked})}/> Show on the site</label>
+        <p className="admin__muted admin__hint">Photos live in <code>frontend/public/branding/</code>, so <code>/branding/&lt;file&gt;.png</code> works without an upload; an absolute <code>https://</code> URL also works.</p>
+      </div>
+      <div className="admin__actions">
+        <button className="btn btn--primary btn--sm" disabled={busy||!form.eyebrow.trim()||!form.title.trim()||!form.copy.trim()||!form.primaryLabel.trim()||!form.primaryTo.trim()} onClick={save}>
+          {editing?'Save slide':'Add slide'}
+        </button>
+        {editing?<button className="btn btn--outline btn--sm" onClick={reset}>Cancel</button>:null}
+      </div>
+    </div>
+    <p className="admin__muted admin__hint">Drag a row, or use the arrows, to change the order the slides appear in. The storefront follows this list.</p>
+    <table className="admin__table admin__table--sortable">
+      <thead><tr><th aria-label="Reorder"/><th>Photo</th><th>Slide</th><th>Layout</th><th>Order</th><th>Showing</th><th/></tr></thead>
+      <tbody>
+        {slides.map((slide,index)=>(
+          <tr
+            key={slide.id}
+            className={(slide.active?'':'is-hidden')
+              +(dragIndex===index?' is-dragging':'')
+              +(overIndex===index&&dragIndex!==null&&dragIndex!==index?' is-drop-target':'')}
+            draggable
+            onDragStart={event=>{
+              setDragIndex(index);
+              // The index travels in the drag payload as well as in state: a drop
+              // can arrive before React has re-rendered with the new dragIndex.
+              event.dataTransfer.setData('text/plain',String(index));
+              event.dataTransfer.effectAllowed='move';
+            }}
+            onDragOver={event=>{event.preventDefault();setOverIndex(index);}}
+            onDragLeave={()=>setOverIndex(current=>current===index?null:current)}
+            onDrop={event=>{
+              event.preventDefault();
+              const raw=event.dataTransfer.getData('text/plain');
+              const from=raw!==''&&Number.isInteger(Number(raw))?Number(raw):dragIndex;
+              if(from!==null)void move(from,index);
+              setDragIndex(null);setOverIndex(null);
+            }}
+            onDragEnd={()=>{setDragIndex(null);setOverIndex(null);}}
+          >
+            <td className="admin__row-handle" aria-hidden="true">⋮⋮</td>
+            <td>{slide.image
+              ? <img className="admin__thumb" src={slide.image} alt=""/>
+              : <span className="admin__muted">none</span>}</td>
+            <td>
+              <strong>{slide.eyebrow}</strong>
+              <br/><span className="admin__muted">{slide.title.split('\n').join(' / ')}</span>
+            </td>
+            <td>{slide.layout}</td>
+            <td>{slide.sortOrder}</td>
+            <td><button className="admin__pill" disabled={busy} onClick={()=>toggle(slide)}>{slide.active?'Live':'Off'}</button></td>
+            <td className="admin__row-actions">
+              {/* Drag is not reachable by keyboard, so the same move is also a
+                  pair of buttons. */}
+              <button onClick={()=>void move(index,index-1)} disabled={index===0} aria-label={`Move ${slide.eyebrow} up`}>↑</button>
+              <button onClick={()=>void move(index,index+1)} disabled={index===slides.length-1} aria-label={`Move ${slide.eyebrow} down`}>↓</button>
+              <button onClick={()=>startEdit(slide)}>Edit</button>
+              <button onClick={()=>remove(slide)} className="is-danger">Delete</button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {!slides.length?<p className="admin__muted">No slides yet — the homepage is using its built-in three.</p>:null}
   </section>;
 }

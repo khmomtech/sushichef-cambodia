@@ -320,3 +320,33 @@ model AdminUser {
 
   @@index([role, active])
 }
+
+/// Homepage hero slides.
+///
+/// These used to be three objects hardcoded in HomePage.tsx, so changing a
+/// headline for a festival was a code change and a deploy. The photo stays a
+/// path (`/branding/...`) or an absolute URL so a branch can swap it without
+/// touching the app.
+model HeroSlide {
+  id        String   @id
+  // split = copy left / photo right, cover = photo full-bleed, brand = plum
+  // field with live figures (the storefront adds those itself).
+  layout    String   @default("cover") @db.VarChar(10)
+  eyebrow   String   @db.VarChar(120)
+  // One headline line per line: the storefront splits each line into words for
+  // the reveal animation, so a line break here is a line break on screen.
+  title     String   @db.Text
+  copy      String   @db.Text
+  image     String?  @db.VarChar(300)
+  imageAlt  String?  @db.VarChar(200)
+  primaryLabel   String  @db.VarChar(60)
+  primaryTo      String  @db.VarChar(120)
+  secondaryLabel String? @db.VarChar(60)
+  secondaryTo    String? @db.VarChar(120)
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([active, sortOrder])
+}

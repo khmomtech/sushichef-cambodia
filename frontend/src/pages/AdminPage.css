@@ -304,7 +304,8 @@
 }
 
 .admin__form input,
-.admin__form select {
+.admin__form select,
+.admin__form textarea {
   padding: 0.6rem 0.7rem;
   border: 1px solid #e5e7eb;
   border-radius: 10px;
@@ -315,6 +316,34 @@
   text-transform: none;
   color: #111;
   background: #fff;
+}
+
+/* A headline or a paragraph needs the full width of the form grid. */
+.admin__wide {
+  grid-column: 1 / -1;
+}
+
+/* Reorderable rows (hero slides): the handle is the affordance, the row is the
+   target, and the whole row lifts while it is being dragged. */
+.admin__table--sortable tbody tr {
+  cursor: grab;
+}
+
+.admin__table--sortable tbody tr.is-dragging {
+  opacity: 0.45;
+  cursor: grabbing;
+}
+
+.admin__table--sortable tbody tr.is-drop-target td {
+  border-top: 2px solid var(--brand-primary, #7a1fa2);
+}
+
+.admin__row-handle {
+  width: 26px;
+  color: #c4c1cc;
+  font-size: 0.85rem;
+  letter-spacing: -0.12em;
+  user-select: none;
 }
 
 .admin__check {
