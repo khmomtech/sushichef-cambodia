@@ -53,6 +53,16 @@
   color: var(--primary-foreground);
   border: 1px solid var(--brand-primary);
 
+  /* Fading the plum fill to 60% over white produced a dusty mauve with white
+     text at ~2:1 — it read as a broken button rather than a waiting one. A
+     muted fill with readable ink says "not yet" without breaking the page. */
+  &:disabled {
+    opacity: 1;
+    background-color: var(--primary-disabled);
+    border-color: var(--primary-disabled);
+    color: var(--text-secondary);
+  }
+
   &:hover:not(:disabled) {
     background-color: var(--primary-hover);
     border-color: var(--primary-hover);

@@ -46,6 +46,13 @@
   max-width: 520px;
 }
 
+/* `.container` wins on source order (AccountPage.css loads before
+   redesign.css), so the gate silently stretched to 1240px and a single phone
+   field spanned the page. Two classes out-specify `.container`. */
+.account .account__gate {
+  max-width: 520px;
+}
+
 .account__form {
   display: flex;
   flex-direction: column;
@@ -65,6 +72,27 @@
 .account__sent {
   margin: 0;
   font-size: 0.92rem;
+}
+
+/* "OR" was a bare word floating between two full-width buttons. Rules on
+   either side turn it into a divider the eye can read as "alternative". */
+.account__or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0.15rem 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+.account__or::before,
+.account__or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
 }
 
 .account__dev {
