@@ -80,6 +80,22 @@
   text-transform: uppercase;
 }
 
+/* The two language choices sit side by side; `gap` keeps them from touching on
+   the 320px screens the menu page is already designed for. */
+.language-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+/* Khmer stacks vowel and subscript marks above and below the baseline, so the
+   Latin line-height clips them. Only the chrome is translated, so this cannot
+   disturb a menu layout. */
+html[lang='km'] body {
+  line-height: 1.75;
+}
+
 /* ---------- Page headings (menu, cart, checkout, about, contact) ----------
    Those pages centre their heading; the homepage is left-aligned and ranged
    left. Aligning them keeps the site from changing voice between routes. */

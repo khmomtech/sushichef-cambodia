@@ -141,6 +141,33 @@ Effort: **S** ≤ 1 day · **M** 2–4 days · **L** ≥ 1 week.
 | 14 | Gift a roll / referral | Growth lever once loyalty is stable. | M |
 | 15 | Dine-in table QR | Only after a real dine-in flow exists — do not ship a stub. | L |
 
+### Multilingual status (updated 2026-12-06)
+
+The storefront now has a real EN/KM layer instead of the "Khmer awaiting review" placeholder:
+
+- `frontend/src/lib/strings.ts` holds the **chrome** dictionary (nav, skip link, cart, language
+  modal, footer). `frontend/src/lib/i18n.tsx` is the provider: persists the choice in
+  `localStorage`, keeps `<html lang>` in sync (that drives the font fallback *and* the screen
+  reader's voice), and falls back to English for a missing key.
+- `frontend/tests/i18n.test.mjs` fails the build if the two dictionaries drift, if a value is
+  empty/TODO, or if a "Khmer" string contains no Khmer script. Key parity matters because the
+  English fallback means a forgotten key looks like a working page.
+- Verified in the browser: nav `Home/Menu/Our story/Contact/My account` →
+  `ទំព័រដើម/ម៉ឺនុយ/អំពីយើង/ទំនាក់ទំនង/គណនីរបស់ខ្ញុំ`, footer headings follow, survives a reload,
+  and switches back cleanly. Khmer renders in Noto Sans Khmer (already imported in `theme.css`).
+
+**Deliberate boundary:** menu names, descriptions, branch copy and the hero slides come from the
+database, so they stay in whatever language the kitchen typed. Translating them in the client
+would fork the content. Finishing the job needs, in order:
+
+1. `nameKm` / `descriptionKm` on `MenuItem` (+ admin fields), and the API returning both.
+2. `hero-slides` copy per language (the table already exists).
+3. Mobile: `flutter_localizations` + ARB files — the app has no localisation at all today.
+4. A native Khmer read-through of `strings.ts`: mine are literal, not professional.
+
+Until then the language modal says plainly that chrome is translated and content is not, so a
+Khmer reader is not misled into expecting a fully translated menu.
+
 ### Explicitly **not** copying
 
 - Brown's QR-scan FAB (no dine-in backend; `BROWN_CLONE_SPEC.md` already refused it).
