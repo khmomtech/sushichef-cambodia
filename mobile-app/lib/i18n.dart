@@ -80,6 +80,43 @@ const Map<String, Map<Lang, String>> appStrings = {
   },
   'account.signIn': {Lang.en: 'Sign in', Lang.km: 'ចូល'},
   'account.language': {Lang.en: 'Language', Lang.km: 'ភាសា'},
+  'account.name': {Lang.en: 'Name', Lang.km: 'ឈ្មោះ'},
+  'account.notSet': {Lang.en: 'Not set', Lang.km: 'មិនបានកំណត់'},
+  'account.notAdded': {Lang.en: 'Not added', Lang.km: 'មិនបានបន្ថែម'},
+  'account.savedStore': {Lang.en: 'Saved store', Lang.km: 'សាខាដែលបានរក្សាទុក'},
+  'account.orderHistory': {
+    Lang.en: 'Order history',
+    Lang.km: 'ប្រវត្តិការបញ្ជាទិញ',
+  },
+  'account.inOrdersTab': {
+    Lang.en: 'In the Orders tab',
+    Lang.km: 'នៅក្នុងផ្ទាំងបញ្ជាទិញ',
+  },
+  'account.help': {Lang.en: 'Help', Lang.km: 'ជំនួយ'},
+  'account.chatTelegram': {
+    Lang.en: 'Chat on Telegram',
+    Lang.km: 'ជជែកតាម Telegram',
+  },
+  'account.signOut': {Lang.en: 'Sign out', Lang.km: 'ចាកចេញ'},
+  'account.delete': {Lang.en: 'Delete my account', Lang.km: 'លុបគណនីរបស់ខ្ញុំ'},
+  'account.decorations': {
+    Lang.en: 'Seasonal decorations',
+    Lang.km: 'ការតុបតែងតាមរដូវ',
+  },
+  'account.decorationsHint': {
+    Lang.en: 'Festival artwork next to the logo.',
+    Lang.km: 'រូបភាពបុណ្យនៅក្បែររូបសញ្ញា។',
+  },
+  'account.payCode': {
+    Lang.en: 'Show payment code',
+    Lang.km: 'បង្ហាញកូដបង់ប្រាក់',
+  },
+  'account.topUp': {Lang.en: 'Top up', Lang.km: 'បញ្ចូលប្រាក់'},
+  'account.walletActivity': {Lang.en: 'Wallet activity', Lang.km: 'ចលនាកាបូប'},
+  'account.noActivity': {
+    Lang.en: 'No wallet activity yet.',
+    Lang.km: 'មិនទាន់មានចលនាកាបូបទេ។',
+  },
 
   // Alerts (the header bell).
   'alerts.title': {Lang.en: 'Updates', Lang.km: 'ការជូនដំណឹង'},

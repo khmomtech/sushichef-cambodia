@@ -345,7 +345,7 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Cash balance',
+              tr('rewards.cashBalance', context.appLang),
               style: AppText.ui(
                 12.5,
                 400,
@@ -379,7 +379,7 @@ class _AccountScreenState extends State<AccountScreen> {
                       const BrandIcon('qr-scan', size: 20),
                       const SizedBox(width: 10),
                       Text(
-                        'Show payment code',
+                        tr('account.payCode', context.appLang),
                         style: AppText.ui(14.5, 600, color: AppColors.ink),
                       ),
                     ],
@@ -464,7 +464,7 @@ class _AccountScreenState extends State<AccountScreen> {
         ),
       ),
       const Hairline(vertical: 18),
-      SectionHeader(title: 'Wallet activity'),
+      SectionHeader(title: tr('account.walletActivity', context.appLang)),
       const SizedBox(height: 6),
       FutureBuilder<WalletResponse>(
         future: _wallet,
@@ -482,7 +482,10 @@ class _AccountScreenState extends State<AccountScreen> {
           if (transactions.isEmpty) {
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Text('No wallet activity yet.', style: AppText.bodySm),
+              child: Text(
+                tr('account.noActivity', context.appLang),
+                style: AppText.bodySm,
+              ),
             );
           }
           return Column(
@@ -531,35 +534,39 @@ class _AccountScreenState extends State<AccountScreen> {
       const Hairline(vertical: 18),
       _SettingsRow(
         icon: 'settings',
-        label: 'Name',
-        value: (user.name?.trim().isNotEmpty ?? false) ? user.name! : 'Not set',
+        label: tr('account.name', context.appLang),
+        value: (user.name?.trim().isNotEmpty ?? false)
+            ? user.name!
+            : tr('account.notSet', context.appLang),
         onTap: () => showNameSheet(context),
       ),
       _SettingsRow(
         icon: 'add',
-        label: 'Phone number',
-        value: user.hasPhone ? user.phone! : 'Not added',
+        label: tr('cart.phone', context.appLang),
+        value: user.hasPhone
+            ? user.phone!
+            : tr('account.notAdded', context.appLang),
         onTap: () => showPhoneSheet(context),
       ),
       _SettingsRow(
         icon: 'location',
-        label: 'Saved store',
+        label: tr('account.savedStore', context.appLang),
         value: app.cart.store == null
-            ? 'Not set'
+            ? tr('account.notSet', context.appLang)
             : '${app.cart.store!.city} · ${app.cart.store!.name}',
       ),
       _SettingsRow(
         icon: 'location',
         label: tr('branches.all', context.appLang),
         value: tr('branches.title', context.appLang),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const BranchesScreen()),
-        ),
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const BranchesScreen())),
       ),
       _SettingsRow(
         icon: 'history',
-        label: 'Order history',
-        value: 'In the Orders tab',
+        label: tr('account.orderHistory', context.appLang),
+        value: tr('account.inOrdersTab', context.appLang),
       ),
       _SettingsRow(
         icon: 'settings',
@@ -571,13 +578,13 @@ class _AccountScreenState extends State<AccountScreen> {
       // was worse than no row: the customer would write into nothing.
       _SettingsRow(
         icon: 'help',
-        label: 'Help',
-        value: 'Chat on Telegram',
+        label: tr('account.help', context.appLang),
+        value: tr('account.chatTelegram', context.appLang),
         onTap: _openSupport,
       ),
       const SizedBox(height: 18),
       OutlineButton(
-        label: 'Sign out',
+        label: tr('account.signOut', context.appLang),
         onPressed: () async {
           await app.session.signOut();
           widget.onOrdersChanged?.call();
@@ -590,7 +597,7 @@ class _AccountScreenState extends State<AccountScreen> {
         child: TextButton(
           onPressed: () => _confirmDeleteAccount(app),
           child: Text(
-            'Delete my account',
+            tr('account.delete', context.appLang),
             style: AppText.ui(13.5, 600, color: AppColors.danger),
           ),
         ),
@@ -763,10 +770,13 @@ class _DecorationsSwitchState extends State<_DecorationsSwitch> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Seasonal decorations', style: AppText.ui(14, 500)),
+              Text(
+                tr('account.decorations', context.appLang),
+                style: AppText.ui(14, 500),
+              ),
               const SizedBox(height: 2),
               Text(
-                'Festival artwork next to the logo.',
+                tr('account.decorationsHint', context.appLang),
                 style: AppText.caption,
               ),
             ],
