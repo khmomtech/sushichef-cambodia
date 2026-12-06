@@ -171,6 +171,59 @@ String statusLabel(String status, [Lang lang = Lang.en]) {
   return tr(key, lang);
 }
 
+/// One hero banner, mirroring the website's `HeroSlide` so both clients can be
+/// edited from the same CMS row instead of drifting apart.
+class HeroSlideModel {
+  const HeroSlideModel({
+    required this.id,
+    required this.eyebrow,
+    required this.title,
+    required this.copy,
+    required this.primaryLabel,
+    required this.secondaryLabel,
+    this.eyebrowKm,
+    this.titleKm,
+    this.copyKm,
+    this.primaryLabelKm,
+    this.secondaryLabelKm,
+  });
+
+  final String id;
+  final String eyebrow;
+
+  /// Newlines are line breaks the editor chose on purpose — the hero sets one
+  /// line per line rather than letting a wide screen decide.
+  final String title;
+  final String copy;
+  final String primaryLabel;
+  final String secondaryLabel;
+  final String? eyebrowKm;
+  final String? titleKm;
+  final String? copyKm;
+  final String? primaryLabelKm;
+  final String? secondaryLabelKm;
+
+  List<String> get titleLines => title
+      .split('\n')
+      .map((line) => line.trim())
+      .where((line) => line.isNotEmpty)
+      .toList(growable: false);
+
+  factory HeroSlideModel.fromJson(Map<String, dynamic> json) => HeroSlideModel(
+    id: json['id'] as String,
+    eyebrow: json['eyebrow'] as String? ?? '',
+    title: json['title'] as String? ?? '',
+    copy: json['copy'] as String? ?? '',
+    primaryLabel: json['primaryLabel'] as String? ?? '',
+    secondaryLabel: json['secondaryLabel'] as String? ?? '',
+    eyebrowKm: json['eyebrowKm'] as String?,
+    titleKm: json['titleKm'] as String?,
+    copyKm: json['copyKm'] as String?,
+    primaryLabelKm: json['primaryLabelKm'] as String?,
+    secondaryLabelKm: json['secondaryLabelKm'] as String?,
+  );
+}
+
 class CategoryModel {
   const CategoryModel({
     required this.id,
@@ -783,6 +836,18 @@ class Api {
     return (data['stores'] as List<dynamic>)
         .map((e) => StoreModel.fromJson(e as Map<String, dynamic>))
         .toList();
+  }
+
+  /// The same rows the website's hero slider reads, so editing a banner in the
+  /// CMS changes both clients instead of only the web.
+  Future<List<HeroSlideModel>> heroSlides() async {
+    final data = await _send('GET', '/api/hero-slides');
+    final raw = data['slides'];
+    if (raw is! List) return const <HeroSlideModel>[];
+    return raw
+        .whereType<Map<String, dynamic>>()
+        .map(HeroSlideModel.fromJson)
+        .toList(growable: false);
   }
 
   Future<MenuResponse> menu({String? category, String? q}) async {

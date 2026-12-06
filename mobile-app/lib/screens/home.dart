@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
-import '../art.dart';
 import '../i18n.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'home_hero.dart';
 import 'item_detail.dart';
 import 'order_detail.dart';
 
@@ -136,44 +136,24 @@ class _HomeScreenState extends State<HomeScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      session.isSignedIn
-                          ? tr('home.member', context.appLang)
-                          : tr('home.welcome', context.appLang),
-                      style: AppText.eyebrow.copyWith(color: AppColors.plum700),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        const BrandLockup(compact: true),
-                        // Seasonal mark, top-right of the logo in the space the
-                        // wordmark reserves — the same spot the website uses.
-                        const SizedBox(width: 8),
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 2),
-                          child: PageArtMark(page: 'home', placement: 'logo'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              // A QR "scan" FAB used to sit in this slot and was removed:
-              // docs/BROWN_CLONE_SPEC.md refused to copy Brown's scan button
-              // because that feature does not exist. The bell earns its place
-              // only because it now shows real status changes (lib/alerts.dart).
-              const NotificationBell(),
-            ],
+          // The same brand bar the other four tabs use. Home had its own header
+          // (eyebrow stacked above the lockup), which made the app look like two
+          // different products and pushed the eyebrow into the status bar.
+          const BrandBar(page: 'home'),
+          // The eyebrow is page content ("SUSHI CLUB MEMBER"), not part of the
+          // header — and above the lockup it read as a competing title.
+          Text(
+            session.isSignedIn
+                ? tr('home.member', context.appLang)
+                : tr('home.welcome', context.appLang),
+            style: AppText.eyebrow.copyWith(
+              color: AppColors.plum700,
+              // Khmer vowel marks sit above the glyph; the eyebrow's tight
+              // line-height was cutting them in half.
+              height: 1.6,
+            ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           _StoreStrip(
             storeName: cart.store == null
                 ? 'Phnom Penh'
@@ -184,42 +164,24 @@ class _HomeScreenState extends State<HomeScreen> {
             onTap: () => _pickStore(context, cart),
           ),
           const SizedBox(height: 18),
-          Text(
-            session.isSignedIn
-                ? AppText.upper(
-                    fill(tr('home.greeting', context.appLang), {
-                      'name': (session.user!.name ?? 'there').split(' ').first,
-                    }),
-                  )
-                : 'A LITTLE JAPAN\nIN YOUR CITY.',
-            style: AppText.displayHero,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            session.isSignedIn
-                ? tr('home.craving', context.appLang)
-                : tr('home.pitch', context.appLang),
-            style: AppText.body,
-          ),
-          const SizedBox(height: 18),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadii.lg),
-            child: AspectRatio(
-              aspectRatio: 1.18,
-              child: Image.asset(
-                'assets/branding/chefs-table.png',
-                fit: BoxFit.cover,
-                alignment: Alignment.center,
+          // Only for signed-in customers: the banner below already carries the
+          // shop's own headline, so a signed-out Home said it twice.
+          if (session.isSignedIn) ...[
+            Text(
+              AppText.upper(
+                fill(tr('home.greeting', context.appLang), {
+                  'name': (session.user!.name ?? 'there').split(' ').first,
+                }),
               ),
+              // displayXl, not displayHero: at Khmer glyph sizes the hero weight
+              // cut off its own descenders and crowded the line beneath it.
+              style: AppText.displayXl.copyWith(height: 1.15),
             ),
-          ),
-          const SizedBox(height: 6),
-          // The photograph carries its own "Made fresh. Rolled for you." type,
-          // so a headline repeating that line reads as a printing mistake.
-          // Same caption the website uses under the same image.
-          Text(
-            tr('home.photoCaption', context.appLang),
-            style: AppText.caption,
+            const SizedBox(height: 14),
+          ],
+          HomeHero(
+            onOrder: () => widget.onOpenMenu(cart.mode),
+            onExplore: () => widget.onOpenMenu(cart.mode),
           ),
           const SizedBox(height: 18),
           Row(

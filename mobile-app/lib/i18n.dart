@@ -148,6 +148,8 @@ const Map<String, Map<Lang, String>> appStrings = {
     Lang.km: '{code} · {mode} នៅ {store}',
   },
   'home.details': {Lang.en: 'Details', Lang.km: 'ព័ត៌មានលម្អិត'},
+  'home.orderNow': {Lang.en: 'Order now', Lang.km: 'កុម្ម៉ង់ឥឡូវ'},
+  'home.exploreMenu': {Lang.en: 'Explore menu', Lang.km: 'រកមើលម៉ឺនុយ'},
   'home.goldUnlocked': {
     Lang.en: 'Gold tier unlocked — enjoy member pricing.',
     Lang.km: 'អ្នកបានឡើងថ្នាក់ Gold — រីករាយជាមួយតម្លៃសមាជិក។',
