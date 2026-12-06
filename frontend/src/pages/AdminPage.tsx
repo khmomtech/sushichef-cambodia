@@ -9,6 +9,7 @@ import {
   adminOrders,adminSetOrderStatus,
   adminPageArt,adminCreateArt,adminUpdateArt,adminDeleteArt,
   adminLogin,adminMe,adminStaffList,adminCreateStaff,adminUpdateStaff,
+  adminChangePassword,
   adminCustomers,adminCustomer,
   adminHeroSlides,adminCreateHeroSlide,adminUpdateHeroSlide,adminDeleteHeroSlide,adminReorderHeroSlides,
   adminAudit,
@@ -49,7 +50,7 @@ const STAFF_KEY='sushichef.admin.staff';
  * back to the storefront, and Lock. The storefront link is on the sign-in screen
  * too — with the customer header gone, that would otherwise be a dead end.
  */
-function AdminTopBar({onLock,me}:{onLock?:()=>void;me?:AdminStaff|null}){
+function AdminTopBar({onLock,me,onPassword}:{onLock?:()=>void;me?:AdminStaff|null;onPassword?:()=>void}){
   return <header className="admin__top">
     <div className="container admin__top-inner">
       <Link to="/" className="admin__brand" aria-label="Sushi Chef Cambodia storefront">
@@ -62,6 +63,7 @@ function AdminTopBar({onLock,me}:{onLock?:()=>void;me?:AdminStaff|null}){
           <span className="admin__muted">{me.role.toLowerCase()}{me.stores.length?` · ${me.stores.join(', ')}`:''}</span>
         </span>:null}
         <Link to="/" className="admin__top-link">View storefront ↗</Link>
+        {me&&!me.viaToken&&onPassword?<button className="admin__top-link admin__top-button" onClick={onPassword}>Password</button>:null}
         {onLock?<button className="btn btn--outline btn--sm" onClick={onLock}>Lock</button>:null}
       </div>
     </div>
@@ -117,6 +119,8 @@ function errorText(e:unknown):string{
       case 'cannot_disable_self': return 'You cannot disable your own account.';
       case 'cannot_demote_self': return 'You cannot demote your own account.';
       case 'not_found': return 'That record no longer exists.';
+      case 'password_unchanged': return 'That is the current password — pick a different one.';
+      case 'not_a_person': return 'The shared admin token has no password to change.';
       case 'slug_taken': return 'Another category already uses that slug.';
       case 'category_not_empty': return 'That category still has dishes. Move or delete them first.';
       case 'item_in_orders': return 'This dish appears on past orders, so it is hidden rather than deleted — use the Available toggle.';
@@ -174,6 +178,12 @@ export function AdminPage(){
   // "unknown", not "signed out" — see the gate warning below.
   const [probeKey,setProbeKey]=useState(0);
   const [unreachable,setUnreachable]=useState(false);
+  // Change-your-own-password. Owner resets live in the Staff tab; this is for
+  // the person themselves, and requires the current password so a stolen token
+  // cannot lock the real owner out.
+  const [passwordOpen,setPasswordOpen]=useState(false);
+  const [pwDraft,setPwDraft]=useState({current:'',next:'',confirm:''});
+  const [pwBusy,setPwBusy]=useState(false);
 
   // The stored credential says whether the surface is on. When it is valid, the
   // identity behind it is refreshed too — a role or branch change takes effect on
@@ -233,6 +243,21 @@ export function AdminPage(){
     setToken('');setMe(null);setAuthed(false);setPassword('');
   };
 
+  const savePassword=async()=>{
+    setNotice(null);
+    if(pwDraft.next!==pwDraft.confirm){setNotice('The two new passwords do not match.');return;}
+    setPwBusy(true);
+    try{
+      const result=await adminChangePassword(token,pwDraft.current,pwDraft.next);
+      // The server killed every older token, including the one in this tab.
+      sessionStorage.setItem(TOKEN_KEY,result.token);
+      setToken(result.token);
+      setPasswordOpen(false);setPwDraft({current:'',next:'',confirm:''});
+      setNotice('Password changed. Other devices are signed out.');
+    }catch(e){setNotice(errorText(e));}
+    finally{setPwBusy(false);}
+  };
+
   // A back-office tab should not sit in the same history label as the shop.
   useEffect(()=>{
     const previous=document.title;
@@ -277,7 +302,7 @@ export function AdminPage(){
   const activeTab=visibleTabs.some(([key])=>key===tab)?tab:visibleTabs[0][0];
 
   return <div className="admin">
-    <AdminTopBar onLock={lock} me={me}/>
+    <AdminTopBar onLock={lock} me={me} onPassword={()=>{setNotice(null);setPasswordOpen(true);}}/>
     <div className="container admin__shell">
       <nav className="admin__tabs" aria-label="Admin sections">
         {visibleTabs.map(([key,label])=>
@@ -305,6 +330,20 @@ export function AdminPage(){
         {activeTab==='staff'?<StaffPanel key={`staff-${reloadKey}`} token={token} onError={setNotice} me={me}/>:null}
       </div>
     </div>
+    {passwordOpen?<Modal title="Change password" onClose={()=>setPasswordOpen(false)}>
+      <form className="admin__gate-form" onSubmit={e=>{e.preventDefault();void savePassword();}}>
+        <label htmlFor="pw-current">Current password</label>
+        <input id="pw-current" type="password" autoComplete="current-password" value={pwDraft.current} onChange={e=>setPwDraft({...pwDraft,current:e.target.value})}/>
+        <label htmlFor="pw-next">New password</label>
+        <input id="pw-next" type="password" autoComplete="new-password" value={pwDraft.next} onChange={e=>setPwDraft({...pwDraft,next:e.target.value})}/>
+        <label htmlFor="pw-confirm">Repeat new password</label>
+        <input id="pw-confirm" type="password" autoComplete="new-password" value={pwDraft.confirm} onChange={e=>setPwDraft({...pwDraft,confirm:e.target.value})}/>
+        <button className="btn btn--primary btn--md" type="submit" disabled={pwBusy||!pwDraft.current||pwDraft.next.length<8||!pwDraft.confirm}>
+          {pwBusy?'Saving…':'Change password'}
+        </button>
+      </form>
+      <p className="admin__muted">At least 8 characters. Changing it signs out every other device.</p>
+    </Modal>:null}
   </div>;
 }
 

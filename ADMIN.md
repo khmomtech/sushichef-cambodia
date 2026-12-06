@@ -34,6 +34,12 @@ Five failed passwords for the same number within 15 minutes are refused
 (`429 too_many_attempts`). A wrong number and a wrong password get the same
 `401`, so the panel cannot be used to discover who has an account.
 
+**Password** in the top bar changes your own password. It needs the current one,
+so a stolen token cannot lock the real person out. A change (or an owner's reset
+from the Staff tab) invalidates **every session issued before it** — the token
+carries the password version it was minted against (`pv`) and the guard compares
+it on every request. The tab that made the change gets a fresh token back.
+
 ## Who can do what
 
 Roles live on `AdminUser`; the server enforces them, the tab list only reflects
@@ -86,6 +92,8 @@ The API refuses rather than silently doing something destructive:
 | `400 secondary_link_incomplete` | A hero slide has a secondary button with no link, or a link with no text. |
 | `409 last_slide` | The only hero slide cannot be deleted. Switch it off instead. |
 | `400 cannot_disable_self` / `cannot_demote_self` | An owner tried to lock themselves out of staff management. |
+| `400 password_unchanged` | The "new" password is the current one. |
+| `400 not_a_person` | The shared `ADMIN_TOKEN` has no password to change. |
 | `413 file_too_large` | A photo over 4 MB. Resize before uploading. |
 | `415 unsupported_image` / `content_type_mismatch` | Only PNG, JPEG and WebP are accepted, and the bytes must match the declared type. |
 
@@ -133,6 +141,7 @@ and any absolute `https://` URL.
 ## Still missing
 
 - No image *editing* (crop/resize): the panel stores what it is given.
-- No password reset by email/SMS: an owner sets a new password from **Staff**.
+- No self-service **forgotten** password: a manager/owner sets a new one from
+  **Staff** (which also signs the person out everywhere).
 - The storefront cart is still local state; only the menu, categories, branches,
   orders, customers and homepage slides are wired to the database.

@@ -318,6 +318,9 @@ model AdminUser {
   passwordHash String
   active       Boolean   @default(true)
   lastLoginAt  DateTime?
+  // Bumped on every password change/reset. A JWT issued before this moment is
+  // refused, so resetting someone's password also signs them out everywhere.
+  passwordChangedAt DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 

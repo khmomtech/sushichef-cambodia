@@ -190,7 +190,11 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     await db.adminUser.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
     const role = user.role as 'STAFF' | 'MANAGER' | 'OWNER';
     return {
-      token: app.jwt.sign({ sub: user.id, typ: 'staff' }, { expiresIn: '12h' }),
+      // pv = the password version this session belongs to (see principalOf).
+      token: app.jwt.sign(
+        { sub: user.id, typ: 'staff', pv: user.passwordChangedAt?.getTime() ?? 0 },
+        { expiresIn: '12h' },
+      ),
       staff: {
         id: user.id,
         name: user.name,
@@ -198,6 +202,46 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
         stores: role === 'STAFF' ? parseStores(user.stores) : [],
         viaToken: false,
       },
+    };
+  });
+
+  /**
+   * Change your own password. Needs the current one, so a stolen 12-hour token
+   * cannot lock the real person out of their account.
+   */
+  app.post('/admin/me/password', { preHandler: requireAdmin }, async (request, reply) => {
+    const parsed = z
+      .object({ currentPassword: z.string().min(1).max(120), newPassword: z.string().min(8).max(120) })
+      .safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'invalid_request' });
+
+    const principal = request.admin as AdminPrincipal;
+    if (principal.viaToken) return reply.code(400).send({ error: 'not_a_person' });
+
+    const user = await db.adminUser.findUnique({ where: { id: principal.id } });
+    if (!user) return reply.code(404).send({ error: 'not_found' });
+    if (!verifyPassword(parsed.data.currentPassword, user.passwordHash)) {
+      return reply.code(401).send({ error: 'invalid_credentials' });
+    }
+    if (parsed.data.currentPassword === parsed.data.newPassword) {
+      return reply.code(400).send({ error: 'password_unchanged' });
+    }
+
+    const changedAt = new Date();
+    await audited(principal, 'staff', user.id, 'update', 'Changed their own password', (tx) =>
+      tx.adminUser.update({
+        where: { id: user.id },
+        data: { passwordHash: hashPassword(parsed.data.newPassword), passwordChangedAt: changedAt },
+      }),
+    );
+
+    // Every older token is now dead; hand back one minted against the new
+    // password version so the person who just did it keeps their session.
+    return {
+      token: app.jwt.sign(
+        { sub: user.id, typ: 'staff', pv: changedAt.getTime() },
+        { expiresIn: '12h' },
+      ),
     };
   });
 
@@ -349,7 +393,11 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
             ...(parsed.data.role !== undefined ? { role: parsed.data.role } : {}),
             ...(parsed.data.stores !== undefined ? { stores: role === 'STAFF' ? stores.join(',') : '' } : {}),
             ...(parsed.data.active !== undefined ? { active: parsed.data.active } : {}),
-            ...(parsed.data.password ? { passwordHash: hashPassword(parsed.data.password) } : {}),
+            // An owner-set password also signs that person out everywhere; the
+            // log line says so without recording the secret.
+            ...(parsed.data.password
+              ? { passwordHash: hashPassword(parsed.data.password), passwordChangedAt: new Date() }
+              : {}),
           },
         }),
     );

@@ -91,10 +91,17 @@ export async function principalOf(request: any): Promise<AdminPrincipal | null> 
   const header = request.headers.authorization;
   if (typeof header === 'string' && header.startsWith('Bearer ')) {
     try {
-      const payload = request.server.jwt.verify(header.slice(7)) as { sub?: string; typ?: string };
+      const payload = request.server.jwt.verify(header.slice(7)) as { sub?: string; typ?: string; pv?: number };
       if (payload.typ !== 'staff' || !payload.sub) return null;
       const user = await db.adminUser.findUnique({ where: { id: payload.sub } });
       if (!user || !user.active) return null;
+      // `pv` is the password version the token was minted against. A change or
+      // reset bumps `passwordChangedAt`, so every older token stops matching —
+      // exact, down to the millisecond, unlike comparing `iat` (which is
+      // truncated to seconds and would let a token minted in the same second
+      // survive).
+      const currentVersion = user.passwordChangedAt?.getTime() ?? 0;
+      if ((payload.pv ?? 0) !== currentVersion) return null;
       const role = user.role as AdminRole;
       return {
         id: user.id,

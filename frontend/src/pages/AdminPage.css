@@ -65,6 +65,16 @@
   text-decoration: none;
 }
 
+/* The Password control is a button that reads like the storefront link next to
+   it, so the bar keeps one line of small caps. */
+.admin__top-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
 .admin__top-link:hover {
   color: var(--brand-primary, #7a1fa2);
 }

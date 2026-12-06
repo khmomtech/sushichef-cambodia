@@ -5,8 +5,8 @@ declare module '@fastify/jwt' {
   interface FastifyJWT {
     // `typ: 'staff'` marks a back-office session, so a customer token can never
     // be mistaken for one (see principalOf in adminAuth.ts).
-    payload: { sub: string; typ?: string };
-    user: { sub: string; typ?: string };
+    payload: { sub: string; typ?: string; pv?: number };
+    user: { sub: string; typ?: string; pv?: number };
   }
 }
 

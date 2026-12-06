@@ -230,6 +230,16 @@ export const adminLogin = (phone: string, password: string) =>
 
 export const adminMe = (token: string) => admin<{ staff: AdminStaff }>(token, '/admin/me');
 
+/**
+ * Change your own password. Returns a fresh token because the old one is
+ * invalidated the moment the change lands.
+ */
+export const adminChangePassword = (token: string, currentPassword: string, newPassword: string) =>
+  admin<{ token: string }>(token, '/admin/me/password', {
+    method: 'POST',
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+
 export type StaffInput = {
   name: string;
   phone: string;
