@@ -443,3 +443,16 @@ model AdminPasswordReset {
 
   @@index([adminUserId])
 }
+
+/// The running number behind an order code, per Phnom Penh business day.
+///
+/// Codes used to be `SC-` plus six random characters, which told the kitchen
+/// nothing: you could not tell Monday's orders from Sunday's, and two orders
+/// could not be read in order. `SC-251206-007` says the day and the position
+/// in that day, and the row is locked while it is incremented so two
+/// simultaneous orders can never take the same number.
+model OrderCodeSequence {
+  /// YYMMDD in Asia/Phnom_Penh.
+  day  String @id @db.VarChar(8)
+  last Int    @default(0)
+}

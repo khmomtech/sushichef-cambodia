@@ -33,6 +33,9 @@ test('classify picks the order code out of noisy text', () => {
   });
   // Lower case and wrapped in punctuation must still resolve.
   assert.equal(classify('status sc-ett7mw please').orderCode, 'SC-ETT7MW');
+  // The current shape is SC-YYMMDD-NNN; codes on older receipts still resolve.
+  assert.equal(classify('where is SC-261206-007').orderCode, 'SC-261206-007');
+  assert.equal(classify('order sc-261206-0422 ?').orderCode, 'SC-261206-0422');
 });
 
 test('classify separates the intents that are easy to confuse', () => {

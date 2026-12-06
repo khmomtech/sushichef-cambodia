@@ -9,8 +9,8 @@ import { notifyOrder } from '../notify';
 import { CANCELLABLE, DELIVERY_FLOW, PICKUP_FLOW } from '../flow';
 import { cancelOrderInTx, TooLateToCancelError } from '../cancel';
 import { announceOrder, announceOrderUpdate } from '../telegram';
+import { allocateOrderCode } from '../orderCode';
 
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 /// Thrown inside the order transaction when the conditional wallet debit finds
 /// insufficient funds (a concurrent order spent the balance first).
@@ -75,18 +75,6 @@ function serializeOrder(order: OrderRow) {
       note: i.note,
     })),
   };
-}
-
-async function allocateCode(prefix: string, exists: (code: string) => Promise<boolean>) {
-  for (let attempt = 0; attempt < 10; attempt += 1) {
-    const suffix = Array.from(
-      { length: 6 },
-      () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)],
-    ).join('');
-    const code = `${prefix}-${suffix}`;
-    if (!(await exists(code))) return code;
-  }
-  throw new Error('could not allocate a unique code');
 }
 
 const orderRoutes: FastifyPluginAsync = async (app) => {
@@ -265,10 +253,8 @@ const orderRoutes: FastifyPluginAsync = async (app) => {
       return reply.code(400).send({ error: 'insufficient_balance' });
     }
 
-    const code = await allocateCode('SC', async (candidate) => {
-      const clash = await db.order.findUnique({ where: { code: candidate } });
-      return clash !== null;
-    });
+    // SC-YYMMDD-NNN: the day the order belongs to and its position in that day.
+    const code = await allocateOrderCode();
     const earned = pointsFor(totals.totalCents);
 
     let created: OrderRow | null = null;
