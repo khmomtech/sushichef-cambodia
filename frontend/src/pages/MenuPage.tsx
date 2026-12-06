@@ -190,7 +190,7 @@ export function MenuPage(){
 
   {!error&&items!==null?<>
    {/* Sticky category bar. */}
-   <div className="menu__categories" role="tablist" aria-label="Menu categories" ref={barRef}>
+   <div className="menu__categories" role="tablist" aria-label={t('menuCategoriesAria')} ref={barRef}>
     <button
      role="tab"
      aria-selected={activeSlug===null}
