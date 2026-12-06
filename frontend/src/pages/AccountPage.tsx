@@ -4,13 +4,19 @@ import {getOrders,watchOrderEvents,updateMe,deleteMe,ApiError,type ApiOrder} fro
 import {useAuth} from '../lib/auth';
 import {useCart} from '../lib/cart';
 import {RewardsPanel,WalletPanel} from '../components/account/PortalPanels';
-import { Input } from '../components/ui/Input';
+import {Input} from '../components/ui/Input';
+import {useI18n} from '../lib/i18n';
+import {fill,type StringKey} from '../lib/strings';
 import { Button } from '../components/ui/Button';
 import './AccountPage.css';
 
 /** Pickup and delivery have different steps, matching backend/src/flow.ts. */
 const FLOWS:Record<string,string[]>={PICKUP:['CONFIRMED','PREPARING','READY','COMPLETED'],DELIVERY:['CONFIRMED','PREPARING','READY','DELIVERING','COMPLETED']};
-const STEP_LABEL:Record<string,string>={CONFIRMED:'Confirmed',PREPARING:'In the kitchen',READY:'Ready',DELIVERING:'On the way',COMPLETED:'Completed'};
+/** The same five steps, as dictionary keys, so the labels translate. */
+const STATUS_KEYS:Record<string,StringKey>={
+  CONFIRMED:'statusConfirmed',PREPARING:'statusPreparing',READY:'statusReady',
+  DELIVERING:'statusDelivering',COMPLETED:'statusCompleted',CANCELLED:'statusCancelled',
+};
 
 /**
  * Account: sign-in and order history.
@@ -24,6 +30,9 @@ const STEP_LABEL:Record<string,string>={CONFIRMED:'Confirmed',PREPARING:'In the 
 const STEPS={phone:0,code:1} as const;
 
 export function AccountPage(){
+  const {t}=useI18n();
+  /** Order status and progress-step label, translated when a key exists. */
+  const statusText=(status:string)=>STATUS_KEYS[status]?t(STATUS_KEYS[status]):status;
   const navigate=useNavigate();
   const [params]=useSearchParams();
   const next=params.get('next')||'/orders';
@@ -102,16 +111,16 @@ export function AccountPage(){
       navigate(next,{replace:true});
     }catch(err){
       setError(err instanceof ApiError&&err.code==='telegram_timeout'
-        ?'We did not hear from Telegram. Open the chat, press Start, then try again.'
-        :'That sign-in link expired. Try “Continue with Telegram” again.');
+        ?t('errTelegramTimeout')
+        :t('errTelegramExpired'));
     }finally{setBusy(false);}
   };
 
   if(!token){
     return <div className="account"><div className="container account__gate">
-      <span className="eyebrow">YOUR ACCOUNT</span>
-      <h1>Sign in.</h1>
-      <p>Ordering needs a verified phone number. We send a six-digit code — there is no password to remember.</p>
+      <span className="eyebrow">{t('accountEyebrow')}</span>
+      <h1>{t('signInTitle')}</h1>
+      <p>{t('signInIntro')}</p>
 
       {step===STEPS.phone?<form className="account__form" onSubmit={async e=>{
         e.preventDefault();
@@ -122,14 +131,14 @@ export function AccountPage(){
           setStep(STEPS.code);
         }catch(err){
           setError(err instanceof ApiError&&err.code==='too_many_requests'
-            ?'Too many codes requested for this number. Try again in a few minutes.'
+            ?t('errTooManyCodes')
             :err instanceof ApiError&&err.code==='otp_unavailable'
-            ?'Phone sign-in is unavailable right now. Use Telegram, or try later.'
-            :'That phone number was not accepted. Use a Cambodian number, e.g. 012 345 678.');
+            ?t('errOtpUnavailable')
+            :t('errBadPhone'));
         }finally{setBusy(false);}
       }}>
-        <Input label="Phone number" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="012 345 678" autoComplete="tel"/>
-        <Button variant="primary" size="lg" type="submit" disabled={busy||!phone.trim()}>{busy?'Sending…':'Send code'}</Button>
+        <Input label={t('phoneNumber')} value={phone} onChange={e=>setPhone(e.target.value)} placeholder="012 345 678" autoComplete="tel"/>
+        <Button variant="primary" size="lg" type="submit" disabled={busy||!phone.trim()}>{busy?t('sending'):t('sendCode')}</Button>
       </form>:<form className="account__form" onSubmit={async e=>{
         e.preventDefault();
         setBusy(true);setError(null);
@@ -139,23 +148,23 @@ export function AccountPage(){
           navigate(next,{replace:true});
         }catch(err){
           setError(err instanceof ApiError&&err.code==='too_many_attempts'
-            ?'Too many wrong guesses. Request a new code.'
-            :'That code is not right. Check the message and try again.');
+            ?t('errTooManyAttempts')
+            :t('errBadCode'));
         }finally{setBusy(false);}
       }}>
-        <p className="account__sent">Code sent to <strong>{phone}</strong>.</p>
-        {devCode?<p className="account__dev">Development mode: the code is <strong>{devCode}</strong>. In production this arrives by SMS and is never shown here.</p>:null}
-        <Input label="Six-digit code" value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="123456"/>
-        <Button variant="primary" size="lg" type="submit" disabled={busy||code.length!==6}>{busy?'Checking…':'Sign in'}</Button>
-        <button type="button" className="account__link" onClick={()=>{setStep(STEPS.phone);setCode('');setDevCode(null);setError(null);}}>Use a different number</button>
+        <p className="account__sent">{fill(t('codeSentTo'),{phone})}</p>
+        {devCode?<p className="account__dev">{fill(t('devCodeNote'),{code:devCode})}</p>:null}
+        <Input label={t('sixDigitCode')} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="123456"/>
+        <Button variant="primary" size="lg" type="submit" disabled={busy||code.length!==6}>{busy?t('checking'):t('signIn')}</Button>
+        <button type="button" className="account__link" onClick={()=>{setStep(STEPS.phone);setCode('');setDevCode(null);setError(null);}}>{t('useDifferentNumber')}</button>
       </form>}
 
       {step===STEPS.phone&&available.telegram?<>
-        <p className="account__muted account__or">or</p>
+        <p className="account__muted account__or">{t('or')}</p>
         <Button variant="outline" size="lg" type="button" fullWidth onClick={signInWithTg} disabled={busy}>
-          {busy?'Waiting for Telegram…':'Continue with Telegram'}
+          {busy?t('waitingForTelegram'):t('continueWithTelegram')}
         </Button>
-        <p className="account__muted">No code to retype — Telegram confirms it is you.</p>
+        <p className="account__muted">{t('telegramNoCode')}</p>
       </>:null}
 
       {error?<p className="account__error" role="alert">{error}</p>:null}
@@ -165,22 +174,22 @@ export function AccountPage(){
   return <div className="account"><div className="container">
     <div className="account__bar">
       <div>
-        <span className="eyebrow">YOUR ACCOUNT</span>
-        <h1>{user?.name||user?.phone||'Account'}</h1>
+        <span className="eyebrow">{t('accountEyebrow')}</span>
+        <h1>{user?.name||user?.phone||t('accountFallback')}</h1>
         <p className="account__sub">
           {user?.phone
             ?<>{user.phone}<span className="account__dot" aria-hidden="true">·</span></>
-            :<span className="account__tag">No phone number yet</span>}
-          <span>{points} Sushi Club points</span>
+            :<span className="account__tag">{t('noPhoneYet')}</span>}
+          <span>{fill(t('pointsCount'),{points})}</span>
         </p>
       </div>
-      <button className="btn btn--ghost btn--sm" onClick={()=>{signOut();navigate('/');}}>Sign out</button>
+      <button className="btn btn--ghost btn--sm" onClick={()=>{signOut();navigate('/');}}>{t('signOut')}</button>
     </div>
 
     <section className="account__card" aria-labelledby="details-heading">
       <div className="account__card-head">
-        <h2 className="account__h2" id="details-heading">Your details</h2>
-        {editing?null:<button className="btn btn--outline btn--sm" onClick={()=>{setEditName(user?.name??'');setEditPhone(user?.phone??'');setEditing(true);setNotice(null);}}>Edit details</button>}
+        <h2 className="account__h2" id="details-heading">{t('yourDetails')}</h2>
+        {editing?null:<button className="btn btn--outline btn--sm" onClick={()=>{setEditName(user?.name??'');setEditPhone(user?.phone??'');setEditing(true);setNotice(null);}}>{t('editDetails')}</button>}
       </div>
       {editing?<form className="account__form" onSubmit={async e=>{
         e.preventDefault();
@@ -194,35 +203,35 @@ export function AccountPage(){
           });
           await refreshUser();
           setEditing(false);
-          setNotice('Saved.');
+          setNotice(t('saved'));
         }catch(err){
           setError(err instanceof ApiError&&err.code==='phone_taken'
-            ?'That number is already used by another account.'
+            ?t('errPhoneTaken')
             :err instanceof ApiError&&err.code==='invalid_phone'
-            ?'That is not a Cambodian mobile number, e.g. 012 345 678.'
+            ?t('errInvalidPhone')
             :err instanceof ApiError&&err.code==='invalid_name'
-            ?'Please enter a name.'
-            :'Could not save those details. Try again.');
+            ?t('errInvalidName')
+            :t('errSaveDetails'));
         }finally{setBusy(false);}
       }}>
-        <Input label="Full name" value={editName} onChange={e=>setEditName(e.target.value)} autoComplete="name" placeholder="Your name"/>
-        <Input label="Phone" value={editPhone} onChange={e=>setEditPhone(e.target.value)} autoComplete="tel" placeholder="012 345 678"/>
+        <Input label={t('fullName')} value={editName} onChange={e=>setEditName(e.target.value)} autoComplete="name" placeholder="012 345 678"/>
+        <Input label={t('phone')} value={editPhone} onChange={e=>setEditPhone(e.target.value)} autoComplete="tel" placeholder="012 345 678"/>
         <div className="account__form-actions">
-          <Button variant="primary" size="md" type="submit" disabled={busy}>{busy?'Saving…':'Save'}</Button>
-          <button type="button" className="account__link" onClick={()=>{setEditing(false);setError(null);}}>Cancel</button>
+          <Button variant="primary" size="md" type="submit" disabled={busy}>{busy?t('saving'):t('save')}</Button>
+          <button type="button" className="account__link" onClick={()=>{setEditing(false);setError(null);}}>{t('cancel')}</button>
         </div>
       </form>:<dl className="account__rows">
         <div className="account__row">
-          <dt>Name</dt>
-          <dd>{user?.name?.trim()||'Not set'}</dd>
+          <dt>{t('name')}</dt>
+          <dd>{user?.name?.trim()||t('notSet')}</dd>
         </div>
         <div className="account__row">
-          <dt>Phone</dt>
-          <dd>{user?.phone??'Not added'}</dd>
+          <dt>{t('phone')}</dt>
+          <dd>{user?.phone??t('notAdded')}</dd>
         </div>
         <div className="account__row">
-          <dt>Sushi Club</dt>
-          <dd>{points} points</dd>
+          <dt>{t('sushiClub')}</dt>
+          <dd>{fill(t('pointsCount'),{points})}</dd>
         </div>
       </dl>}
       {notice?<p className="account__sent" role="status">{notice}</p>:null}
@@ -230,32 +239,32 @@ export function AccountPage(){
 
     {error?<p className="account__error" role="alert">{error}</p>:null}
 
-    <h2 className="account__h2">Your orders{live?<span className="account__live">Live</span>:null}</h2>
-    {orders===null?<p className="account__muted">Loading your orders…</p>:null}
+    <h2 className="account__h2">{t('yourOrders')}{live?<span className="account__live">{t('live')}</span>:null}</h2>
+    {orders===null?<p className="account__muted">{t('loadingOrders')}</p>:null}
     {orders&&!orders.length?<div className="empty-state">
-      <h2>No orders yet</h2><p>Order something and it will appear here with its status.</p>
-      <button className="btn btn--primary btn--md" onClick={()=>navigate('/menu')}>Explore menu</button>
+      <h2>{t('noOrdersTitle')}</h2><p>{t('noOrdersBody')}</p>
+      <button className="btn btn--primary btn--md" onClick={()=>navigate('/menu')}>{t('exploreMenu')}</button>
     </div>:null}
     {orders&&orders.length?<ul className="account__orders">
       {orders.map(order=><li key={order.id} className="account__order">
         <div className="account__order-head">
           <strong>{order.code}</strong>
-          <span className={'account__status is-'+order.status.toLowerCase()}>{order.status}</span>
+          <span className={'account__status is-'+order.status.toLowerCase()}>{statusText(order.status)}</span>
           <strong className="account__total">${(order.totalCents/100).toFixed(2)}</strong>
         </div>
         <p className="account__order-items">{order.items.map(item=>`${item.quantity} × ${item.name}`).join(' · ')}</p>
         <p className="account__order-meta">{order.mode} · {order.store.name} · {new Date(order.createdAt).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p>
         <div className="account__order-actions">
-          <button className="btn btn--outline btn--sm" onClick={()=>reorder(order)}>Reorder</button>
+          <button className="btn btn--outline btn--sm" onClick={()=>reorder(order)}>{t('reorder')}</button>
         </div>
-        <ol className="account__steps" aria-label={`Progress of ${order.code}`}>
+        <ol className="account__steps" aria-label={fill(t('progressOf'),{code:order.code})}>
           {(FLOWS[order.mode]??FLOWS.PICKUP).map(step=>{
             const flow=FLOWS[order.mode]??FLOWS.PICKUP;
             const at=flow.indexOf(order.status);
             const index=flow.indexOf(step);
             const state=order.status==='CANCELLED'?'todo':index<at?'done':index===at?'now':'todo';
             return <li key={step} className={'account__step is-'+state}>
-              <span aria-hidden="true"/>{STEP_LABEL[step]??step}
+              <span aria-hidden="true"/>{statusText(step)}
             </li>;
           })}
         </ol>
@@ -269,14 +278,13 @@ export function AccountPage(){
         beside that button, which read as a layout bug and made a destructive
         action too easy to hit. */}
     <section className="account__danger" aria-labelledby="danger-heading">
-      <h2 className="account__h2" id="danger-heading">Close your account</h2>
+      <h2 className="account__h2" id="danger-heading">{t('closeAccount')}</h2>
       <p className="account__muted">
-        Deleting closes your points and balance and unlinks your phone and Telegram.
-        Past orders stay on file for our records. This cannot be undone.
+        {t('closeAccountBody')}
       </p>
       <button className="btn btn--outline btn--sm account__danger-btn" onClick={async()=>{
         if(!token)return;
-        if(!window.confirm('Delete your account? Your points and balance are closed and your phone and Telegram are unlinked. Past orders stay on file. This cannot be undone.'))return;
+        if(!window.confirm(t('confirmDeleteAccount')))return;
         setBusy(true);setError(null);
         try{
           await deleteMe(token);

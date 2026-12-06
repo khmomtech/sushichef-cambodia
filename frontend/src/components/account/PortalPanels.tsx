@@ -6,6 +6,7 @@
  */
 import {useEffect,useState} from 'react';
 import {ApiError,getRewards,getWallet,redeemReward,type ApiRedemption,type ApiReward,type WalletTxn} from '../../lib/api';
+import {useI18n} from '../../lib/i18n';
 
 const money=(cents:number)=>`${cents<0?'−':''}$${(Math.abs(cents)/100).toFixed(2)}`;
 
@@ -21,6 +22,7 @@ function failure(error:unknown){
 }
 
 export function WalletPanel({token,onBalance}:{token:string;onBalance?:(cents:number)=>void}){
+  const {t}=useI18n();
   const [state,setState]=useState<{balanceCents:number;transactions:WalletTxn[]}|null>(null);
   const [error,setError]=useState<string|null>(null);
 
@@ -39,12 +41,12 @@ export function WalletPanel({token,onBalance}:{token:string;onBalance?:(cents:nu
 
   return <section className="account__card" aria-labelledby="wallet-heading">
     <div className="account__card-head">
-      <h2 className="account__h2" id="wallet-heading">Wallet</h2>
+      <h2 className="account__h2" id="wallet-heading">{t('wallet')}</h2>
       {state?<strong className="account__wallet-total">{money(state.balanceCents)}</strong>:null}
     </div>
 
     {error?<p className="account__error" role="alert">{error}</p>:null}
-    {!state&&!error?<p className="account__muted">Loading your wallet…</p>:null}
+    {!state&&!error?<p className="account__muted">{t('loadingWallet')}</p>:null}
 
     {state&&!state.transactions.length?<p className="account__muted">
       No wallet activity yet. Top-ups and payments will appear here.
@@ -63,6 +65,7 @@ export function WalletPanel({token,onBalance}:{token:string;onBalance?:(cents:nu
 }
 
 export function RewardsPanel({token,points,onPoints}:{token:string;points:number;onPoints:(points:number)=>void}){
+  const {t}=useI18n();
   const [rewards,setRewards]=useState<ApiReward[]|null>(null);
   const [redemptions,setRedemptions]=useState<ApiRedemption[]>([]);
   const [busyId,setBusyId]=useState<string|null>(null);
@@ -100,14 +103,14 @@ export function RewardsPanel({token,points,onPoints}:{token:string;points:number
 
   return <section className="account__card" aria-labelledby="rewards-heading">
     <div className="account__card-head">
-      <h2 className="account__h2" id="rewards-heading">Sushi Club</h2>
+      <h2 className="account__h2" id="rewards-heading">{t('sushiClub')}</h2>
       <strong className="account__wallet-total">{points} pts</strong>
     </div>
 
     {error?<p className="account__error" role="alert">{error}</p>:null}
     {notice?<p className="account__sent" role="status">{notice}</p>:null}
 
-    {!rewards&&!error?<p className="account__muted">Loading rewards…</p>:null}
+    {!rewards&&!error?<p className="account__muted">{t('loadingRewards')}</p>:null}
 
     {rewards?<ul className="account__rewards">
       {rewards.map(reward=><li key={reward.id} className="account__reward">
@@ -125,7 +128,7 @@ export function RewardsPanel({token,points,onPoints}:{token:string;points:number
     </ul>:null}
 
     {redemptions.length?<div className="account__codes">
-      <h3 className="account__sub-head">Your codes</h3>
+      <h3 className="account__sub-head">{t('yourCodes')}</h3>
       <ul>
         {redemptions.slice(0,5).map(code=><li key={code.id}>
           <strong>{code.code}</strong>
