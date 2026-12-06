@@ -9,6 +9,7 @@ import {ApiError,getRewards,getWallet,redeemReward,type ApiRedemption,type ApiRe
 import {useI18n} from '../../lib/i18n';
 import {fill} from '../../lib/strings';
 import './PortalPanels.css';
+import './WalletPanels.css';
 
 const money=(cents:number)=>`${cents<0?'−':''}$${(Math.abs(cents)/100).toFixed(2)}`;
 

@@ -1,0 +1,95 @@
+/* ---------- Wallet and rewards cards ----------
+   Shared by the two panels in PortalPanels.tsx. The wallet transaction list
+   and the card totals were unstyled like the rewards list was: a bare <ul>
+   with the amount running into the note, and a balance that read as ordinary
+   body text. */
+
+/* The balance / points figure in a card header: a number first, not prose. */
+.account__wallet-total {
+  font-size: 1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #1a1520;
+  white-space: nowrap;
+}
+
+/* "or" between phone sign-in and Telegram. */
+.account__or {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.25rem 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a8a2b3;
+}
+
+.account__or::before,
+.account__or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #eceaf0;
+}
+
+/* Wallet movements: note and date on the left, signed amount on the right. */
+.account__txns {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  border-top: 1px solid #f1f0f3;
+}
+
+.account__txn {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0.4rem;
+  border-bottom: 1px solid #f1f0f3;
+  font-size: 0.88rem;
+}
+
+.account__txn:last-child {
+  border-bottom: 0;
+}
+
+.account__txn-note {
+  display: block;
+  color: #1a1520;
+}
+
+.account__txn-date {
+  display: block;
+  margin-top: 0.1rem;
+  color: #a8a2b3;
+  font-size: 0.75rem;
+}
+
+.account__txn strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Money in is the good news; money out is not an error, so it stays neutral. */
+.account__txn strong.is-in {
+  color: #067a52;
+}
+
+.account__txn strong.is-out {
+  color: #5d5768;
+}
+
+/* The Reorder action sits under its order's progress steps. */
+.account__order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.account__order-actions .btn {
+  width: auto;
+}

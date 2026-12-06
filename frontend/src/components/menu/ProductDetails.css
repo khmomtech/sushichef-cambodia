@@ -1,0 +1,13 @@
+/* Small print under a dish's price — the allergen caution. It had no rule, so
+   it rendered at body size and read as another paragraph about the dish rather
+   than a caution. */
+.helper {
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.65rem;
+  border-left: 3px solid #f0d6a8;
+  border-radius: 0 8px 8px 0;
+  background: #fffaf0;
+  color: #7c5e22;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}

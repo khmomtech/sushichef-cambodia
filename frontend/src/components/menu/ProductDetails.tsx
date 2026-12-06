@@ -6,6 +6,7 @@ import {DishArt} from './DishArt';
 import {useCart} from '../../lib/cart';
 import {useI18n} from '../../lib/i18n';
 import {fill} from '../../lib/strings';
+import './ProductDetails.css';
 
 /**
  * Dish detail sheet.
