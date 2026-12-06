@@ -164,7 +164,15 @@ What changes once a branch has a group:
 | `🍳 Start preparing` | any allowed chat | only that branch's group (owners may still act on any branch) |
 | `/orders` | all branches | that branch's active orders, headed with its name |
 | Free text in the group | "Commands: …" after every message | silence — staff talk to each other |
+| Order history | nothing for a Telegram move | every press records `from → to` with the presser's @username (`actorRole: TELEGRAM`) |
 | Customer question answered in a branch group | all four branches listed | that branch's hours, phone and orders |
+
+The history gap was found by placing a real order and walking it through the
+BKK1 group: the order reached COMPLETED with **zero** `OrderEvent` rows, so the
+panel's History and the Activity tab could not say who moved it. `advance()` now
+writes the event inside the same transaction as the status change, the way the
+panel's route does. Re-verified with a second real order (`TLK-261206-001`):
+three events, all `@sotheakhet (telegram)`.
 
 Verified 2026-12-06 with real groups: BKK1 (`-5404553874`), Boeng Kok
 (`-5523022393`), Toul Kok (`-5482496003`), Toul Tompoung (`-5469039456`).

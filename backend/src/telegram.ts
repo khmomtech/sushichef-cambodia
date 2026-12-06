@@ -451,6 +451,7 @@ export async function announceOrderUpdate(orderId: string) {
 async function advance(
   orderId: string,
   scope: { branch: BranchChat | null; isOwner: boolean },
+  pressedBy?: { id: number; name?: string },
 ): Promise<string> {
   const order = await db.order.findUnique({ where: { id: orderId } });
   if (!order) return 'Order not found';
@@ -465,10 +466,28 @@ async function advance(
   const next = nextStatus(order.mode, order.status);
   if (!next) return `Already ${statusLabel(order.status, order.mode).toLowerCase()}`;
 
-  const updated = await db.order.update({
-    where: { id: order.id },
-    data: { status: next },
-    include: { items: true, store: true },
+  // The move and its history entry commit together, exactly like the panel's
+  // route: without this an order walked through the kitchen from a branch group
+  // had nothing in its History, so "who moved it" was unanswerable for the
+  // orders that are actually moved this way.
+  const updated = await db.$transaction(async (tx) => {
+    const row = await tx.order.update({
+      where: { id: order.id },
+      data: { status: next },
+      include: { items: true, store: true },
+    });
+    await tx.orderEvent.create({
+      data: {
+        orderId: row.id,
+        // Telegram ids are not AdminUser ids; the prefix keeps them apart.
+        actorId: pressedBy ? `tg:${pressedBy.id}` : 'telegram',
+        actorName: pressedBy?.name ?? 'Telegram',
+        actorRole: 'TELEGRAM',
+        fromStatus: order.status,
+        toStatus: next,
+      },
+    });
+    return row;
   });
 
   // Same two transports the HTTP route uses, so the customer's app and phone
@@ -639,7 +658,12 @@ async function handleUpdate(update: {
     location?: unknown;
     contact?: { phone_number?: string; first_name?: string; user_id?: number };
   };
-  callback_query?: { id: string; data?: string; message?: { chat: { id: number } }; from: { id: number } };
+  callback_query?: {
+    id: string;
+    data?: string;
+    message?: { chat: { id: number } };
+    from: { id: number; first_name?: string; username?: string };
+  };
 }) {
   // Owners see every branch; a branch group sees only its own. Resolved once per
   // update, because everything below — the /orders list, the button press, the
@@ -787,7 +811,13 @@ async function handleUpdate(update: {
       await call('answerCallbackQuery', { callback_query_id: query.id, text: 'Unknown action' });
       return;
     }
-    const reply = await advance(data.slice(4), { branch, isOwner: chats.includes(chatId) });
+    const presser = query.from;
+    const reply = await advance(data.slice(4), { branch, isOwner: chats.includes(chatId) }, {
+      id: presser.id,
+      // A username is what staff recognise in a group; the display name is the
+      // fallback for accounts that never set one.
+      name: presser.username ? `@${presser.username}` : presser.first_name,
+    });
     await call('answerCallbackQuery', { callback_query_id: query.id, text: reply });
   }
 }
