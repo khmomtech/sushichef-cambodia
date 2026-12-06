@@ -2,8 +2,12 @@ import {useEffect,useRef,useState,type DragEvent as ReactDragEvent,type Keyboard
 import './Dropzone.css';
 
 const DEFAULT_ACCEPT='image/png,image/jpeg,image/webp';
-/** Mirrors the server cap so an oversized file fails instantly, not after a 4 MB read. */
-const DEFAULT_MAX_BYTES=4*1024*1024;
+/**
+ * Guard against a video or RAW file being dropped by mistake. This is not the
+ * API's 4 MB cap: callers that shrink the file first (see lib/image.ts) accept
+ * a large original and send a small one.
+ */
+const DEFAULT_MAX_BYTES=25*1024*1024;
 
 /** "image/png,image/webp" → "PNG, WEBP", for the helper text and error messages. */
 function typeLabel(accept:string){

@@ -25,6 +25,7 @@ import {
   type ApiHeroSlide,type HeroSlideInput,type AuditEntry,
 } from '../lib/api';
 import {PageArtMotif} from '../components/branding/Motifs';
+import {prepareImage} from '../lib/image';
 import './AdminPage.css';
 
 /**
@@ -86,16 +87,21 @@ function ImageUpload({token,label,onUploaded,onError}:{token:string;label:string
   const upload=async(file:File)=>{
     setBusy(true);onError(null);
     try{
-      const base64=await fileToBase64(file);
-      const result=await adminUpload(token,{name:file.name,type:file.type,base64});
+      // Phone photos are 4–8 MB and the API caps at 4 MB, so shrink to 2000px
+      // WebP first — a menu card or hero never needs the original pixels.
+      const image=await prepareImage(file);
+      const base64=await fileToBase64(image.blob);
+      const result=await adminUpload(token,{name:image.name,type:image.type,base64});
       onUploaded(result.url);
-    }catch(error){onError(errorText(error));}
+    }catch(error){onError(error instanceof Error?error.message:errorText(error));}
     finally{setBusy(false);}
   };
   return <Dropzone
     className="admin__wide"
     label={label}
     busy={busy}
+    busyLabel="Resizing and uploading…"
+    hint="PNG, JPEG or WebP · resized to 2000px automatically"
     onFile={upload}
     onError={onError}
   />;

@@ -420,7 +420,7 @@ export const adminCustomer = (token: string, id: string) =>
 // Photos are sent as base64 JSON: one screen needs an upload, and adding a
 // multipart plugin for that is a dependency plus a second body-size limit.
 
-export const fileToBase64 = (file: File) =>
+export const fileToBase64 = (file: Blob) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
