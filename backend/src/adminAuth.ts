@@ -1,4 +1,5 @@
-import { timingSafeEqual } from 'node:crypto';
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { db } from './db';
 
 /**
  * Guard for the admin surface.
@@ -12,10 +13,51 @@ import { timingSafeEqual } from 'node:crypto';
  * 2. The comparison is timing-safe and length-checked, so a wrong token cannot
  *    be found byte by byte.
  *
- * This is a development/staging-grade control: it does not identify *who*
- * changed a record. If more than one person ever needs the panel, replace it
- * with real staff accounts rather than sharing the secret further.
+ * This started as a development/staging-grade control: it did not identify
+ * *who* changed a record. That is no longer good enough — a branch needs its own
+ * login, and "should BKK1 staff see Toul Kok's orders?" is a question only an
+ * identity can answer. So (2026-12-06) each person who uses the panel has an
+ * `AdminUser` row with a role and, for STAFF, the branches they work; the panel
+ * sends a 12-hour JWT and every request is resolved back to that row.
+ *
+ * `ADMIN_TOKEN` remains as a **break-glass OWNER** credential: it is what creates
+ * the first account, and what the smoke scripts use. It is not given to staff.
  */
+
+export type AdminRole = 'STAFF' | 'MANAGER' | 'OWNER';
+
+const ROLE_RANK: Record<AdminRole, number> = { STAFF: 1, MANAGER: 2, OWNER: 3 };
+
+/** Who is calling. `stores` empty means every branch (MANAGER/OWNER only). */
+export type AdminPrincipal = {
+  id: string;
+  name: string;
+  role: AdminRole;
+  stores: string[];
+  /** True only for the shared ADMIN_TOKEN, so the panel can label it. */
+  viaToken: boolean;
+};
+
+/** Comma list, the same convention PageArt.placements uses. */
+export const parseStores = (value: string | null | undefined): string[] =>
+  (value ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
+
+/** `scrypt$<salt>$<hash>` — no bcrypt dependency, and scrypt is in node:crypto. */
+export function hashPassword(password: string): string {
+  const salt = randomBytes(16).toString('hex');
+  return `scrypt$${salt}$${scryptSync(password, salt, 64).toString('hex')}`;
+}
+
+export function verifyPassword(password: string, stored: string): boolean {
+  const [scheme, salt, hash] = stored.split('$');
+  if (scheme !== 'scrypt' || !salt || !hash) return false;
+  const expected = Buffer.from(hash, 'hex');
+  const actual = scryptSync(password, salt, expected.length);
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
+}
 
 export function adminEnabled() {
   const token = process.env.ADMIN_TOKEN;
@@ -38,14 +80,69 @@ export function tokenIsValid(headerValue: string | string[] | undefined) {
   return safeEqual(provided, expected);
 }
 
-export async function requireAdmin(request: any, reply: any) {
-  if (!adminEnabled()) {
-    return reply.code(503).send({
-      error: 'admin_disabled',
-      hint: 'Set ADMIN_TOKEN (16+ characters) in backend/.env and restart the server.',
-    });
+/**
+ * Resolve the caller, or null.
+ *
+ * A staff token is re-checked against the database on every request: disabling
+ * someone has to take effect now, not when their 12-hour token happens to
+ * expire. A customer JWT is rejected because it carries no `typ`.
+ */
+export async function principalOf(request: any): Promise<AdminPrincipal | null> {
+  const header = request.headers.authorization;
+  if (typeof header === 'string' && header.startsWith('Bearer ')) {
+    try {
+      const payload = request.server.jwt.verify(header.slice(7)) as { sub?: string; typ?: string };
+      if (payload.typ !== 'staff' || !payload.sub) return null;
+      const user = await db.adminUser.findUnique({ where: { id: payload.sub } });
+      if (!user || !user.active) return null;
+      const role = user.role as AdminRole;
+      return {
+        id: user.id,
+        name: user.name,
+        role,
+        stores: role === 'STAFF' ? parseStores(user.stores) : [],
+        viaToken: false,
+      };
+    } catch {
+      return null;
+    }
   }
-  if (!tokenIsValid(request.headers['x-admin-token'])) {
-    return reply.code(401).send({ error: 'unauthorized' });
-  }
+  if (!adminEnabled() || !tokenIsValid(request.headers['x-admin-token'])) return null;
+  return { id: 'env-token', name: 'ADMIN_TOKEN', role: 'OWNER', stores: [], viaToken: true };
 }
+
+/** The panel is "on" if there is a break-glass token or at least one account. */
+export async function adminSurfaceEnabled() {
+  if (adminEnabled()) return true;
+  return (await db.adminUser.count({ where: { active: true } })) > 0;
+}
+
+/** Null = every branch (MANAGER/OWNER). */
+export const allowedStores = (principal: AdminPrincipal): string[] | null =>
+  principal.role === 'STAFF' ? principal.stores : null;
+
+/** Minimum role required, as a Fastify pre-handler. */
+export function adminGuard(min: AdminRole = 'STAFF') {
+  return async (request: any, reply: any) => {
+    const principal = await principalOf(request);
+    if (!principal) {
+      // 503 only when nothing can authenticate at all: a wrong password and a
+      // switched-off panel are different problems for whoever is at the door.
+      if (!(await adminSurfaceEnabled())) {
+        return reply.code(503).send({
+          error: 'admin_disabled',
+          hint: 'Set ADMIN_TOKEN (16+ characters) in backend/.env, or create a staff account, then restart the server.',
+        });
+      }
+      return reply.code(401).send({ error: 'unauthorized' });
+    }
+    if (ROLE_RANK[principal.role] < ROLE_RANK[min]) {
+      return reply.code(403).send({ error: 'forbidden', required: min, role: principal.role });
+    }
+    request.admin = principal;
+  };
+}
+
+export const requireAdmin = adminGuard('STAFF');
+export const requireManager = adminGuard('MANAGER');
+export const requireOwner = adminGuard('OWNER');

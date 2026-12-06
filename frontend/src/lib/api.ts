@@ -183,12 +183,66 @@ export type AdminOrder = {
   items: { name: string; quantity: number; unitPriceCents: number }[];
 };
 
+/**
+ * Two kinds of credential reach this API: a staff JWT (three dot-parts) and the
+ * shared ADMIN_TOKEN break-glass secret. Sending one in the other's header is an
+ * instant 401, so the shape decides. Every admin call — including the session
+ * probe — has to agree on this or the panel signs itself out right after login.
+ */
+const adminAuthHeaders = (token: string): Record<string, string> =>
+  token.split('.').length === 3
+    ? { authorization: `Bearer ${token}` }
+    : { 'x-admin-token': token };
+
 const admin = <T>(token: string, path: string, init: RequestInit = {}) =>
-  request<T>(path, { ...init, headers: { ...(init.headers as Record<string, string>), 'x-admin-token': token } });
+  request<T>(path, {
+    ...init,
+    headers: { ...(init.headers as Record<string, string>), ...adminAuthHeaders(token) },
+  });
+
+/** Who is signed in: STAFF sees their branches, MANAGER/OWNER see everything. */
+export type AdminRole = 'STAFF' | 'MANAGER' | 'OWNER';
+
+export type AdminStaff = {
+  id: string;
+  name: string;
+  phone: string;
+  role: AdminRole;
+  /** Branch ids. Empty for MANAGER/OWNER, which mean every branch. */
+  stores: string[];
+  active: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+  /** True when this is the shared ADMIN_TOKEN rather than a person. */
+  viaToken?: boolean;
+};
+
+export const adminLogin = (phone: string, password: string) =>
+  request<{ token: string; staff: AdminStaff }>('/admin/login', {
+    method: 'POST',
+    body: JSON.stringify({ phone, password }),
+  });
+
+export const adminMe = (token: string) => admin<{ staff: AdminStaff }>(token, '/admin/me');
+
+export type StaffInput = {
+  name: string;
+  phone: string;
+  role: AdminRole;
+  stores: string[];
+  password?: string;
+  active?: boolean;
+};
+
+export const adminStaffList = (token: string) => admin<{ staff: AdminStaff[] }>(token, '/admin/staff');
+export const adminCreateStaff = (token: string, body: StaffInput) =>
+  admin<{ staff: AdminStaff }>(token, '/admin/staff', { method: 'POST', body: JSON.stringify(body) });
+export const adminUpdateStaff = (token: string, id: string, body: Partial<StaffInput>) =>
+  admin<{ staff: AdminStaff }>(token, `/admin/staff/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
 
 export const adminSession = (token?: string) =>
   request<{ enabled: boolean; authenticated: boolean }>('/admin/session', {
-    headers: token ? { 'x-admin-token': token } : undefined,
+    headers: token ? adminAuthHeaders(token) : undefined,
   });
 
 export const adminSummary = (token: string) =>
@@ -265,12 +319,16 @@ export const adminUpdateStore = (token: string, id: string, body: Partial<StoreI
 export const adminDeleteStore = (token: string, id: string) =>
   admin<{ ok: true }>(token, `/admin/stores/${id}`, { method: 'DELETE' });
 
-export const adminOrders = (token: string, params: { status?: string; limit?: number } = {}) => {
+export const adminOrders = (token: string, params: { status?: string; storeId?: string; limit?: number } = {}) => {
   const query = new URLSearchParams();
   if (params.status) query.set('status', params.status);
+  if (params.storeId) query.set('storeId', params.storeId);
   if (params.limit) query.set('limit', String(params.limit));
   const suffix = query.toString();
-  return admin<{ orders: AdminOrder[] }>(token, `/admin/orders${suffix ? '?' + suffix : ''}`);
+  return admin<{ orders: AdminOrder[]; openByStore: Record<string, number> }>(
+    token,
+    `/admin/orders${suffix ? '?' + suffix : ''}`,
+  );
 };
 
 export const adminSetOrderStatus = (token: string, id: string, status: string) =>
@@ -278,6 +336,48 @@ export const adminSetOrderStatus = (token: string, id: string, status: string) =
     method: 'POST',
     body: JSON.stringify({ status }),
   });
+
+/** A customer as the back office sees them. Read-only: no money edits here. */
+export type AdminCustomer = {
+  id: string;
+  name: string | null;
+  phone: string | null;
+  email: string | null;
+  points: number;
+  balanceCents: number;
+  createdAt: string;
+  deletedAt: string | null;
+  channels: string[];
+  verifiedChannels: string[];
+  devices: number;
+  orders: number;
+  spendCents: number;
+  lastOrderAt: string | null;
+  lastLoginAt: string | null;
+};
+
+export type AdminCustomerDetail = {
+  customer: AdminCustomer & {
+    updatedAt: string;
+    paidOrders: number;
+    identities: { provider: string; verified: boolean; lastLoginAt: string }[];
+    devices: { platform: string; updatedAt: string }[];
+  };
+  orders: { id: string; code: string; status: string; mode: string; totalCents: number; createdAt: string; store: string }[];
+  wallet: { id: string; kind: string; amountCents: number; note: string; createdAt: string }[];
+  redemptions: { id: string; code: string; title: string; pointsCost: number; createdAt: string }[];
+};
+
+export const adminCustomers = (token: string, params: { q?: string; limit?: number } = {}) => {
+  const query = new URLSearchParams();
+  if (params.q) query.set('q', params.q);
+  if (params.limit) query.set('limit', String(params.limit));
+  const suffix = query.toString();
+  return admin<{ customers: AdminCustomer[] }>(token, `/admin/customers${suffix ? '?' + suffix : ''}`);
+};
+
+export const adminCustomer = (token: string, id: string) =>
+  admin<AdminCustomerDetail>(token, `/admin/customers/${id}`);
 
 export const adminPageArt = (token: string) => admin<{ art: AdminArt[] }>(token, '/admin/page-art');
 

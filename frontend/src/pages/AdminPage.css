@@ -69,6 +69,44 @@
   color: var(--brand-primary, #7a1fa2);
 }
 
+/* Who is signed in, and on which branch. Sits in the bar rather than on every
+   screen so a branch account never wonders whose orders it is looking at. */
+.admin__who {
+  display: grid;
+  justify-items: end;
+  line-height: 1.25;
+}
+
+.admin__who strong {
+  font-size: 0.8rem;
+}
+
+.admin__who .admin__muted {
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* How a customer signs in: phone / telegram / google. Verified channels are
+   solid, unverified (a phone number nothing proved yet) are outlined. */
+.admin__chip {
+  display: inline-block;
+  margin: 0 0.25rem 0.25rem 0;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid #d7d5dd;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #595563;
+}
+
+.admin__chip.is-verified {
+  border-color: var(--brand-primary, #7a1fa2);
+  color: var(--brand-primary, #7a1fa2);
+}
+
 /* Sidebar on desktop, the old tab strip on a phone. These tables are wide, so
    the sections get their own column instead of a row of the data. */
 .admin__shell {

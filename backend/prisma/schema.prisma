@@ -293,3 +293,30 @@ model PageArt {
 
   @@index([enabled, page])
 }
+
+/// A person who may use the back office. `User` is a customer; this is staff.
+///
+/// The panel used to authenticate with one shared ADMIN_TOKEN, which cannot
+/// answer "who cancelled this order" or "should BKK1 staff see Veng Sreng's
+/// orders". Those questions need an identity, so each person gets a row here.
+model AdminUser {
+  id           String    @id @default(cuid())
+  name         String
+  // Login handle: the number the person is reachable on at work.
+  phone        String    @unique
+  // STAFF   — one or more branches, orders only, cannot cancel or touch money.
+  // MANAGER — all branches, menu/catalog/cancellations.
+  // OWNER   — everything, including creating and disabling staff.
+  role         String    @db.VarChar(10)
+  // Comma-separated store ids, same convention as PageArt.placements. Empty
+  // means "all branches" and is only honoured for MANAGER/OWNER.
+  stores       String    @default("") @db.VarChar(200)
+  // scrypt$<saltHex>$<hashHex> — never the password itself.
+  passwordHash String
+  active       Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([role, active])
+}

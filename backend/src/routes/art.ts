@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { db } from '../db';
-import { requireAdmin } from '../adminAuth';
+import { requireManager } from '../adminAuth';
 import {
   ART_INTENSITIES,
   ART_MOTIFS,
@@ -71,12 +71,12 @@ export const artRoutes: FastifyPluginAsync = async (app) => {
   });
 
   // ---------- Admin ----------
-  app.get('/admin/page-art', { preHandler: requireAdmin }, async () => {
+  app.get('/admin/page-art', { preHandler: requireManager }, async () => {
     const art = await db.pageArt.findMany({ orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] });
     return { art: art.map((row) => ({ ...row, placements: parsePlacements(row.placements) })) };
   });
 
-  app.post('/admin/page-art', { preHandler: requireAdmin }, async (request, reply) => {
+  app.post('/admin/page-art', { preHandler: requireManager }, async (request, reply) => {
     const parsed = artBody.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: 'invalid_request', issues: parsed.error.issues });
 
@@ -100,7 +100,7 @@ export const artRoutes: FastifyPluginAsync = async (app) => {
     return reply.code(201).send({ art: { ...art, placements: parsePlacements(art.placements) } });
   });
 
-  app.patch('/admin/page-art/:id', { preHandler: requireAdmin }, async (request, reply) => {
+  app.patch('/admin/page-art/:id', { preHandler: requireManager }, async (request, reply) => {
     const params = z.object({ id: z.string().max(60) }).safeParse(request.params);
     const parsed = artBody.partial().safeParse(request.body);
     if (!params.success || !parsed.success) {
@@ -130,7 +130,7 @@ export const artRoutes: FastifyPluginAsync = async (app) => {
     return { art: { ...art, placements: parsePlacements(art.placements) } };
   });
 
-  app.delete('/admin/page-art/:id', { preHandler: requireAdmin }, async (request, reply) => {
+  app.delete('/admin/page-art/:id', { preHandler: requireManager }, async (request, reply) => {
     const params = z.object({ id: z.string().max(60) }).safeParse(request.params);
     if (!params.success) return reply.code(400).send({ error: 'invalid_request' });
 

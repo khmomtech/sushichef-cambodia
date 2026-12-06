@@ -8,10 +8,13 @@ import {
   adminStores,adminCreateStore,adminUpdateStore,adminDeleteStore,
   adminOrders,adminSetOrderStatus,
   adminPageArt,adminCreateArt,adminUpdateArt,adminDeleteArt,
+  adminLogin,adminMe,adminStaffList,adminCreateStaff,adminUpdateStaff,
+  adminCustomers,adminCustomer,
   mediaUrl,
   ApiError,
   API_BASE,
   type AdminCategory,type AdminItem,type AdminOrder,type AdminArt,type StoreRow,
+  type AdminStaff,type AdminRole,type StaffInput,type AdminCustomer,type AdminCustomerDetail,
 } from '../lib/api';
 import {PageArtMotif} from '../components/branding/Motifs';
 import './AdminPage.css';
@@ -23,11 +26,15 @@ import './AdminPage.css';
  * real endpoint — there is no local sample state, because a management screen
  * that edits nothing is worse than no screen.
  *
- * The token is held in sessionStorage: it survives a refresh of this tab, and is
- * gone when the tab closes, so it is not sitting in localStorage indefinitely.
+ * The credential is held in sessionStorage: it survives a refresh of this tab,
+ * and is gone when the tab closes, so it is not sitting in localStorage
+ * indefinitely. Two kinds reach the API: a staff JWT (phone + password) and the
+ * shared ADMIN_TOKEN, which stays as the break-glass OWNER credential used to
+ * create the first account.
  */
 
 const TOKEN_KEY='sushichef.admin.token';
+const STAFF_KEY='sushichef.admin.staff';
 
 /**
  * Back-office chrome.
@@ -38,7 +45,7 @@ const TOKEN_KEY='sushichef.admin.token';
  * back to the storefront, and Lock. The storefront link is on the sign-in screen
  * too — with the customer header gone, that would otherwise be a dead end.
  */
-function AdminTopBar({onLock}:{onLock?:()=>void}){
+function AdminTopBar({onLock,me}:{onLock?:()=>void;me?:AdminStaff|null}){
   return <header className="admin__top">
     <div className="container admin__top-inner">
       <Link to="/" className="admin__brand" aria-label="Sushi Chef Cambodia storefront">
@@ -46,6 +53,10 @@ function AdminTopBar({onLock}:{onLock?:()=>void}){
         <span className="admin__badge">Back office</span>
       </Link>
       <div className="admin__top-actions">
+        {me?<span className="admin__who">
+          <strong>{me.name}</strong>
+          <span className="admin__muted">{me.role.toLowerCase()}{me.stores.length?` · ${me.stores.join(', ')}`:''}</span>
+        </span>:null}
         <Link to="/" className="admin__top-link">View storefront ↗</Link>
         {onLock?<button className="btn btn--outline btn--sm" onClick={onLock}>Lock</button>:null}
       </div>
@@ -59,7 +70,18 @@ function errorText(e:unknown):string{
   if(e instanceof ApiError){
     switch(e.code){
       case 'admin_disabled': return 'The admin API is disabled. Set ADMIN_TOKEN (16+ characters) in backend/.env and restart the server.';
-      case 'unauthorized': return 'That token was rejected.';
+      case 'unauthorized': return 'That sign-in was rejected.';
+      case 'invalid_credentials': return 'Wrong phone number or password.';
+      case 'too_many_attempts': return 'Too many attempts. Wait 15 minutes, or ask an owner to reset the password.';
+      case 'forbidden': return 'Your role does not allow that action.';
+      case 'forbidden_store': return 'That record belongs to another branch.';
+      case 'phone_taken': return 'That phone number already has an account.';
+      case 'stores_required': return 'Pick at least one branch for a staff account.';
+      case 'unknown_store': return 'One of those branches no longer exists.';
+      case 'password_required': return 'A password is required for a new account.';
+      case 'cannot_disable_self': return 'You cannot disable your own account.';
+      case 'cannot_demote_self': return 'You cannot demote your own account.';
+      case 'not_found': return 'That record no longer exists.';
       case 'slug_taken': return 'Another category already uses that slug.';
       case 'category_not_empty': return 'That category still has dishes. Move or delete them first.';
       case 'item_in_orders': return 'This dish appears on past orders, so it is hidden rather than deleted — use the Available toggle.';
@@ -73,15 +95,38 @@ function errorText(e:unknown):string{
   return 'Something went wrong.';
 }
 
-type Tab='items'|'categories'|'branches'|'orders'|'art';
+type Tab='orders'|'customers'|'items'|'categories'|'branches'|'art'|'staff';
+
+/** Which sections a role may open. The server enforces the same split. */
+const TABS:[Tab,string,AdminRole][]=[
+  ['orders','Orders','STAFF'],
+  ['customers','Customers','STAFF'],
+  ['items','Items','MANAGER'],
+  ['categories','Categories','MANAGER'],
+  ['branches','Branches','MANAGER'],
+  ['art','Art','MANAGER'],
+  ['staff','Staff','OWNER'],
+];
+const RANK:Record<AdminRole,number>={STAFF:1,MANAGER:2,OWNER:3};
+const storedStaff=():AdminStaff|null=>{
+  try{const raw=sessionStorage.getItem(STAFF_KEY);return raw?JSON.parse(raw) as AdminStaff:null;}catch{return null;}
+};
+const remember=(token:string,staff:AdminStaff)=>{
+  sessionStorage.setItem(TOKEN_KEY,token);
+  sessionStorage.setItem(STAFF_KEY,JSON.stringify(staff));
+};
 
 export function AdminPage(){
   const [token,setToken]=useState(()=>sessionStorage.getItem(TOKEN_KEY)??'');
+  const [me,setMe]=useState<AdminStaff|null>(storedStaff);
   const [draftToken,setDraftToken]=useState('');
+  const [phone,setPhone]=useState('');
+  const [password,setPassword]=useState('');
+  const [useToken,setUseToken]=useState(false);
   const [enabled,setEnabled]=useState<boolean|null>(null);
   const [authed,setAuthed]=useState(false);
   const [notice,setNotice]=useState<string|null>(null);
-  const [tab,setTab]=useState<Tab>('items');
+  const [tab,setTab]=useState<Tab>('orders');
   // Bumped by Retry. Every panel loads in a useEffect keyed on its props, so
   // changing this key remounts the active panel and re-runs that load — which is
   // what a refused connection during an API restart (`tsx watch` rebinds the port)
@@ -93,15 +138,17 @@ export function AdminPage(){
   const [probeKey,setProbeKey]=useState(0);
   const [unreachable,setUnreachable]=useState(false);
 
-  // Ask the API whether the surface is even switched on, so a wrong token is not
-  // confused with a server that has no ADMIN_TOKEN.
+  // The stored credential says whether the surface is on. When it is valid, the
+  // identity behind it is refreshed too — a role or branch change takes effect on
+  // the next page load, and a disabled account stops working immediately because
+  // every request re-checks it server-side.
   useEffect(()=>{
     let alive=true;
     adminSession(token||undefined)
       .then(s=>{
         if(!alive)return;
         setEnabled(s.enabled);setUnreachable(false);setAuthed(s.authenticated);
-        if(!s.authenticated&&token)setNotice('That token was rejected.');
+        if(!s.authenticated&&token)setNotice('That sign-in is no longer valid.');
       })
       .catch(e=>{
         if(!alive)return;
@@ -114,16 +161,40 @@ export function AdminPage(){
     return ()=>{alive=false;};
   },[token,probeKey]);
 
+  useEffect(()=>{
+    if(!authed||!token)return;
+    let alive=true;
+    adminMe(token)
+      .then(r=>{if(alive){setMe(r.staff);sessionStorage.setItem(STAFF_KEY,JSON.stringify(r.staff));}})
+      .catch(()=>{});
+    return ()=>{alive=false;};
+  },[authed,token]);
+
+  const signIn=async()=>{
+    setNotice(null);
+    if(!phone.trim()||!password)return;
+    try{
+      const result=await adminLogin(phone.trim(),password);
+      remember(result.token,result.staff);
+      setMe(result.staff);setToken(result.token);setPassword('');
+    }catch(e){setNotice(errorText(e));}
+  };
+
   const unlock=()=>{
     const value=draftToken.trim();
     if(!value)return;
-    sessionStorage.setItem(TOKEN_KEY,value);
+    // The shared token is an OWNER credential; the real identity is filled in by
+    // the /admin/me refresh once the session validates.
+    remember(value,{id:'env-token',name:'ADMIN_TOKEN',phone:'',role:'OWNER',stores:[],active:true,lastLoginAt:null,createdAt:'',viaToken:true});
     setNotice(null);
     setToken(value);
     setDraftToken('');
   };
 
-  const lock=()=>{sessionStorage.removeItem(TOKEN_KEY);setToken('');setAuthed(false);};
+  const lock=()=>{
+    sessionStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem(STAFF_KEY);
+    setToken('');setMe(null);setAuthed(false);setPassword('');
+  };
 
   // A back-office tab should not sit in the same history label as the shop.
   useEffect(()=>{
@@ -134,49 +205,65 @@ export function AdminPage(){
 
   if(!authed){
     return <div className="admin admin--gate-page">
-      <AdminTopBar/>
+      <AdminTopBar me={me}/>
       <div className="container admin__gate">
       <span className="eyebrow">Staff only</span>
       <h1>Admin</h1>
-      <p>Management for the menu, branches and orders. The panel writes to the same database the storefront reads.</p>
+      <p>Sign in with the phone number your manager set up. Branch staff see their own branch's orders.</p>
       {unreachable?<p className="admin__warn" role="alert">
-        Cannot reach the API at <code>{API_BASE}</code> — it may be restarting. Your saved token has not been discarded.{' '}
+        Cannot reach the API at <code>{API_BASE}</code> — it may be restarting. Your saved sign-in has not been discarded.{' '}
         <button type="button" className="btn btn--outline btn--sm" onClick={()=>{setNotice(null);setProbeKey(k=>k+1);}}>Retry</button>
       </p>:null}
-      {enabled===false?<p className="admin__warn">The admin API is disabled on the server. Set <code>ADMIN_TOKEN</code> (16+ characters) in <code>backend/.env</code> and restart it.</p>:null}
-      <form onSubmit={e=>{e.preventDefault();unlock();}} className="admin__gate-form">
-        <label htmlFor="admin-token">Admin token</label>
-        <input id="admin-token" type="password" autoComplete="off" value={draftToken} onChange={e=>setDraftToken(e.target.value)} placeholder="x-admin-token value"/>
-        <button className="btn btn--primary btn--md" type="submit">Unlock</button>
-      </form>
+      {enabled===false?<p className="admin__warn">No back-office sign-in is configured on the server. Set <code>ADMIN_TOKEN</code> (16+ characters) in <code>backend/.env</code> and restart it, then create staff accounts here.</p>:null}
+      {useToken?
+        <form onSubmit={e=>{e.preventDefault();unlock();}} className="admin__gate-form">
+          <label htmlFor="admin-token">Shared admin token</label>
+          <input id="admin-token" type="password" autoComplete="off" value={draftToken} onChange={e=>setDraftToken(e.target.value)} placeholder="x-admin-token value"/>
+          <button className="btn btn--primary btn--md" type="submit">Unlock</button>
+          <button type="button" className="admin__link" onClick={()=>{setUseToken(false);setNotice(null);}}>Sign in with phone and password</button>
+        </form>
+      :
+        <form onSubmit={e=>{e.preventDefault();void signIn();}} className="admin__gate-form">
+          <label htmlFor="admin-phone">Phone number</label>
+          <input id="admin-phone" type="tel" inputMode="tel" autoComplete="username" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="012 345 678"/>
+          <label htmlFor="admin-password">Password</label>
+          <input id="admin-password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/>
+          <button className="btn btn--primary btn--md" type="submit" disabled={!phone.trim()||!password}>Sign in</button>
+          <button type="button" className="admin__link" onClick={()=>{setUseToken(true);setNotice(null);}}>Use the shared admin token instead</button>
+        </form>}
       {notice?<p className="admin__warn" role="alert">{notice}</p>:null}
       </div>
     </div>;
   }
 
+  const visibleTabs=TABS.filter(([, , min])=>RANK[me?.role??'STAFF']>=RANK[min]);
+  const activeTab=visibleTabs.some(([key])=>key===tab)?tab:visibleTabs[0][0];
+
   return <div className="admin">
-    <AdminTopBar onLock={lock}/>
+    <AdminTopBar onLock={lock} me={me}/>
     <div className="container admin__shell">
       <nav className="admin__tabs" aria-label="Admin sections">
-        {(['items','categories','branches','orders','art'] as const).map(name=>
-          <button key={name} className={'admin__tab '+(tab===name?'is-active':'')} aria-current={tab===name} onClick={()=>setTab(name)}>
-            {name[0].toUpperCase()+name.slice(1)}
+        {visibleTabs.map(([key,label])=>
+          <button key={key} className={'admin__tab '+(activeTab===key?'is-active':'')} aria-current={activeTab===key} onClick={()=>setTab(key)}>
+            {label}
           </button>)}
       </nav>
       <div className="admin__content">
         {/* The top bar already says "Back office" and the panel has its own
             heading, so a third "Admin" title was just a band of empty space.
             Keep an h1 for screen readers and outline order. */}
-        <h1 className="sr-only">Admin — {tab[0].toUpperCase()+tab.slice(1)}</h1>
+        <h1 className="sr-only">Admin — {visibleTabs.find(([key])=>key===activeTab)?.[1]}</h1>
         {notice?<p className="admin__warn" role="alert">
           {notice}{' '}
           <button type="button" className="btn btn--outline btn--sm" onClick={()=>{setNotice(null);setReloadKey(k=>k+1);}}>Retry</button>
         </p>:null}
-        {tab==='items'?<ItemsPanel key={`items-${reloadKey}`} token={token} onError={setNotice}/>:null}
-        {tab==='categories'?<CategoriesPanel key={`categories-${reloadKey}`} token={token} onError={setNotice}/>:null}
-        {tab==='branches'?<BranchesPanel key={`branches-${reloadKey}`} token={token} onError={setNotice}/>:null}
-        {tab==='orders'?<OrdersPanel key={`orders-${reloadKey}`} token={token} onError={setNotice}/>:null}
-        {tab==='art'?<ArtPanel key={`art-${reloadKey}`} token={token} onError={setNotice}/>:null}
+        {activeTab==='orders'?<OrdersPanel key={`orders-${reloadKey}`} token={token} onError={setNotice} staffStores={me?.role==='STAFF'?(me.stores):[]} canCancel={(me?.role??'STAFF')!=='STAFF'}/>:null}
+        {activeTab==='customers'?<CustomersPanel key={`customers-${reloadKey}`} token={token} onError={setNotice} scoped={me?.role==='STAFF'}/>:null}
+        {activeTab==='items'?<ItemsPanel key={`items-${reloadKey}`} token={token} onError={setNotice}/>:null}
+        {activeTab==='categories'?<CategoriesPanel key={`categories-${reloadKey}`} token={token} onError={setNotice}/>:null}
+        {activeTab==='branches'?<BranchesPanel key={`branches-${reloadKey}`} token={token} onError={setNotice}/>:null}
+        {activeTab==='art'?<ArtPanel key={`art-${reloadKey}`} token={token} onError={setNotice}/>:null}
+        {activeTab==='staff'?<StaffPanel key={`staff-${reloadKey}`} token={token} onError={setNotice} me={me}/>:null}
       </div>
     </div>
   </div>;
@@ -454,14 +541,33 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
 const STATUS_FILTERS=['','CONFIRMED','PREPARING','READY','DELIVERING','COMPLETED','CANCELLED'];
 const NEXT:Record<string,string[]>={CONFIRMED:['PREPARING','CANCELLED'],PREPARING:['READY'],READY:['DELIVERING','COMPLETED'],DELIVERING:['COMPLETED'],COMPLETED:[],CANCELLED:[]};
 
-function OrdersPanel({token,onError}:{token:string;onError:(m:string|null)=>void}){
+function OrdersPanel({token,onError,staffStores=[],canCancel=true}:{token:string;onError:(m:string|null)=>void;staffStores?:string[];canCancel?:boolean}){
   const [orders,setOrders]=useState<AdminOrder[]>([]);
+  const [branches,setBranches]=useState<StoreRow[]>([]);
+  const [openByStore,setOpenByStore]=useState<Record<string,number>>({});
   const [status,setStatus]=useState('');
+  // '' = every branch the caller may see. The server clamps a staff account to
+  // its own stores whatever this holds, so the picker is a convenience — not the
+  // security boundary.
+  const [storeId,setStoreId]=useState('');
   const [busy,setBusy]=useState(false);
   const [open,setOpen]=useState<AdminOrder|null>(null);
+  const locked=staffStores.length>0;
 
-  const load=async()=>{try{setOrders((await adminOrders(token,{status:status||undefined,limit:60})).orders);}catch(e){onError(errorText(e));}};
-  useEffect(()=>{void load();},[token,status]);
+  const load=async()=>{
+    try{
+      const result=await adminOrders(token,{status:status||undefined,storeId:storeId||undefined,limit:60});
+      setOrders(result.orders);setOpenByStore(result.openByStore);
+    }catch(e){onError(errorText(e));}
+  };
+  useEffect(()=>{void load();},[token,status,storeId]);
+  // The picker needs names for ids; a failure here must not blank the order
+  // list, so it reports nothing and leaves the select on "All branches".
+  useEffect(()=>{
+    adminStores(token)
+      .then(r=>setBranches(locked?r.stores.filter(s=>staffStores.includes(s.id)):r.stores))
+      .catch(()=>{});
+  },[token,locked,staffStores.join(',')]);
 
   const set=(order:AdminOrder,next:string)=>{
     setBusy(true);onError(null);
@@ -474,6 +580,14 @@ function OrdersPanel({token,onError}:{token:string;onError:(m:string|null)=>void
   return <section className="admin__panel">
     <div className="admin__panel-head"><h2>Orders</h2><p>Newest first. Moving a status here pushes the same update the customer sees in the app.</p></div>
     <div className="admin__toolbar">
+      {locked&&branches.length===1
+        ? <span className="admin__pill">{branches[0].name}</span>
+        : <label>Branch
+            <select value={storeId} onChange={e=>setStoreId(e.target.value)}>
+              <option value="">All branches ({Object.values(openByStore).reduce((a,b)=>a+b,0)} open)</option>
+              {branches.map(b=><option key={b.id} value={b.id}>{b.name}{openByStore[b.id]?` — ${openByStore[b.id]} open`:''}</option>)}
+            </select>
+          </label>}
       <label>Status
         <select value={status} onChange={e=>setStatus(e.target.value)}>
           {STATUS_FILTERS.map(s=><option key={s} value={s}>{s||'All'}</option>)}
@@ -482,18 +596,23 @@ function OrdersPanel({token,onError}:{token:string;onError:(m:string|null)=>void
       <span>{orders.length} shown</span>
     </div>
     <table className="admin__table">
-      <thead><tr><th>Code</th><th>Placed</th><th>Customer</th><th>Mode</th><th>Total</th><th>Status</th><th/></tr></thead>
+      <thead><tr><th>Code</th><th>Placed</th><th>Branch</th><th>Customer</th><th>Mode</th><th>Total</th><th>Status</th><th/></tr></thead>
       <tbody>
         {orders.map(o=>(
           <tr key={o.id}>
             <td><button className="admin__link" onClick={()=>setOpen(o)}>{o.code}</button></td>
             <td>{new Date(o.createdAt).toLocaleString()}</td>
+            <td>{o.store.name}</td>
             <td>{o.contactName}<br/><span className="admin__muted">{o.contactPhone}</span></td>
             <td>{o.mode}</td>
             <td>{money(o.totalCents)}</td>
             <td><span className={'admin__status is-'+o.status.toLowerCase()}>{o.status}</span></td>
             <td className="admin__row-actions">
-              {(NEXT[o.status]??[]).map(next=><button key={next} disabled={busy} onClick={()=>set(o,next)} className={next==='CANCELLED'?'is-danger':''}>{next}</button>)}
+              {(NEXT[o.status]??[])
+                // Cancelling refunds wallet money and returns points, so it is a
+                // manager action; the server enforces it either way.
+                .filter(next=>canCancel||next!=='CANCELLED')
+                .map(next=><button key={next} disabled={busy} onClick={()=>set(o,next)} className={next==='CANCELLED'?'is-danger':''}>{next}</button>)}
             </td>
           </tr>
         ))}
@@ -653,5 +772,223 @@ function ArtPanel({token,onError}:{token:string;onError:(m:string|null)=>void}){
       </tbody>
     </table>
     {!art.length?<p className="admin__muted">Nothing decorated yet — add one above.</p>:null}
+  </section>;
+}
+
+// ---------- Customers ----------
+
+/**
+ * Read-only by design. Points and wallet balance are money-adjacent and there is
+ * no reason field to attach to a manual adjustment, so this screen answers
+ * questions ("who is this, what did they order, how do they sign in") without
+ * being able to change an amount.
+ *
+ * A branch login only ever receives the customers it has served: the server
+ * filters on "has an order at my branch", not the panel.
+ */
+function CustomersPanel({token,onError,scoped}:{token:string;onError:(m:string|null)=>void;scoped:boolean}){
+  const [customers,setCustomers]=useState<AdminCustomer[]|null>(null);
+  const [query,setQuery]=useState('');
+  const [term,setTerm]=useState('');
+  const [detail,setDetail]=useState<AdminCustomerDetail|null>(null);
+  const [busy,setBusy]=useState(false);
+
+  // One search box for phone, name, email and Telegram id — whoever is at the
+  // counter has one of those, not a user id.
+  useEffect(()=>{
+    const id=setTimeout(()=>setTerm(query.trim()),300);
+    return ()=>clearTimeout(id);
+  },[query]);
+
+  useEffect(()=>{
+    let alive=true;setBusy(true);
+    adminCustomers(token,{q:term||undefined,limit:100})
+      .then(r=>{if(alive)setCustomers(r.customers);})
+      .catch(e=>{if(alive){onError(errorText(e));setCustomers([]);}})
+      .finally(()=>{if(alive)setBusy(false);});
+    return ()=>{alive=false;};
+  },[token,term]);
+
+  const openCustomer=(customer:AdminCustomer)=>{
+    onError(null);setDetail(null);
+    adminCustomer(token,customer.id).then(setDetail).catch(e=>onError(errorText(e)));
+  };
+
+  return <section className="admin__panel">
+    <div className="admin__panel-head">
+      <h2>Customers</h2>
+      <p>{scoped
+        ? 'Customers who have ordered at your branch. Read-only.'
+        : 'Everyone who has signed in to the app. Read-only — points and wallet only move through orders and rewards.'}</p>
+    </div>
+    <div className="admin__toolbar">
+      <label>Search
+        <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="phone, name, email or Telegram id"/>
+      </label>
+      <span>{busy?'searching…':`${customers?.length??0} shown`}</span>
+    </div>
+    <table className="admin__table">
+      <thead><tr><th>Customer</th><th>Signed in with</th><th>Orders</th><th>Spend</th><th>Points</th><th>Wallet</th><th>Last order</th><th>Joined</th><th/></tr></thead>
+      <tbody>
+        {(customers??[]).map(c=>(
+          <tr key={c.id} className={c.deletedAt?'is-hidden':''}>
+            <td>
+              <strong>{c.name??'Unnamed'}</strong>
+              {c.deletedAt?<span className="admin__muted"> · account deleted</span>:null}
+              <br/><span className="admin__muted">{c.phone??c.email??'no contact'}</span>
+            </td>
+            <td>{c.channels.length
+              ? c.channels.map(provider=><span key={provider} className={'admin__chip'+(c.verifiedChannels.includes(provider)?' is-verified':'')}>{provider}</span>)
+              : <span className="admin__muted">none</span>}</td>
+            <td>{c.orders}</td>
+            <td>{money(c.spendCents)}</td>
+            <td>{c.points}</td>
+            <td>{money(c.balanceCents)}</td>
+            <td>{c.lastOrderAt?new Date(c.lastOrderAt).toLocaleDateString():'—'}</td>
+            <td>{new Date(c.createdAt).toLocaleDateString()}</td>
+            <td className="admin__row-actions"><button onClick={()=>openCustomer(c)}>View</button></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {customers&&!customers.length
+      ?<p className="admin__muted">{term?'No customer matches that search.':'No customers yet.'}</p>
+      :null}
+
+    {detail?<Modal title={detail.customer.name??'Customer'} onClose={()=>setDetail(null)}>
+      <p>{detail.customer.phone??detail.customer.email??'no contact'} · joined {new Date(detail.customer.createdAt).toLocaleDateString()}</p>
+      <p className="admin__muted">
+        {detail.customer.identities.length
+          ? `Signed in with ${detail.customer.identities.map(i=>i.provider).join(', ')}`
+          : 'No sign-in identity on file'}
+        {detail.customer.deletedAt?' · account deleted':''}
+      </p>
+      <p>
+        <strong>{detail.customer.paidOrders}</strong> paid orders · <strong>{money(detail.customer.spendCents)}</strong> lifetime ·
+        {' '}<strong>{detail.customer.points}</strong> points · <strong>{money(detail.customer.balanceCents)}</strong> wallet
+      </p>
+      <h3>Recent orders</h3>
+      {detail.orders.length
+        ?<ul className="admin__order-items">
+            {detail.orders.map(o=><li key={o.id}>
+              {o.code} · {new Date(o.createdAt).toLocaleDateString()} · {o.store} · {money(o.totalCents)} · {o.status}
+            </li>)}
+          </ul>
+        :<p className="admin__muted">No orders yet.</p>}
+      <h3>Wallet</h3>
+      {detail.wallet.length
+        ?<ul className="admin__order-items">
+            {detail.wallet.map(t=><li key={t.id}>
+              {new Date(t.createdAt).toLocaleDateString()} · {t.kind} · {money(t.amountCents)} <span className="admin__muted">{t.note}</span>
+            </li>)}
+          </ul>
+        :<p className="admin__muted">No wallet activity.</p>}
+      <h3>Rewards redeemed</h3>
+      {detail.redemptions.length
+        ?<ul className="admin__order-items">
+            {detail.redemptions.map(r=><li key={r.id}>
+              {r.title} · {r.pointsCost} pts · {new Date(r.createdAt).toLocaleDateString()} <span className="admin__muted">{r.code}</span>
+            </li>)}
+          </ul>
+        :<p className="admin__muted">None yet.</p>}
+    </Modal>:null}
+  </section>;
+}
+
+// ---------- Staff ----------
+
+const emptyStaffForm={name:'',phone:'',role:'MANAGER' as AdminRole,stores:[] as string[],password:''};
+
+function StaffPanel({token,onError,me}:{token:string;onError:(m:string|null)=>void;me:AdminStaff|null}){
+  const [staff,setStaff]=useState<AdminStaff[]>([]);
+  const [branches,setBranches]=useState<StoreRow[]>([]);
+  const [form,setForm]=useState({...emptyStaffForm});
+  const [editing,setEditing]=useState<AdminStaff|null>(null);
+  const [busy,setBusy]=useState(false);
+
+  const load=async()=>{try{setStaff((await adminStaffList(token)).staff);}catch(e){onError(errorText(e));}};
+  useEffect(()=>{void load();},[token]);
+  useEffect(()=>{adminStores(token).then(r=>setBranches(r.stores)).catch(()=>{});},[token]);
+
+  const reset=()=>{setEditing(null);setForm({...emptyStaffForm});};
+  const startEdit=(person:AdminStaff)=>{
+    setEditing(person);
+    setForm({name:person.name,phone:person.phone,role:person.role,stores:[...person.stores],password:''});
+  };
+
+  const save=async()=>{
+    setBusy(true);onError(null);
+    try{
+      const body:StaffInput={name:form.name.trim(),phone:form.phone.trim(),role:form.role,stores:form.stores};
+      // Blank means "keep the current password" when editing, and is refused by
+      // the server when creating.
+      if(form.password)body.password=form.password;
+      if(editing)await adminUpdateStaff(token,editing.id,body);
+      else await adminCreateStaff(token,body);
+      reset();await load();
+    }catch(e){onError(errorText(e));}finally{setBusy(false);}
+  };
+
+  const toggle=async(person:AdminStaff)=>{
+    setBusy(true);onError(null);
+    try{await adminUpdateStaff(token,person.id,{active:!person.active});await load();}
+    catch(e){onError(errorText(e));}finally{setBusy(false);}
+  };
+
+  const isSelf=editing&&me&&editing.id===me.id;
+
+  return <section className="admin__panel">
+    <div className="admin__panel-head">
+      <h2>Staff</h2>
+      <p>Who can open this panel, and what they may do. Branch staff only see their own branch's orders and cannot cancel, edit prices or delete records.</p>
+    </div>
+    <div className="admin__card">
+      <h3>{editing?`Edit ${editing.name}`:'Add a person'}</h3>
+      <div className="admin__form">
+        <label>Name<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
+        <label>Phone<input inputMode="tel" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="012 345 678"/></label>
+        <label>Role
+          <select value={form.role} onChange={e=>setForm({...form,role:e.target.value as AdminRole})}>
+            <option value="STAFF">Staff — one branch, orders only</option>
+            <option value="MANAGER">Manager — all branches, menu and cancellations</option>
+            <option value="OWNER">Owner — everything, including staff</option>
+          </select>
+        </label>
+        <label>{editing?'New password (blank keeps it)':'Password'}
+          <input type="password" autoComplete="new-password" value={form.password} onChange={e=>setForm({...form,password:e.target.value})}/>
+        </label>
+        {form.role==='STAFF'?<fieldset className="admin__placements">
+          <legend>Branches this person works</legend>
+          {branches.map(b=><label key={b.id} className="admin__check">
+            <input type="checkbox" checked={form.stores.includes(b.id)} onChange={e=>setForm({...form,stores:e.target.checked?[...form.stores,b.id]:form.stores.filter(id=>id!==b.id)})}/>
+            {b.name}
+          </label>)}
+          <p className="admin__muted admin__hint">At least one branch. A staff login only ever sees orders from these branches.</p>
+        </fieldset>:null}
+        {isSelf?<p className="admin__muted admin__hint">You cannot demote or disable yourself — that would leave nobody able to manage staff.</p>:null}
+      </div>
+      <div className="admin__actions">
+        <button className="btn btn--primary btn--sm" disabled={busy||!form.name.trim()||!form.phone.trim()||(form.role==='STAFF'&&!form.stores.length)||(!editing&&form.password.length<8)} onClick={save}>
+          {editing?'Save changes':'Add person'}
+        </button>
+        {editing?<button className="btn btn--outline btn--sm" onClick={reset}>Cancel</button>:null}
+      </div>
+    </div>
+    <table className="admin__table">
+      <thead><tr><th>Person</th><th>Role</th><th>Branches</th><th>Last sign-in</th><th>Status</th><th/></tr></thead>
+      <tbody>
+        {staff.map(person=>(
+          <tr key={person.id}>
+            <td><strong>{person.name}</strong><br/><span className="admin__muted">{person.phone}</span></td>
+            <td>{person.role.toLowerCase()}</td>
+            <td>{person.role==='STAFF'?(person.stores.join(', ')||'—'):'all'}</td>
+            <td>{person.lastLoginAt?new Date(person.lastLoginAt).toLocaleString():'never'}</td>
+            <td><button className="admin__pill" disabled={busy} onClick={()=>toggle(person)}>{person.active?'Active':'Disabled'}</button></td>
+            <td className="admin__row-actions"><button onClick={()=>startEdit(person)}>Edit</button></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p className="admin__muted">Set <code>ADMIN_TOKEN</code> in <code>backend/.env</code> to keep a break-glass owner sign-in for the very first account.</p>
   </section>;
 }
