@@ -149,11 +149,21 @@ export function MenuPage(){
 
  const totalShown=groups.reduce((sum,group)=>sum+group.items.length,0);
 
+ // A category with no dishes renders a pill that jumps to a section that is not
+ // on the page (`groups` drops empty sections), so it reads as an active filter
+ // that does nothing. Build the pill row from categories that actually have
+ // dishes — deliberately not from `groups`, so typing in the search box cannot
+ // shrink the row out from under the user.
+ const catsWithItems=useMemo(()=>{
+  const withItems=new Set((items??[]).map(item=>item.category.slug));
+  return categories.filter(category=>withItems.has(category.slug));
+ },[items,categories]);
+
  return <div className="menu-page"><div className="container">
   <div className="page-heading">
    <span className="eyebrow">FRESH INSPIRATION</span>
    <h1>Find your favorite.</h1>
-   <p>{items?`${items.length} dishes across ${categories.length} categories, read live from the kitchen's menu.`:'Loading the menu from the kitchen…'}</p>
+   <p>{items?`${items.length} dishes across ${catsWithItems.length} categories, read live from the kitchen's menu.`:'Loading the menu from the kitchen…'}</p>
   </div>
 
   <div className="menu__controls">
@@ -179,7 +189,7 @@ export function MenuPage(){
      data-slug="all"
      onClick={()=>jumpTo(null)}
     >All items</button>
-    {categories.map(category=>(
+    {catsWithItems.map(category=>(
      <button
       key={category.id}
       role="tab"
