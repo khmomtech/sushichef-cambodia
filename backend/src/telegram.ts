@@ -22,6 +22,9 @@ import { recordSharedPhone, sharedPhoneReply } from './auth/telegramPhone';
 
 const API = 'https://api.telegram.org';
 
+/** How many active orders `/orders` prints before it says "and N more". */
+const ORDERS_LIST_LIMIT = 15;
+
 function token() {
   return process.env.TELEGRAM_BOT_TOKEN?.trim() ?? '';
 }
@@ -783,8 +786,16 @@ async function handleUpdate(update: {
         include: { items: true, store: true },
       });
       const where = branch ? branch.name : 'All branches';
+      // The oldest first, capped: a board with fifty stale tickets used to arrive
+      // as fifty lines, which Telegram cuts off mid-message and nobody reads.
+      // "… and N more" keeps the list a glance and still admits the backlog.
+      const shown = active.slice(0, ORDERS_LIST_LIMIT);
+      const hidden = active.length - shown.length;
       const body = active.length
-        ? active.map((o) => `${o.code} · ${statusLabel(o.status, o.mode)} · ${money(o.totalCents)}`).join('\n')
+        ? [
+            ...shown.map((o) => `${o.code} · ${statusLabel(o.status, o.mode)} · ${money(o.totalCents)}`),
+            ...(hidden > 0 ? [`… and ${hidden} more`] : []),
+          ].join('\n')
         : `No active orders at ${where}.`;
       await call('sendMessage', { chat_id: chatId, text: branch ? `<b>${where}</b>\n${body}` : body, ...(branch ? { parse_mode: 'HTML' } : {}) });
       return;
