@@ -26,12 +26,69 @@ function token() {
   return process.env.TELEGRAM_BOT_TOKEN?.trim() ?? '';
 }
 
-/** Staff chat(s) allowed to act. Empty means "nobody may change an order yet". */
-function allowedChats() {
+/**
+ * The owners' chats, from TELEGRAM_CHAT_IDS. They hear about every branch and
+ * may act on every branch's orders — the shop owner's own groups.
+ */
+function ownerChats() {
   return (process.env.TELEGRAM_CHAT_IDS ?? '')
     .split(',')
     .map((id) => id.trim())
     .filter(Boolean);
+}
+
+/**
+ * The chats that should hear about one branch's orders: that branch's own group
+ * plus the owners' groups.
+ *
+ * A branch with no group of its own falls back to the owners' list, which is how
+ * the bot worked before branches had groups — adding a group to one branch must
+ * not leave the others unannounced. Printed rather than logged so the fallback
+ * is visible in one place.
+ */
+export function chatsForBranch(
+  branchChatId: string | null | undefined,
+  owners: string[] = ownerChats(),
+): string[] {
+  const branch = (branchChatId ?? '').trim();
+  const chats = branch ? [branch, ...owners] : owners;
+  return [...new Set(chats.filter(Boolean))];
+}
+
+/** The branch a chat speaks for, if it is a branch's group. */
+export async function branchForChat(chatId: string) {
+  if (!chatId) return null;
+  return db.store.findUnique({
+    where: { telegramChatId: chatId },
+    select: {
+      id: true,
+      name: true,
+      code: true,
+      telegramChatId: true,
+      address: true,
+      phone: true,
+      openMinutes: true,
+      closeMinutes: true,
+      lastOrderMinutes: true,
+    },
+  });
+}
+
+type BranchChat = NonNullable<Awaited<ReturnType<typeof branchForChat>>>;
+
+/**
+ * What this chat may do. Owners may act on any order; a branch group may act
+ * only on its own branch's orders, which is the whole point of giving each
+ * branch a group — the BKK1 kitchen cannot advance a Toul Kok ticket.
+ */
+async function chatScope(chatId: string): Promise<{
+  owners: string[];
+  branch: BranchChat | null;
+  mayAct: boolean;
+}> {
+  const owners = ownerChats();
+  const branch = await branchForChat(chatId);
+  return { owners, branch, mayAct: owners.includes(chatId) || branch !== null };
 }
 
 export function telegramEnabled() {
@@ -201,9 +258,13 @@ function cardText(order: {
 }
 
 type OrderForCard = Parameters<typeof cardText>[0];
-// cardText() does not read the id, so it is not in its parameter type, but posting
-// a card needs it to address the button and the OrderCard row.
-type CardOrder = OrderForCard & { id: string };
+// cardText() reads neither the id nor the branch's chat id, so neither is in its
+// parameter type; posting a card needs the id to address the button and the
+// OrderCard row, and the chat id to pick the room.
+type CardOrder = OrderForCard & {
+  id: string;
+  store: OrderForCard['store'] & { telegramChatId: string | null };
+};
 
 /**
  * Sends a card to each chat and records the message id against the order.
@@ -254,7 +315,7 @@ async function syncCards(order: CardOrder): Promise<void> {
 
   const existing = await db.orderCard.findMany({ where: { orderId: order.id } });
   if (existing.length === 0) {
-    const chats = allowedChats();
+    const chats = chatsForBranch(order.store.telegramChatId);
     if (chats.length > 0) await postCard(order, chats, '<b>Order updated</b>');
     return;
   }
@@ -276,16 +337,24 @@ async function syncCards(order: CardOrder): Promise<void> {
   }
 }
 
-/** Posts a new order into the staff chat. Best effort: never fails the request. */
+/**
+ * Posts a new order into its branch's group. Best effort: never fails the
+ * request.
+ *
+ * The branch decides the room, so the BKK1 kitchen is not woken by a Toul Kok
+ * ticket — it used to read every branch's orders and pick out its own.
+ */
 export async function announceOrder(orderId: string) {
-  const chats = allowedChats();
-  if (!telegramEnabled() || chats.length === 0) return;
+  if (!telegramEnabled()) return;
 
   const order = await db.order.findUnique({
     where: { id: orderId },
     include: { items: true, store: true },
   });
   if (!order) return;
+
+  const chats = chatsForBranch(order.store.telegramChatId);
+  if (chats.length === 0) return;
 
   await postCard(order as CardOrder, chats);
 }
@@ -299,8 +368,7 @@ export async function announceOrder(orderId: string) {
  * cancelled can still be cooked. Best effort: never fails the request.
  */
 export async function announceOrderUpdate(orderId: string) {
-  const chats = allowedChats();
-  if (!telegramEnabled() || chats.length === 0) return;
+  if (!telegramEnabled()) return;
 
   const order = await db.order.findUnique({
     where: { id: orderId },
@@ -311,10 +379,25 @@ export async function announceOrderUpdate(orderId: string) {
   await syncCards(order as CardOrder);
 }
 
-/** Handles one button press. Returns a short reply for the callback toast. */
-async function advance(orderId: string): Promise<string> {
+/**
+ * Handles one button press. Returns a short reply for the callback toast.
+ *
+ * `scope` is the chat that pressed. An owner's chat may move any branch's order;
+ * a branch group only its own, because that group is the kitchen of one shop.
+ */
+async function advance(
+  orderId: string,
+  scope: { branch: BranchChat | null; isOwner: boolean },
+): Promise<string> {
   const order = await db.order.findUnique({ where: { id: orderId } });
   if (!order) return 'Order not found';
+
+  if (!scope.isOwner) {
+    if (!scope.branch) return 'Not authorised';
+    if (order.storeId !== scope.branch.id) {
+      return `${order.code} belongs to another branch`;
+    }
+  }
 
   const next = nextStatus(order.mode, order.status);
   if (!next) return `Already ${statusLabel(order.status, order.mode).toLowerCase()}`;
@@ -386,7 +469,11 @@ async function handleSupport(
 
   // History makes a follow-up work: "and how much is that?" needs to know what
   // "that" was. It is also billed on every AI call, so it stays short.
-  const reply = await supportReply(asked, { inGroup, history: recallTurns(chatId) });
+  const reply = await supportReply(asked, {
+    inGroup,
+    branch: await branchForChat(chatId),
+    history: recallTurns(chatId),
+  });
   rememberTurn(chatId, { role: 'user', content: asked });
   // Tags are for Telegram, not for the model.
   rememberTurn(chatId, { role: 'assistant', content: reply.text.replace(/<[^>]+>/g, '') });
@@ -491,7 +578,14 @@ async function handleUpdate(update: {
   };
   callback_query?: { id: string; data?: string; message?: { chat: { id: number } }; from: { id: number } };
 }) {
-  const chats = allowedChats();
+  // Owners see every branch; a branch group sees only its own. Resolved once per
+  // update, because everything below — the /orders list, the button press, the
+  // support answer — has to agree on which shop this chat is.
+  const { owners: chats, branch, mayAct } = await chatScope(
+    update.callback_query
+      ? String(update.callback_query.message?.chat.id ?? '')
+      : String(update.message?.chat.id ?? ''),
+  );
 
   // Log every update with its chat id and kind. Without this a button press that
   // never reaches the process looks identical to one that was handled and failed.
@@ -568,27 +662,50 @@ async function handleUpdate(update: {
     if (text.startsWith('/whoami')) {
       await call('sendMessage', {
         chat_id: chatId,
-        text: `This chat id is <code>${chatId}</code>.\nAdd it to TELEGRAM_CHAT_IDS to let staff move orders from here.`,
+        text: [
+          `This chat id is <code>${chatId}</code>.`,
+          branch
+            ? `It is the group for <b>${branch.name}</b>${branch.code ? ` (${branch.code})` : ''} — orders from this branch are announced here.`
+            : `Owners' chats: <code>${chats.join('</code>, <code>') || 'none set'}</code>.`,
+          '',
+          branch
+            ? 'Commands: /orders — this branch\'s active orders · /whoami — this chat id'
+            : 'Commands: /orders — every branch\'s active orders · /whoami — this chat id',
+          branch
+            ? ''
+            : 'To give a branch its own group, put the bot in that group, send /whoami there, and paste the id into Branches → Telegram group in the admin panel.',
+        ]
+          .filter((line) => line !== '')
+          .join('\n'),
         parse_mode: 'HTML',
       });
       return;
     }
-    if (chats.length > 0 && !chats.includes(chatId)) {
+    if (!mayAct) {
       await call('sendMessage', { chat_id: chatId, text: 'This chat is not authorised for this restaurant.' });
       return;
     }
     if (text.startsWith('/orders')) {
       const active = await db.order.findMany({
-        where: { status: { in: ['CONFIRMED', 'PREPARING', 'READY', 'DELIVERING'] } },
+        where: {
+          status: { in: ['CONFIRMED', 'PREPARING', 'READY', 'DELIVERING'] },
+          // A branch group asks "what is on our pass", not "what is on everyone's".
+          ...(branch ? { storeId: branch.id } : {}),
+        },
         orderBy: { createdAt: 'asc' },
         include: { items: true, store: true },
       });
+      const where = branch ? branch.name : 'All branches';
       const body = active.length
         ? active.map((o) => `${o.code} · ${statusLabel(o.status, o.mode)} · ${money(o.totalCents)}`).join('\n')
-        : 'No active orders.';
-      await call('sendMessage', { chat_id: chatId, text: body });
+        : `No active orders at ${where}.`;
+      await call('sendMessage', { chat_id: chatId, text: branch ? `<b>${where}</b>\n${body}` : body, ...(branch ? { parse_mode: 'HTML' } : {}) });
       return;
     }
+    // In a branch group the staff talk to each other; answering every line with
+    // a help message makes the kitchen's own chat unusable. Owners' chats keep
+    // the hint, because that is where the bot is set up.
+    if (branch) return;
     await call('sendMessage', {
       chat_id: chatId,
       text: 'Commands: /orders — active orders · /whoami — this chat id',
@@ -598,7 +715,7 @@ async function handleUpdate(update: {
 
   if (update.callback_query) {
     const query = update.callback_query;
-    if (chats.length === 0 || !chats.includes(chatId)) {
+    if (!mayAct) {
       await call('answerCallbackQuery', { callback_query_id: query.id, text: 'Not authorised' });
       return;
     }
@@ -607,7 +724,7 @@ async function handleUpdate(update: {
       await call('answerCallbackQuery', { callback_query_id: query.id, text: 'Unknown action' });
       return;
     }
-    const reply = await advance(data.slice(4));
+    const reply = await advance(data.slice(4), { branch, isOwner: chats.includes(chatId) });
     await call('answerCallbackQuery', { callback_query_id: query.id, text: reply });
   }
 }
@@ -648,5 +765,5 @@ export function startTelegramPolling() {
 }
 
 export function telegramStatus() {
-  return { enabled: telegramEnabled(), staffChats: allowedChats().length };
+  return { enabled: telegramEnabled(), staffChats: ownerChats().length };
 }

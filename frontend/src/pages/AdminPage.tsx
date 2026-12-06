@@ -682,9 +682,11 @@ function CategoriesPanel({token,onError}:{token:string;onError:(m:string|null)=>
 
 // ---------- Branches ----------
 
-const emptyStore={name:'',code:'',nameKm:'',city:'Phnom Penh',address:'',addressKm:'',phone:'',hours:'11:00–22:00',openMinutes:660,closeMinutes:1320,lastOrderMinutes:1290,isDefault:false,latText:'',lngText:''};
+const emptyStore={name:'',code:'',telegramChatId:'',nameKm:'',city:'Phnom Penh',address:'',addressKm:'',phone:'',hours:'11:00–22:00',openMinutes:660,closeMinutes:1320,lastOrderMinutes:1290,isDefault:false,latText:'',lngText:''};
 /** What a branch code may be: short enough to say over the phone. */
 const BRANCH_CODE=/^[A-Za-z0-9]{2,6}$/;
+/** A Telegram chat id is a signed integer; supergroups start with -100. */
+const TELEGRAM_CHAT=/^-?\d{1,20}$/;
 /** `YYMMDD` in Phnom Penh, for showing a branch what its numbers will look like. */
 const todayCode=()=>{
   const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Phnom_Penh',year:'2-digit',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
@@ -716,7 +718,7 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
         onError('Give both latitude and longitude, or neither.');
         return;
       }
-      const payload={...rest,code:rest.code.trim().toUpperCase()||null,nameKm:rest.nameKm.trim()||null,addressKm:rest.addressKm.trim()||null,phone:rest.phone||null,hours:rest.hours||null,lat,lng};
+      const payload={...rest,code:rest.code.trim().toUpperCase()||null,telegramChatId:rest.telegramChatId.trim()||null,nameKm:rest.nameKm.trim()||null,addressKm:rest.addressKm.trim()||null,phone:rest.phone||null,hours:rest.hours||null,lat,lng};
       if(editing)await adminUpdateStore(token,editing.id,payload);
       else await adminCreateStore(token,payload);
       setForm({...emptyStore});setEditing(null);setFormOpen(false);await load();
@@ -736,7 +738,7 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
       title={editing?`Edit ${editing.name}`:'Add a branch'}
       onClose={()=>{setFormOpen(false);setEditing(null);setForm({...emptyStore});}}
       footer={<>
-        <button className="btn btn--primary btn--sm" disabled={busy||!form.name.trim()||!form.address.trim()||(form.code.trim()!==''&&!BRANCH_CODE.test(form.code.trim()))} onClick={save}>{editing?'Save changes':'Add branch'}</button>
+        <button className="btn btn--primary btn--sm" disabled={busy||!form.name.trim()||!form.address.trim()||(form.code.trim()!==''&&!BRANCH_CODE.test(form.code.trim()))||(form.telegramChatId.trim()!==''&&!TELEGRAM_CHAT.test(form.telegramChatId.trim()))} onClick={save}>{editing?'Save changes':'Add branch'}</button>
         <button className="btn btn--outline btn--sm" onClick={()=>{setFormOpen(false);setEditing(null);setForm({...emptyStore});}}>Cancel</button>
       </>}
     >
@@ -750,6 +752,15 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
           {form.code.trim()&&BRANCH_CODE.test(form.code.trim())
             ? `This branch's orders will read ${form.code.trim()}-${todayCode()}-001, -002, and so on — its own count, not a shared one.`
             : 'Starts every order number from this branch, e.g. BKK1-261206-007. Leave empty and the branch numbers under SC.'}
+        </p>
+        <label>Telegram group <span className="admin__optional">optional</span>
+          <input inputMode="numeric" spellCheck={false} placeholder="-1001234567890" value={form.telegramChatId}
+            onChange={e=>setForm({...form,telegramChatId:e.target.value.trim()})}/>
+        </label>
+        <p className="admin__muted admin__hint">
+          {form.telegramChatId.trim()
+            ? 'Orders from this branch are announced in this group, and its staff can only move this branch\'s orders.'
+            : 'Add the bot to this branch\'s group, send /whoami there, and paste the id here. Leave empty and this branch\'s orders go to the owners\' group.'}
         </p>
         <label>Name in Khmer <span className="admin__optional">optional</span>
           <input lang="km" className="admin__km" value={form.nameKm} onChange={e=>setForm({...form,nameKm:e.target.value})} placeholder="ឧ. សាខា បឹងកេងកង"/>
@@ -771,7 +782,7 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
       </div>
     </Drawer>:null}
     <table className="admin__table">
-      <thead><tr><th>Branch</th><th>Code</th><th>Address</th><th>Pin</th><th>Hours</th><th>Default</th><th/></tr></thead>
+      <thead><tr><th>Branch</th><th>Code</th><th>Address</th><th>Pin</th><th>Telegram</th><th>Hours</th><th>Default</th><th/></tr></thead>
       <tbody>
         {stores.map(s=>(
           <tr key={s.id}>
@@ -779,10 +790,11 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
             <td>{s.code?<code className="admin__code">{s.code}</code>:<span className="admin__muted">SC</span>}</td>
             <td>{s.address}</td>
             <td>{s.lat!==null&&s.lng!==null?<span className="admin__coords">{s.lat.toFixed(5)}, {s.lng.toFixed(5)}</span>:<span className="admin__muted">no pin</span>}</td>
+            <td>{s.telegramChatId?<span className="admin__telegram is-on">{s.telegramChatId}</span>:<span className="admin__muted">owners</span>}</td>
             <td>{s.hours??'—'}</td>
             <td>{s.isDefault?'Yes':'—'}</td>
             <td className="admin__row-actions">
-              <button onClick={()=>{setEditing(s);setForm({name:s.name,code:s.code??'',nameKm:s.nameKm??'',city:s.city,address:s.address,addressKm:s.addressKm??'',phone:s.phone??'',hours:s.hours??'',openMinutes:s.openMinutes,closeMinutes:s.closeMinutes,lastOrderMinutes:s.lastOrderMinutes,isDefault:s.isDefault,latText:s.lat===null?'':String(s.lat),lngText:s.lng===null?'':String(s.lng)});setFormOpen(true);}}>Edit</button>
+              <button onClick={()=>{setEditing(s);setForm({name:s.name,code:s.code??'',telegramChatId:s.telegramChatId??'',nameKm:s.nameKm??'',city:s.city,address:s.address,addressKm:s.addressKm??'',phone:s.phone??'',hours:s.hours??'',openMinutes:s.openMinutes,closeMinutes:s.closeMinutes,lastOrderMinutes:s.lastOrderMinutes,isDefault:s.isDefault,latText:s.lat===null?'':String(s.lat),lngText:s.lng===null?'':String(s.lng)});setFormOpen(true);}}>Edit</button>
               <button onClick={()=>remove(s)} className="is-danger">Delete</button>
             </td>
           </tr>

@@ -135,9 +135,42 @@ Both were invisible until a real card was sent; neither would have surfaced in a
    old one's button live (pressable on an already-completed order). Ids are now stored in the
    `OrderCard` table, one row per order **per chat**.
 
+## Per-branch groups
+
+Each branch has its own staff group, so the kitchen sees its own tickets and
+nobody else's. The id lives on the branch row (`Store.telegramChatId`), not in
+`.env`: an owner can add a group without a redeploy.
+
+Setting one up:
+
+1. In Telegram, create a group for the branch and add the bot (`@sushichef_ops_bot`).
+2. Send `/whoami` in that group; the bot replies with the chat id **and** the
+   branch it now speaks for.
+3. Paste the id into **Admin → Branches → Telegram group**. The list then shows
+   the id in the Telegram column; a branch with none reads `owners`.
+
+What changes once a branch has a group:
+
+| | Before | Now |
+| --- | --- | --- |
+| New order | every chat in `TELEGRAM_CHAT_IDS` | that branch's group + the owners' chats |
+| `🍳 Start preparing` | any allowed chat | only that branch's group (owners may still act on any branch) |
+| `/orders` | all branches | that branch's active orders, headed with its name |
+| Free text in the group | "Commands: …" after every message | silence — staff talk to each other |
+| Customer question answered in a branch group | all four branches listed | that branch's hours, phone and orders |
+
+Verified 2026-12-06 with real groups: BKK1 (`-5404553874`), Boeng Kok
+(`-5523022393`), Toul Kok (`-5482496003`), Toul Tompoung (`-5469039456`).
+E2E orders landed only in their own branch's group plus the owners' chats
+(`OrderCard` rows: `BKK1-261206-025` → BKK1 group, `BOK-261206-003` → Boeng Kok
+group), `/orders` in the Boeng Kok group listed `BOK-…` only, and a card for a
+BKK1 order deliberately posted into the Boeng Kok group refused to advance it
+(the order stayed CONFIRMED).
+
 ## Known limits
 
-- One bot per restaurant. Multi-branch routing would need `TELEGRAM_CHAT_IDS` per store.
+- One bot per restaurant. A branch with no group of its own still falls back to
+  `TELEGRAM_CHAT_IDS`, so its orders are not silently unannounced.
 - No authentication of *which* staff member pressed a button — anyone in the allowed chat can act.
 - The bot only *advances*. Cancelling and refunding still happen from the API.
 - If a staff member deletes a card, the next press reposts it with an `<b>Order updated</b>` heading,

@@ -37,6 +37,17 @@ export type Reply = {
   buttons?: { text: string; callback_data: string }[][];
 };
 
+/** The branch a chat belongs to: enough to answer for that shop. */
+export type BranchScope = {
+  id: string;
+  name: string;
+  address: string;
+  phone: string | null;
+  openMinutes: number;
+  closeMinutes: number;
+  lastOrderMinutes: number;
+};
+
 /** Chats the bot treats as public, from TELEGRAM_SUPPORT_CHAT_IDS. */
 export function supportChats(): string[] {
   return (process.env.TELEGRAM_SUPPORT_CHAT_IDS ?? '')
@@ -155,6 +166,8 @@ const STRINGS = {
     fallbackStaff: 'For anything else, type <b>staff</b> and a person will reply.',
     orderMissing: (code: string) =>
       `I can't find an order with the code <code>${code}</code>.\nPlease check the code in the app — it looks like BKK1-251206-007.`,
+    orderElsewhere: (branch: string) =>
+      `That order belongs to another branch — please ask in that branch's group, or message us from the app.\nThis chat answers for <b>${branch}</b>.`,
     modeDelivery: 'Delivery',
     modePickup: 'Pickup',
     topics: [
@@ -196,6 +209,8 @@ const STRINGS = {
     fallbackStaff: 'សម្រាប់រឿងផ្សេង សូមវាយ <b>staff</b> ហើយបុគ្គលិកនឹងឆ្លើយតប។',
     orderMissing: (code: string) =>
       `ខ្ញុំរកមិនឃើញការកុម្ម៉ង់ដែលមានលេខកូដ <code>${code}</code> ទេ។\nសូមពិនិត្យលេខកូដក្នុងកម្មវិធី — វាមានទម្រង់ដូច BKK1-251206-007។`,
+    orderElsewhere: (branch: string) =>
+      `ការកុម្ម៉ង់នេះជារបស់សាខាមួយផ្សេង — សូមសួរនៅក្រុមរបស់សាខានោះ ឬផ្ញើសារមកយើងតាមកម្មវិធី។\nក្រុមនេះឆ្លើយសម្រាប់ <b>${branch}</b>។`,
     modeDelivery: 'ដឹកជញ្ជូន',
     modePickup: 'មកយកខ្លួនឯង',
     topics: [
@@ -219,22 +234,18 @@ function branchLine(
     lastOrderMinutes: number;
   },
   lang: Lang,
+  now: Date = new Date(),
 ) {
   const s = STRINGS[lang];
-  const status = storeStatus(store);
+  const status = storeStatus(store, now);
   const when = status.open ? s.openUntil(status.closesAt) : s.closedOpens(status.opensAt);
   const phone = store.phone ? ` · ${store.phone}` : '';
   return `${store.name} — ${store.address}${phone}\n   ${when}`;
 }
 
-type StoreRow = {
-  name: string;
-  address: string;
-  phone: string | null;
-  openMinutes: number;
-  closeMinutes: number;
-  lastOrderMinutes: number;
-};
+// A branch as the facts builder and the branch-scoped answers need it. `id` is
+// here so a branch's group can be narrowed to its own row.
+type StoreRow = BranchScope;
 
 type MenuCategoryRow = {
   name: string;
@@ -527,7 +538,7 @@ export function buildFacts(
     `DELIVERY: ${money(DELIVERY_FEE_CENTS)} within Phnom Penh. Pickup is free.`,
     'PAYMENT: pay at the counter, or with the wallet balance in the app.',
     'ORDERING: only through the Sushi Chef Cambodia app. Tell customers to use the app to order.',
-    'ORDER CODES: 6 characters after SC-, e.g. BKK1-251206-007. The assistant cannot read or change orders.',
+    'ORDER CODES: branch, then the business day, then a running number, e.g. BKK1-251206-007. The assistant cannot read or change orders.',
     '',
     'MENU (prices in USD):',
     ...menu,
@@ -591,9 +602,13 @@ function relevantMenu(categories: MenuCategoryRow[], question: string): string[]
   return [...lines, '', index];
 }
 
-async function factsFromDb(now: Date, question?: string) {
+async function factsFromDb(now: Date, question?: string, branch?: BranchScope | null) {
   const { stores, categories } = await loadSnapshot();
-  return buildFacts(stores, categories, now, { question });
+  // A branch's group gets that branch as the only branch in the facts, so the
+  // model cannot answer "we are open until 22:00" while quoting another shop's
+  // clock. The menu is the same everywhere, so it stays whole.
+  const scoped = branch ? stores.filter((store) => store.id === branch.id) : stores;
+  return buildFacts(scoped.length > 0 ? scoped : stores, categories, now, { question });
 }
 
 async function itemsFrom(question: string): Promise<ItemRow[]> {
@@ -688,11 +703,18 @@ export async function replyTo(
     now?: Date;
     inGroup?: boolean;
     lang?: Lang;
+    /**
+     * The branch this chat belongs to, when it is a branch's own group. Answers
+     * then speak for that shop — its hours, its phone, its orders — instead of
+     * listing all four and leaving the customer to work out which is theirs.
+     */
+    branch?: BranchScope | null;
     /** Recent turns, oldest first. Only the AI branch uses them. */
     history?: { role: 'user' | 'assistant'; content: string }[];
   } = {},
 ): Promise<Reply> {
   const now = options.now ?? new Date();
+  const branch = options.branch ?? null;
   // The customer's own language decides the answer, not the restaurant's.
   const lang = options.lang ?? detectLanguage(text);
   const s = STRINGS[lang];
@@ -707,6 +729,12 @@ export async function replyTo(
       });
       if (!order) {
         return { text: s.orderMissing(orderCode ?? '') };
+      }
+      // A branch's group answers for its own orders. Confirming that somebody
+      // else's order exists is not this chat's business, and a customer who
+      // asks in the wrong group needs to be told, not confused.
+      if (branch && order.storeId !== branch.id) {
+        return { text: s.orderElsewhere(branch.name) };
       }
       const status =
         lang === 'km'
@@ -726,6 +754,20 @@ export async function replyTo(
     }
 
     case 'hours': {
+      // In a branch's group the answer is that branch: its clock decided whether
+      // this shop is open, and the other three are not what was asked.
+      if (branch) {
+        const status = storeStatus(branch, now);
+        return {
+          text: [
+            status.open ? s.openNow : s.closedNow,
+            '',
+            branchLine(branch, lang, now),
+            '',
+            s.lastOrderNote,
+          ].join('\n'),
+        };
+      }
       const stores = await db.store.findMany({ orderBy: { isDefault: 'desc' } });
       if (stores.length === 0) return { text: s.noHours };
       const anyOpen = stores.some((store) => storeStatus(store, now).open);
@@ -742,6 +784,19 @@ export async function replyTo(
 
     case 'branches': {
       const stores = await db.store.findMany({ orderBy: { isDefault: 'desc' } });
+      if (branch) {
+        // This chat is one shop: answer with it first, then where the others
+        // are, because a customer here may still be choosing.
+        const others = stores.filter((store) => store.id !== branch.id);
+        return {
+          text: [
+            s.branchesTitle,
+            '',
+            branchLine(branch, lang, now),
+            ...(others.length > 0 ? ['', ...others.map((store) => branchLine(store, lang, now))] : []),
+          ].join('\n'),
+        };
+      }
       if (stores.length === 0) return { text: s.noBranches };
       return {
         text: [s.branchesTitle, '', ...stores.map((store) => branchLine(store, lang))].join('\n'),
@@ -773,7 +828,9 @@ export async function replyTo(
       // Deliberately refuses to classify items. Nothing in the menu data says
       // which items are vegetarian, vegan, halal or gluten-free, and guessing
       // wrong is a food-safety problem, not a wording problem.
-      const stores = await db.store.findMany({ orderBy: { isDefault: 'desc' } });
+      const stores = branch
+        ? [branch]
+        : await db.store.findMany({ orderBy: { isDefault: 'desc' } });
       const phones = stores
         .filter((store) => store.phone)
         .map((store) => `\n   ${store.name}: ${store.phone}`)
@@ -806,7 +863,7 @@ export async function replyTo(
       // no key configured, or the provider down, this falls through to the topic
       // list rather than leaving the customer on read.
       if (aiEnabled()) {
-        const facts = await factsFromDb(now, text);
+        const facts = await factsFromDb(now, text, branch);
         const answer = await aiAnswer(text, facts, options.history ?? []);
         if (answer && pricesAreGrounded(answer, facts) && scriptIsClean(answer, lang)) {
           return { text: answer };

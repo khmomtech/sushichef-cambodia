@@ -131,6 +131,11 @@ model Store {
   city      String
   address   String
   phone     String?
+  /// This branch's Telegram staff group. Orders taken here are announced to it
+  /// and nowhere else, and a press on one of its cards can only move that
+  /// branch's orders. Null falls back to the global `TELEGRAM_CHAT_IDS`, so a
+  /// branch works before anyone creates a group for it.
+  telegramChatId String? @unique @db.VarChar(32)
   // Human-facing copy shown in the app, e.g. '11:00–22:00 · last order 21:30'.
   // Never used for logic — see the *Minutes fields below.
   hours     String?

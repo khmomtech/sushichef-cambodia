@@ -338,6 +338,12 @@ export type StoreRow = ApiStore & {
    * to `SC`. Admin-only — the storefront's branch list does not carry it.
    */
   code: string | null;
+  /**
+   * This branch's Telegram staff group. Orders from this branch are announced
+   * there and nowhere else. Null means the branch falls back to the owners'
+   * group(s) in `TELEGRAM_CHAT_IDS`.
+   */
+  telegramChatId: string | null;
   openMinutes: number;
   closeMinutes: number;
   lastOrderMinutes: number;
@@ -352,6 +358,8 @@ export type StoreInput = {
    * the branch number under the generic `SC`.
    */
   code?: string | null;
+  /** The branch's Telegram group id, e.g. -1001234567890. Null clears it. */
+  telegramChatId?: string | null;
   /** Khmer label and street address; optional, each falls back on the site. */
   nameKm?: string | null;
   addressKm?: string | null;

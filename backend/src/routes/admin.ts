@@ -97,6 +97,10 @@ const storeBody = z.object({
     .regex(BRANCH_CODE, { message: 'Use 2–6 letters or digits, e.g. BKK1' })
     .nullable()
     .optional(),
+  // The branch's Telegram staff group. Telegram ids are signed integers, and a
+  // supergroup's starts with -100. Blank clears it (the branch falls back to the
+  // owners' chats).
+  telegramChatId: z.string().trim().max(32).regex(/^-?\d{1,20}$/, { message: 'Paste the numeric chat id the bot replies with in /whoami' }).nullable().optional(),
   // Khmer label and street address; both optional and independent.
   nameKm: z.string().trim().max(120).nullable().optional(),
   addressKm: z.string().trim().max(300).nullable().optional(),
@@ -881,6 +885,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
           id: storeId,
           name: parsed.data.name,
           code: parsed.data.code?.toUpperCase() ?? null,
+          telegramChatId: parsed.data.telegramChatId?.trim() || null,
           nameKm: parsed.data.nameKm?.trim() || null,
           addressKm: parsed.data.addressKm?.trim() || null,
           city: parsed.data.city,
@@ -927,6 +932,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
         {
           name: existing.name,
           code: existing.code,
+          telegram: existing.telegramChatId,
           address: existing.address,
           hours: existing.hours,
           open: minutes(existing.openMinutes),
@@ -938,6 +944,10 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
         {
           name: parsed.data.name ?? existing.name,
           code: parsed.data.code === undefined ? existing.code : (parsed.data.code?.toUpperCase() ?? null),
+          telegram:
+            parsed.data.telegramChatId === undefined
+              ? existing.telegramChatId
+              : parsed.data.telegramChatId?.trim() || null,
           address: parsed.data.address ?? existing.address,
           hours: parsed.data.hours === undefined ? existing.hours : parsed.data.hours,
           open: minutes(parsed.data.openMinutes ?? existing.openMinutes),
@@ -953,7 +963,15 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
                 : null,
           isDefault: parsed.data.isDefault ?? existing.isDefault,
         },
-        { code: 'Order code', open: 'Opens', close: 'Closes', lastOrder: 'Last order', pin: 'Pin', isDefault: 'Default' },
+        {
+          code: 'Order code',
+          telegram: 'Telegram group',
+          open: 'Opens',
+          close: 'Closes',
+          lastOrder: 'Last order',
+          pin: 'Pin',
+          isDefault: 'Default',
+        },
       ) || 'Saved without a change';
 
     const store = await audited(request.admin as AdminPrincipal, 'store', existing.id, 'update', summary, async (tx) => {
@@ -965,6 +983,9 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
         data: {
           ...parsed.data,
           ...(parsed.data.code !== undefined ? { code: parsed.data.code?.toUpperCase() ?? null } : {}),
+          ...(parsed.data.telegramChatId !== undefined
+            ? { telegramChatId: parsed.data.telegramChatId?.trim() || null }
+            : {}),
           // Blank Khmer is NULL, matching the rest of the panel.
           ...(parsed.data.nameKm !== undefined ? { nameKm: parsed.data.nameKm?.trim() || null } : {}),
           ...(parsed.data.addressKm !== undefined ? { addressKm: parsed.data.addressKm?.trim() || null } : {}),

@@ -58,6 +58,7 @@ test('classify understands the Khmer keywords customers actually use', () => {
 
 const stores = [
   {
+    id: 'bkk1',
     name: 'BKK1',
     address: '#39, St 352',
     phone: '012 345 678',
@@ -71,6 +72,19 @@ const categories = [
   { name: 'Rolls', items: [{ name: 'Snak Roll', priceCents: 1090 }] },
   { name: 'Drinks', items: [] },
 ];
+
+test('a branch chat answers for its own shop, not the whole network', async () => {
+  // A question asked in BKK1's group is about BKK1. Listing every branch makes
+  // the customer work out which one they are standing in.
+  const reply = await replyTo('what time do you open?', {
+    branch: { ...stores[0] },
+    now: new Date('2026-11-09T04:00:00Z'),
+  });
+  assert.match(reply.text, /BKK1/);
+  assert.match(reply.text, /open now/i);
+  // The answer is one branch long: no second branch line under it.
+  assert.equal(reply.text.split('\n').filter((line) => /—\s/.test(line)).length, 1);
+});
 
 test('buildFacts reports the branch as open inside trading hours', () => {
   // 04:00 UTC is 11:00 in Phnom Penh — the minute the store opens.
