@@ -150,6 +150,10 @@ function errorText(e:unknown):string{
       case 'item_in_orders': return 'This dish appears on past orders, so it is hidden rather than deleted — use the Available toggle.';
       case 'store_has_orders': return 'That branch has orders against it and cannot be deleted.';
       case 'code_taken': return 'Another branch already prints that order code. Pick a different one.';
+      case 'telegram_chat_not_found':
+        return 'Telegram cannot find that chat id. Send /whoami in the branch group and copy the number exactly.';
+      case 'telegram_bot_missing':
+        return 'The bot is not in that group, so orders would never arrive. Add @sushichef_ops_bot to the group first.';
       case 'too_late_to_cancel': return 'This order is already in the kitchen and can no longer be cancelled.';
       case 'invalid_status_for_mode': return 'That status does not belong to this order type (pickup vs delivery).';
       case 'network_error': return e.message;
@@ -790,7 +794,11 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
             <td>{s.code?<code className="admin__code">{s.code}</code>:<span className="admin__muted">SC</span>}</td>
             <td>{s.address}</td>
             <td>{s.lat!==null&&s.lng!==null?<span className="admin__coords">{s.lat.toFixed(5)}, {s.lng.toFixed(5)}</span>:<span className="admin__muted">no pin</span>}</td>
-            <td>{s.telegramChatId?<span className="admin__telegram is-on">{s.telegramChatId}</span>:<span className="admin__muted">owners</span>}</td>
+            <td>{s.telegramChatId
+              ?<><span className={'admin__telegram '+(s.telegram?.botIsMember?'is-on':'is-warn')}>{s.telegram?.title??s.telegramChatId}</span>
+                  {s.telegram?.title?<span className="admin__telegram-id">{s.telegramChatId}</span>:null}
+                  {s.telegram&&!s.telegram.botIsMember?<span className="admin__telegram-warn">bot missing</span>:null}</>
+              :<span className="admin__muted">owners</span>}</td>
             <td>{s.hours??'—'}</td>
             <td>{s.isDefault?'Yes':'—'}</td>
             <td className="admin__row-actions">

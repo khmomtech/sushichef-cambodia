@@ -3,6 +3,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { db } from '../db';
 import { BRANCH_CODE, dayKey } from '../orderCode';
+import { chatInfo, telegramEnabled } from '../telegram';
 import {
   adminSurfaceEnabled,
   allowedStores,
@@ -85,6 +86,22 @@ const categoryBody = z.object({
   slug: z.string().trim().max(40).optional(),
   sortOrder: z.number().int().min(0).max(9999).optional(),
 });
+
+/**
+ * Refuses a branch group the bot cannot post into.
+ *
+ * A hand-typed chat id fails silently: the order is created, the announcement is
+ * dropped, and nobody notices until a ticket goes missing. Both cases have a
+ * different fix, so they get different errors.
+ */
+async function checkBranchChat(chatId: string | null | undefined) {
+  const id = (chatId ?? '').trim();
+  if (!id || !telegramEnabled()) return null;
+  const info = await chatInfo(id);
+  if (!info.exists) return 'telegram_chat_not_found' as const;
+  if (!info.botIsMember) return 'telegram_bot_missing' as const;
+  return null;
+}
 
 const storeBody = z.object({
   name: z.string().trim().min(1).max(60),
@@ -867,12 +884,24 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
   // ---------- Stores ----------
   app.get('/admin/stores', { preHandler: requireAdmin }, async () => {
     const stores = await db.store.findMany({ orderBy: [{ isDefault: 'desc' }, { name: 'asc' }] });
-    return { stores };
+    // A branch's group is shown by name, because "-5404553874" tells nobody
+    // anything. "botIsMember: false" is the one case that matters: the branch
+    // is set up, the group exists, and orders still would not arrive.
+    const withChat = await Promise.all(
+      stores.map(async (store) => ({
+        ...store,
+        telegram: store.telegramChatId ? await chatInfo(store.telegramChatId) : null,
+      })),
+    );
+    return { stores: withChat };
   });
 
   app.post('/admin/stores', { preHandler: requireGlobalManager }, async (request, reply) => {
     const parsed = storeBody.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: 'invalid_request', issues: parsed.error.issues });
+
+    const bad = await checkBranchChat(parsed.data.telegramChatId);
+    if (bad) return reply.code(400).send({ error: bad });
 
     const principal = request.admin as AdminPrincipal;
     const storeId = randomUUID().replace(/-/g, '').slice(0, 10);
@@ -915,6 +944,9 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
 
     const existing = await db.store.findUnique({ where: { id: params.data.id } });
     if (!existing) return reply.code(404).send({ error: 'not_found' });
+
+    const bad = await checkBranchChat(parsed.data.telegramChatId);
+    if (bad) return reply.code(400).send({ error: bad });
 
     // Half a pin is worse than none: the map needs both numbers, so a patch has
     // to clear or set them together rather than inheriting the other side.

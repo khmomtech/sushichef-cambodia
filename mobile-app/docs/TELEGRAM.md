@@ -146,8 +146,15 @@ Setting one up:
 1. In Telegram, create a group for the branch and add the bot (`@sushichef_ops_bot`).
 2. Send `/whoami` in that group; the bot replies with the chat id **and** the
    branch it now speaks for.
-3. Paste the id into **Admin → Branches → Telegram group**. The list then shows
-   the id in the Telegram column; a branch with none reads `owners`.
+3. Paste the id into **Admin → Branches → Telegram group**. The save is checked
+   against Telegram: an id that does not exist, or a group the bot was removed
+   from, is refused with the fix in the message. The list then shows the group
+   by name with its id underneath; a branch with none reads `owners`.
+
+   The check matters because a wrong id fails silently otherwise: the order is
+   created, the announcement is dropped, and nobody notices until a ticket goes
+   missing. If the bot is later kicked out of a group, the column says
+   **bot missing** instead of looking healthy.
 
 What changes once a branch has a group:
 

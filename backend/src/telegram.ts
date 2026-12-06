@@ -190,6 +190,69 @@ async function handleContact(
   console.log(`[telegram] shared contact ${result.status} from chat ${chatId}`);
 }
 
+/** What the panel needs to know about a branch's group. */
+export type ChatInfo = {
+  /** The group's name, as Telegram shows it. Null when the chat cannot be read. */
+  title: string | null;
+  exists: boolean;
+  /** False means orders would be lost: the bot was removed from the group. */
+  botIsMember: boolean;
+};
+
+const chatInfoCache = new Map<string, { at: number; info: ChatInfo }>();
+const CHAT_INFO_TTL_MS = 60_000;
+
+/** The bot's own user id, needed to ask "am I a member here?". */
+let cachedBotId: number | null = null;
+async function botId(): Promise<number | null> {
+  if (cachedBotId !== null) return cachedBotId;
+  const me = (await call('getMe', {})) as { result?: { id?: number } } | null;
+  const id = me?.result?.id;
+  if (typeof id === 'number') cachedBotId = id;
+  return cachedBotId;
+}
+
+/**
+ * Looks up a chat so the panel can show a branch's group by name, and can tell
+ * the difference between "configured" and "will actually receive orders".
+ *
+ * A chat id typed by hand is easy to get wrong and the failure is silent: the
+ * order is created, the announcement is dropped, and nobody learns until a
+ * ticket goes missing. Cached for a minute because the panel asks on every load
+ * and Telegram rate-limits.
+ */
+export async function chatInfo(chatId: string): Promise<ChatInfo> {
+  const cached = chatInfoCache.get(chatId);
+  if (cached && Date.now() - cached.at < CHAT_INFO_TTL_MS) return cached.info;
+
+  const unknown: ChatInfo = { title: null, exists: false, botIsMember: false };
+  if (!telegramEnabled() || !chatId.trim()) return unknown;
+
+  const chat = (await call('getChat', { chat_id: chatId })) as
+    | { ok?: boolean; result?: { title?: string; username?: string; first_name?: string } }
+    | null;
+  if (!chat?.ok) {
+    chatInfoCache.set(chatId, { at: Date.now(), info: unknown });
+    return unknown;
+  }
+
+  const title = chat.result?.title ?? chat.result?.username ?? chat.result?.first_name ?? null;
+  const id = await botId();
+  const member = id
+    ? ((await call('getChatMember', { chat_id: chatId, user_id: id })) as {
+        ok?: boolean;
+        result?: { status?: string };
+      } | null)
+    : null;
+  // getChatMember answers "member", "administrator", "creator" — or fails when
+  // the bot is not in the chat at all.
+  const botIsMember = Boolean(member?.ok && member.result?.status && member.result.status !== 'left');
+
+  const info: ChatInfo = { title, exists: true, botIsMember };
+  chatInfoCache.set(chatId, { at: Date.now(), info });
+  return info;
+}
+
 // Telegram's inline keyboard field is `callback_data`; `data` is rejected with
 // "can't parse InlineKeyboardButton: Text buttons are not allowed".
 type Button = { text: string; callback_data: string };

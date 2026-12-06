@@ -344,6 +344,12 @@ export type StoreRow = ApiStore & {
    * group(s) in `TELEGRAM_CHAT_IDS`.
    */
   telegramChatId: string | null;
+  /**
+   * What Telegram says about that group: its name, and whether the bot is
+   * actually in it. Null when the branch has no group configured. Cached for a
+   * minute server-side.
+   */
+  telegram: { title: string | null; exists: boolean; botIsMember: boolean } | null;
   openMinutes: number;
   closeMinutes: number;
   lastOrderMinutes: number;

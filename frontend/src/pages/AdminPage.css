@@ -830,6 +830,35 @@ body.is-resizing-drawer {
   color: #1f6f4a;
 }
 
+/* The id under the group name: needed when someone has to edit it, too noisy to
+   lead with. */
+.admin__telegram-id {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.68rem;
+  color: #9a94a6;
+}
+
+.admin__telegram.is-warn {
+  display: inline-block;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  color: #b45309;
+}
+
+/* The group is configured and the group exists, but nothing will arrive. This
+   is the failure that used to be invisible. */
+.admin__telegram-warn {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #b91c1c;
+}
+
 /* The branch's order-code prefix. Monospace because it is read back off a
    receipt and compared character by character, and the same shape as the codes
    in the Orders list. */
