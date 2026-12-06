@@ -3,6 +3,7 @@ import {Link} from 'react-router-dom';
 import {Modal} from '../components/ui/Modal';
 import {Drawer} from '../components/ui/Drawer';
 import {Dropzone} from '../components/ui/Dropzone';
+import {ImageCropper} from '../components/ui/ImageCropper';
 import {BrandLogo} from '../components/branding/BrandLogo';
 import {
   adminSession,adminSummary,adminCategories,adminCreateCategory,adminUpdateCategory,adminDeleteCategory,
@@ -82,27 +83,40 @@ const money=(cents:number)=>'$'+(cents/100).toFixed(2);
  * The bytes are checked server-side (PNG/JPEG/WebP by signature, 4 MB cap), so
  * this only has to hand over the file and report what came back.
  */
-function ImageUpload({token,label,onUploaded,onError}:{token:string;label:string;onUploaded:(url:string)=>void;onError:(m:string|null)=>void}){
+function ImageUpload({token,label,aspect,frameLabel,onUploaded,onError}:{token:string;label:string;aspect:number;frameLabel:string;onUploaded:(url:string)=>void;onError:(m:string|null)=>void}){
   const [busy,setBusy]=useState(false);
+  // The picked file waits here while the cropper shows what will be stored.
+  const [pending,setPending]=useState<File|null>(null);
   const upload=async(file:File)=>{
     setBusy(true);onError(null);
     try{
-      // Phone photos are 4–8 MB and the API caps at 4 MB, so shrink to 2000px
-      // WebP first — a menu card or hero never needs the original pixels.
+      // The crop already produced a small WebP; prepareImage keeps the caps in
+      // one place and passes an already-small file through untouched.
       const image=await prepareImage(file);
       const base64=await fileToBase64(image.blob);
       const result=await adminUpload(token,{name:image.name,type:image.type,base64});
       onUploaded(result.url);
+      setPending(null);
     }catch(error){onError(error instanceof Error?error.message:errorText(error));}
     finally{setBusy(false);}
   };
+  if(pending)return <ImageCropper
+    className="admin__wide"
+    file={pending}
+    aspect={aspect}
+    frameLabel={frameLabel}
+    busy={busy}
+    onCancel={()=>setPending(null)}
+    onCropped={file=>{void upload(file);}}
+    onError={message=>onError(message)}
+  />;
   return <Dropzone
     className="admin__wide"
     label={label}
     busy={busy}
     busyLabel="Resizing and uploading…"
-    hint="PNG, JPEG or WebP · resized to 2000px automatically"
-    onFile={upload}
+    hint="PNG, JPEG or WebP — you can frame it before it uploads"
+    onFile={setPending}
     onError={onError}
   />;
 }
@@ -520,7 +534,7 @@ function ItemsPanel({token,onError}:{token:string;onError:(m:string|null)=>void}
         <label>Photo URL
           <input value={form.imageUrl} onChange={e=>setForm({...form,imageUrl:e.target.value})} placeholder="/menu/sn9.png or https://…"/>
         </label>
-        <ImageUpload token={token} label="Upload a photo" onError={onError} onUploaded={url=>setForm(current=>({...current,imageUrl:url}))}/>
+        <ImageUpload token={token} label="Upload a photo" aspect={4/3} frameLabel="Menu card" onError={onError} onUploaded={url=>setForm(current=>({...current,imageUrl:url}))}/>
         <p className="admin__muted admin__hint">Leave empty and the card shows the category illustration. A mirrored photo lives at <code>/menu/&lt;code&gt;.png</code>; any absolute <code>https://</code> image also works.</p>
         {form.imageUrl.trim()?<img className="admin__thumb is-large" src={mediaUrl(form.imageUrl.trim())??''} alt="Photo preview" onError={e=>{e.currentTarget.style.opacity='0.25';}}/>:null}
         <label className="admin__check"><input type="checkbox" checked={form.available} onChange={e=>setForm({...form,available:e.target.checked})}/> Visible on the site</label>
@@ -1364,7 +1378,7 @@ function SliderPanel({token,onError}:{token:string;onError:(m:string|null)=>void
           <textarea rows={3} value={form.copy} onChange={e=>setForm({...form,copy:e.target.value})}/>
         </label>
         <label>Photo<input value={form.image} onChange={e=>setForm({...form,image:e.target.value})} placeholder="/branding/chefs-table.png or https://…"/></label>
-        <ImageUpload token={token} label="Upload a photo" onError={onError} onUploaded={url=>setForm(current=>({...current,image:url}))}/>
+        <ImageUpload token={token} label="Upload a photo" aspect={16/9} frameLabel="Homepage hero" onError={onError} onUploaded={url=>setForm(current=>({...current,image:url}))}/>
         <label>Photo description<input value={form.imageAlt} onChange={e=>setForm({...form,imageAlt:e.target.value})} placeholder="What the photo shows (screen readers)"/></label>
         <label>Primary button<input value={form.primaryLabel} onChange={e=>setForm({...form,primaryLabel:e.target.value})} placeholder="Order now"/></label>
         <label>Primary link<input value={form.primaryTo} onChange={e=>setForm({...form,primaryTo:e.target.value})} placeholder="/menu"/></label>

@@ -1,0 +1,116 @@
+/* Crop stage for a photo before upload. The stage box is the frame: its aspect
+   comes from the component (16/9 hero, 4/3 dish), and the picture inside is
+   positioned so exactly the crop rectangle is visible. */
+.cropper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cropper__loading {
+  margin: 0;
+  padding: 1.5rem 0;
+  text-align: center;
+  color: #6b7280;
+  font-size: 0.82rem;
+}
+
+.cropper__bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.cropper__label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #595563;
+}
+
+/* The size stays lower case — "675PX" reads as a typo. */
+.cropper__size {
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #9ca3af;
+}
+
+.cropper__reset {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #b91c1c;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.cropper__stage {
+  position: relative;
+  width: 100%;
+  /* Capped so the sheet's footer and the rest of the form stay on screen. */
+  max-width: calc(300px * var(--cropper-aspect, 1.6));
+  aspect-ratio: var(--cropper-aspect, 1.6);
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #111;
+  cursor: grab;
+  touch-action: none;
+}
+
+.cropper__stage.is-dragging {
+  cursor: grabbing;
+}
+
+.cropper__stage img {
+  display: block;
+}
+
+/* Thirds guides — enough to judge composition without boxing in the photo. */
+.cropper__grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.28) 1px, transparent 1px);
+  background-size: 33.333% 33.333%;
+  background-position: -1px -1px;
+  opacity: 0.5;
+}
+
+.cropper__zoom {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #595563;
+}
+
+.cropper__zoom input {
+  flex: 1;
+  min-width: 0;
+  accent-color: #dc2626;
+}
+
+.cropper__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.cropper__hint {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: #6b7280;
+}
