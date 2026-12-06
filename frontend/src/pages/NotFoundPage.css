@@ -9,6 +9,13 @@
   text-align: left;
 }
 
+/* `.container` (0,1,0) is emitted after this file, so the plain selector lost
+   and the apology ran the full 1200px — one ~150-character line. Two classes
+   put it back on the 640px measure the copy was written for. */
+.not-found .not-found__inner {
+  max-width: 640px;
+}
+
 .not-found__inner h1 {
   margin: 0.35rem 0 0.75rem;
   font-size: clamp(1.9rem, 4.5vw, 3rem);
