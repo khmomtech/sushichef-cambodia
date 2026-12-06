@@ -8,7 +8,7 @@ import {HeroSlider,type HeroSlide} from '../components/home/HeroSlider';
 import {Split} from '../components/home/SplitText';
 import {getMenu,getStores,getHeroSlides,mediaUrl,ApiError,type ApiCategory,type ApiItem,type ApiHeroSlide} from '../lib/api';
 import {useI18n} from '../lib/i18n';
-import {localized,localizedName,localizedDescription,type Lang} from '../lib/strings';
+import {localized,localizedName,localizedDescription,fill,type Lang} from '../lib/strings';
 import './HomePage.css';
 
 /**
@@ -146,7 +146,7 @@ function toHeroSlide(slide:ApiHeroSlide,stats:{value:string;label:string}[],lang
 }
 
 export function HomePage(){
-  const {lang}=useI18n();
+  const {lang,t}=useI18n();
   const [selected,setSelected]=useState<Dish|null>(null);
   const {items,categories,branches,error,slides:apiSlides}=useHomeData();
   const featured=(items??[]).slice(0,4);
@@ -184,16 +184,16 @@ export function HomePage(){
     <section className="ed-band">
       <div className="container ed-band__inner">
         <div>
-          <p className="ed-band__kicker">The menu</p>
-          <h2 className="ed-split"><Split>Thought down</Split><br/><Split>To the detail</Split></h2>
+          <p className="ed-band__kicker">{t('homeBandKicker')}</p>
+          <h2 className="ed-split"><Split>{t('homeBandTitle1')}</Split><br/><Split>{t('homeBandTitle2')}</Split></h2>
         </div>
         <div>
           <div className="ed-band__year">
             <span className="ed-band__num">{items?items.length:'—'}</span>
-            <span className="ed-band__num-label">dishes on the menu</span>
+            <span className="ed-band__num-label">{t('dishesOnMenu')}</span>
           </div>
-          <p>{items?`Dishes across ${categories.length} categories — from sashimi and California rolls to bento, yakitori and sushi cakes. The price on this page is the price the kitchen charges.`:'Loading the live menu…'}</p>
-          <Link className="btn btn--primary btn--md" to="/menu">See the menu</Link>
+          <p>{items?fill(t('homeBandBody'),{categories:categories.length}):t('loadingLiveMenu')}</p>
+          <Link className="btn btn--primary btn--md" to="/menu">{t('seeMenu')}</Link>
         </div>
       </div>
     </section>
@@ -203,21 +203,21 @@ export function HomePage(){
       <div className="container">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">Find your favourite</span>
-            <h2>What are you craving?</h2>
+            <span className="eyebrow">{t('homeEyebrowFavourite')}</span>
+            <h2>{t('homeCraving')}</h2>
           </div>
-          <Link className="text-link" to="/menu">Explore the full menu →</Link>
+          <Link className="text-link" to="/menu">{t('exploreFullMenu')}</Link>
         </div>
-        {categories.length?<nav className="ed-rail" aria-label="Menu categories">
+        {categories.length?<nav className="ed-rail" aria-label={t('menuCategoriesAria')}>
           {categories.slice(0,3).map(category=>(
             <Link key={category.id} to={'/menu?category='+encodeURIComponent(category.slug)}>
               <BrandIcon name={iconFor(category.slug)} size={44}/>
-              <span>{category.name}</span>
-            </Link>
+            <span>{localizedName({name:category.name,nameKm:category.nameKm},lang)}</span>
+          </Link>
           ))}
           <Link to="/menu">
             <BrandIcon name="menu" size={44}/>
-            <span>Full menu</span>
+            <span>{t('fullMenu')}</span>
           </Link>
         </nav>:null}
       </div>
@@ -228,10 +228,10 @@ export function HomePage(){
       <div className="container">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">From the live menu</span>
-            <h2>A few favourites to explore</h2>
+            <span className="eyebrow">{t('homeEyebrowLive')}</span>
+            <h2>{t('homeFavourites')}</h2>
           </div>
-          <Link className="text-link" to="/menu">See all {items?items.length:''} dishes →</Link>
+          <Link className="text-link" to="/menu">{fill(t('seeAllDishes'),{count:items?items.length:''})}</Link>
         </div>
         {featured.length?<div className="ed-grid">
           {featured.map(item=><MenuCard item={toDish(item,lang)} onDetails={setSelected} key={item.id}/>)}
@@ -246,25 +246,25 @@ export function HomePage(){
       <div className="container">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">However you like it</span>
-            <h2 className="ed-split"><Split>Sushi Chef, your way</Split></h2>
+            <span className="eyebrow">{t('homeEyebrowHow')}</span>
+            <h2 className="ed-split"><Split>{t('homeYourWay')}</Split></h2>
           </div>
         </div>
         <div className="ed-services">
           <article className="ed-service">
             <BrandIcon name="delivery" size={40}/>
-            <h3>Delivery</h3>
-            <p>Within Phnom Penh. The delivery fee and the total are shown before you confirm — nothing is added afterwards.</p>
+            <h3>{t('delivery')}</h3>
+            <p>{t('deliveryBody')}</p>
           </article>
           <article className="ed-service">
             <BrandIcon name="dine-in" size={40}/>
-            <h3>Dine in</h3>
-            <p>{branches??'Our'} {branches===1?'branch':'branches'}, open 11:00–22:00. Last order is 30 minutes before closing.</p>
+            <h3>{t('dineIn')}</h3>
+            <p>{fill(t('dineInBody'),{branches:branches??'—'})}</p>
           </article>
           <article className="ed-service">
             <BrandIcon name="pickup" size={40}/>
-            <h3>Pickup</h3>
-            <p>Order ahead in the app and collect from the branch you choose. Pickup is free.</p>
+            <h3>{t('pickup')}</h3>
+            <p>{t('pickupBody')}</p>
           </article>
         </div>
       </div>
@@ -275,12 +275,12 @@ export function HomePage(){
     <section className="section section--soft" id="about">
       <div className="container story-grid">
         <div>
-          <span className="eyebrow">Our restaurant</span>
-          <h2>Good food.<br/>A place to connect.</h2>
+          <span className="eyebrow">{t('homeEyebrowRestaurant')}</span>
+          <h2>{t('homeStoryTitle1')}<br/>{t('homeStoryTitle2')}</h2>
         </div>
         <div>
-          <p>Sushi Chef serves Japanese cuisine in Phnom Penh. From sashimi and California rolls to bento and something warm on the side — made to order, at the branch nearest you.</p>
-          <Link to="/contact" className="text-link">Find your next visit →</Link>
+          <p>{t('homeStoryBody')}</p>
+          <Link to="/contact" className="text-link">{t('findNextVisit')}</Link>
         </div>
       </div>
     </section>
@@ -288,8 +288,8 @@ export function HomePage(){
     {/* Closing CTA. */}
     <section className="ed-close">
       <div className="container">
-        <h2 className="ed-split"><Split>Hungry yet?</Split></h2>
-        <Link className="btn btn--primary btn--lg" to="/menu">Order now <BrandIcon name="cart" size={22}/></Link>
+        <h2 className="ed-split"><Split>{t('hungryYet')}</Split></h2>
+        <Link className="btn btn--primary btn--lg" to="/menu">{t('orderNow')} <BrandIcon name="cart" size={22}/></Link>
       </div>
     </section>
 
