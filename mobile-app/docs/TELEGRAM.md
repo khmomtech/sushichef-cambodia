@@ -19,6 +19,13 @@ logic lives in `routes/orders.ts`. Duplicating it in the bot would be a second r
 to keep in sync, which is exactly how money bugs happen. Staff can still cancel from the API until
 that path is extracted.
 
+**But the bot must still hear about a cancel.** A customer cancelling from the app used to leave the
+kitchen holding a card that read *"Order confirmed"* with a live `🍳 Start preparing` button, so food
+someone had already dropped could still be cooked (found 2026-12-06). The cancel route now calls
+`announceOrderUpdate(orderId)`, which rewrites the existing cards via `syncCards()` and drops the
+keyboard — `nextStatus()` returns `null` for `CANCELLED`. Still no refund logic in the bot: it only
+draws the state the API already committed.
+
 ## What it does
 
 - **New order** → `🆕 New order` card in the staff chat: code, mode, total, line items, customer,
@@ -26,6 +33,8 @@ that path is extracted.
 - **Button press** → moves the order through the same state machine the API uses
   (`src/flow.ts`, shared by both), edits the card to the new status, and offers the next step
   (`✅ Ready for pickup` → `🏁 Complete`, or `📦 Packed` → `🛵 Out for delivery` for delivery).
+- **Customer cancels** → the same cards are rewritten to `Cancelled` with no button, so the kitchen
+  stops seeing an actionable ticket. Verified on device 2026-12-06 (`docs/screens/release-15-*`).
 - **Customer gets both transports** from a bot press: SSE for an open app and FCM for a killed one,
   because the bot path calls the same `publish` + `sendOrderPush` pair as the HTTP route.
 - `/orders` lists active orders; `/whoami` returns the chat id; anything else prints the help line.
