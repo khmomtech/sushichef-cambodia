@@ -22,6 +22,9 @@ cp backend/.env.production.example backend/.env.production
 #    Fill in JWT_SECRET (openssl rand -hex 32), ADMIN_TOKEN, CORS_ORIGINS,
 #    TELEGRAM_*.  Do NOT set OTP_DEV_MODE / DEMO_ADVANCE / WALLET_TOPUP_DEMO /
 #    ORDERS_IGNORE_HOURS on a public host.
+#    TELEGRAM_CHAT_IDS is the owners' chats; each branch's own group id lives in
+#    the database (Admin -> Branches -> Telegram group), so a new group needs no
+#    redeploy — but it does need `prisma migrate deploy` on a fresh host.
 
 # 3. Build and start.
 docker compose up -d --build

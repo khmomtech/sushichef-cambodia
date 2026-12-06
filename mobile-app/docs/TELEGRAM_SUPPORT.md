@@ -182,7 +182,7 @@ it becomes a fluent answer in the wrong language. So:
    ratio: "café" passes, a single Burmese letter fails). Anything else is discarded and the customer
    gets the written notice instead.
 2. **The prompt names the expected languages** — "Khmer or English, use the script they used" — and
-   requires **menu item names in their original Latin spelling**: `Maki Cheese`, `Salmon`, `SC-AB12CD`.
+   requires **menu item names in their original Latin spelling**: `Maki Cheese`, `Salmon`, `BKK1-251206-007`.
    Without that instruction the model transliterates the dish into Khmer letters (`ម៉ាគី`), which the
    matcher cannot look up.
 3. **The answer echoes what was heard** — `🎤 <transcript>` under every voice reply
@@ -281,6 +281,12 @@ refusal, which is the one place the bot declines to help.
   until Telegram rate-limits the account.
 - **Rate limit 8 replies/minute per chat**; beyond that it goes quiet rather than getting the whole
   bot throttled.
+- **Order codes carry the branch**: `BKK1-251206-007` is the branch, the business
+  day and that branch's running number. The bot accepts both older shapes too
+  (`SC-251206-007`, `SC-AB12CD`), because people read them off old receipts.
+- **Answers are branch-scoped in a branch's group**: hours, phone and order
+  lookups speak for that shop only, and an order from another branch is
+  declined rather than confirmed to a group that has no business seeing it.
 - **In a group it never prints a customer's name, phone or address** for an order lookup — order codes
   are short enough to guess, so a stranger must not be able to read somebody else's delivery address.
   A private chat is assumed to be the order's owner and gets the full detail.

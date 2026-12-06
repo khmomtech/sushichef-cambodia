@@ -93,7 +93,7 @@ is reported and left unchanged, so it cannot reset a password or change a role.
 | **Customers** | Everyone who has signed in, searchable by phone, name, email or Telegram id, with order count, lifetime spend, points, wallet, last order and how they sign in. Read-only: points and wallet only move through orders and rewards. STAFF only see customers with an order at their branch. |
 | **Items** | Add a dish, edit any field, toggle *Visible on the site*, delete. Filter by name. |
 | **Categories** | Add, rename, delete. A category with dishes cannot be deleted. Drives the menu filters and the homepage rail. |
-| **Branches** | Add, edit, delete branches including opening/closing/last-order minutes, which are what the API uses to decide whether ordering is open. |
+| **Branches** | Add, edit, delete branches including opening/closing/last-order minutes, which are what the API uses to decide whether ordering is open. Each branch also carries its **order code** (the prefix on its order numbers) and its **Telegram group** — see below. |
 | **Art** | Seasonal decorations: motif, placements, date window, live/off. |
 | **Slider** | Homepage hero slides: layout, eyebrow, headline lines, copy, photo, buttons, order. Drag a row (or use ↑/↓) to reorder. |
 | **Activity** | The last 200 configuration changes — dishes, categories, branches, slides, staff — with who made them and a readable diff (`Price $6.50 → $6.60`). Order status changes are in the order's own History instead. |
@@ -101,6 +101,42 @@ is reported and left unchanged, so it cannot reset a password or change a role.
 
 Every write goes to the same database the storefront reads, so a change in the
 panel is visible on `/menu` and `/` without a rebuild.
+
+### Branch order codes
+
+Every order number leads with the branch that took it: `BKK1-261206-007` is the
+seventh order BKK1 took on 6 Dec. The middle is the business day in Phnom Penh,
+the last is a running number that **each branch counts separately** — BKK1's
+001 and Toul Kok's 001 both exist.
+
+| Branch | Code |
+|---|---|
+| BKK1 | `BKK1` |
+| Boeng Kok | `BOK` |
+| Toul Kok | `TLK` |
+| Toul Tompoung | `TTP` |
+
+The field is 2–6 letters or digits, unique, and is editable in the branch form
+(a branch with no code numbers under `SC`). Changing it only affects **future**
+orders: printed codes are strings on the order and stay readable, and the
+support bot, AI and STT prompts all accept the old `SC-` shapes.
+
+### Branch Telegram groups
+
+Each branch has its own staff group, so a kitchen sees its own tickets and
+nobody else's. The group id is stored **on the branch**, not in `.env` — an
+owner can add or move a group without a redeploy.
+
+1. Create the group and add `@sushichef_ops_bot` to it.
+2. Send `/whoami` in the group; the bot answers with the chat id *and* the
+   branch it now speaks for.
+3. Paste that id into **Branches → Telegram group**. The save is checked against
+   Telegram: a bad id, or a group the bot was removed from, is refused with the
+   fix in the message.
+
+A branch with no group falls back to the owner chats in `TELEGRAM_CHAT_IDS`, so
+no branch is ever silently unannounced. The Telegram column shows the group by
+name, and flags **bot missing** if the bot is ever kicked out.
 
 ## Refusals worth knowing about
 
@@ -118,6 +154,9 @@ The API refuses rather than silently doing something destructive:
 | `403 forbidden_global` | A branch-scoped manager tried to change the menu, a branch, the hero or a photo upload. |
 | `403 forbidden` | The action is above the caller's role (e.g. STAFF cancelling). |
 | `400 secondary_link_incomplete` | A hero slide has a secondary button with no link, or a link with no text. |
+| `409 code_taken` | Another branch already prints that order code. |
+| `400 telegram_chat_not_found` | Telegram cannot resolve that chat id — copy it again from `/whoami`. |
+| `400 telegram_bot_missing` | The group exists but the bot is not in it, so orders would never arrive. |
 | `409 last_slide` | The only hero slide cannot be deleted. Switch it off instead. |
 | `400 cannot_disable_self` / `cannot_demote_self` | An owner tried to lock themselves out of staff management. |
 | `400 password_unchanged` | The "new" password is the current one. |
