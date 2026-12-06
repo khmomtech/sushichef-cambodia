@@ -1,0 +1,78 @@
+/* Khmer typography.
+   ---------------------------------------------------------------------------
+   Khmer clusters sit on a low x-height and stack vowel marks above *and* below
+   the baseline. At the sizes that suit Inter they read small and clipped, which
+   is why the Khmer navigation looked like fine print next to the English one.
+
+   What professional Khmer sites do, and what this file does:
+   1. scale the body up ~10% rather than trusting the Latin size to carry over
+   2. loosen the leading — the marks need the room
+   3. drop the Latin display tracking: Khmer has no letter-spacing convention,
+      and negative tracking pulls subscript consonants into the next cluster
+   4. no uppercase, no small-caps tracking on chrome — Khmer has no case, so
+      those rules only add air between characters
+
+   Everything is scoped to `html[lang='km']`, which `LanguageProvider` keeps in
+   sync, so the English site is untouched.
+   --------------------------------------------------------------------------- */
+
+html[lang='km'] {
+  /* One place to scale the site: the type scale is px tokens, so overriding
+     them here reaches every component that reads --text-*. */
+  --text-xs: 13.5px;
+  --text-sm: 16px;
+  --text-base: 18px;
+  --text-lg: 20px;
+  --text-xl: 22px;
+  --text-2xl: 26px;
+  --text-3xl: 32px;
+  --text-4xl: 38px;
+  --text-5xl: 52px;
+
+  /* Khmer needs more leading than Latin at the same size. */
+  --leading-tight: 1.45;
+  --leading-normal: 1.75;
+  --leading-relaxed: 1.85;
+}
+
+/* Chrome in small caps: the tracking is a Latin device. */
+html[lang='km'] body .header__link,
+html[lang='km'] body .header__link--cta,
+html[lang='km'] body .eyebrow,
+html[lang='km'] body .btn,
+html[lang='km'] body .admin__tab,
+html[lang='km'] body .admin__panel-head h2 {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* The navigation is the smallest text on the page and the first thing read:
+   give it the body size instead of the 14px Latin caption size. */
+html[lang='km'] body .header__link {
+  font-size: var(--text-base);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* Display type is set at 0.94–0.98 line-height for Latin ascenders; Khmer
+   collides at that spacing, so every display rule gets room for its marks. */
+html[lang='km'] body .ed-split,
+html[lang='km'] body .hero-slide__title,
+html[lang='km'] body .page-heading h1,
+html[lang='km'] body h1,
+html[lang='km'] body h2,
+html[lang='km'] body h3 {
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+/* Buttons were sized for four-letter English words. */
+html[lang='km'] body .btn {
+  line-height: 1.5;
+}
+
+/* The hero headline is the largest type on the site; it is clamped for Latin
+   width, and Khmer clusters are wider per character. */
+html[lang='km'] body .hero-slide__title {
+  font-size: clamp(1.9rem, 4.2vw, 3.6rem);
+}

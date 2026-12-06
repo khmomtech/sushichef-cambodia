@@ -7,6 +7,9 @@ import './styles/theme.css'
 // and border overrides take effect without !important.
 import './styles/editorial.css'
 import './styles/editorial-chrome.css'
+// Khmer needs a larger scale and looser leading than the Latin sizes above;
+// loaded last so its html[lang='km'] rules win on equal specificity.
+import './styles/khmer.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
