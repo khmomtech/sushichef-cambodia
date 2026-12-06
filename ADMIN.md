@@ -50,13 +50,34 @@ them.
 | Orders of their own branches | ✅ | ✅ | ✅ |
 | Move an order through the kitchen | ✅ | ✅ | ✅ |
 | **Cancel** an order (refunds wallet, takes points back) | ❌ | ✅ | ✅ |
-| Menu, categories, branches, page art, homepage slider | ❌ | ✅ | ✅ |
-| Customers of their branches | ✅ read-only | ✅ read-only | ✅ read-only |
+| Menu, categories, branches, page art, homepage slider, uploads | ❌ | only with **no** branches assigned | ✅ |
+| Customers of their branches | ✅ read-only | ✅ read-only | ✅ |
+| Activity log | ❌ | ✅ | ✅ |
 | Staff accounts | ❌ | ❌ | ✅ |
+
+**Branch managers.** A `MANAGER` with branches ticked is a branch manager: they
+run their own branch (move and cancel its orders, see its customers) but cannot
+change the site menu — those routes use `requireGlobalManager`, which refuses a
+manager who has branches assigned (`403 forbidden_global`). Leave a manager's
+branches empty to give them the whole shop.
 
 A `STAFF` account is created **with at least one branch**, and every order query
 is clamped to those branches server-side. Asking for another branch's store id
 is `403 forbidden_store`, not an empty list — "no orders" is a different answer.
+
+Phone numbers are stored normalised (`010 913 913` and `010913913` are the same
+account).
+
+### Creating one account per branch
+
+```bash
+cd backend && npx tsx scripts/create-branch-managers.ts
+```
+
+For every branch that has a phone number, this creates `<Branch> Manager`
+(`MANAGER`, that branch only) using the branch's own line as the login, and
+prints a one-off readable password. It is **safe to re-run**: an existing number
+is reported and left unchanged, so it cannot reset a password or change a role.
 
 ## Using it
 
@@ -88,6 +109,7 @@ The API refuses rather than silently doing something destructive:
 | `400 too_late_to_cancel` | Only `CONFIRMED` orders can be cancelled. |
 | `400 invalid_status_for_mode` | e.g. `DELIVERING` on a pickup order. `allowed` lists the valid ones. |
 | `403 forbidden_store` | A branch login asked for another branch's order or customer. |
+| `403 forbidden_global` | A branch-scoped manager tried to change the menu, a branch, the hero or a photo upload. |
 | `403 forbidden` | The action is above the caller's role (e.g. STAFF cancelling). |
 | `400 secondary_link_incomplete` | A hero slide has a secondary button with no link, or a link with no text. |
 | `409 last_slide` | The only hero slide cannot be deleted. Switch it off instead. |

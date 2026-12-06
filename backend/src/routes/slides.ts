@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { db } from '../db';
-import { requireManager } from '../adminAuth';
+import { requireGlobalManager } from '../adminAuth';
 import type { AdminPrincipal } from '../adminAuth';
 import { audited, describeChanges } from '../audit';
 
@@ -74,14 +74,14 @@ const slidesRoutes: FastifyPluginAsync = async (app) => {
     return { slides: slides.map(view) };
   });
 
-  app.get('/admin/hero-slides', { preHandler: requireManager }, async () => {
+  app.get('/admin/hero-slides', { preHandler: requireGlobalManager }, async () => {
     const slides = await db.heroSlide.findMany({
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     });
     return { slides: slides.map(view) };
   });
 
-  app.post('/admin/hero-slides', { preHandler: requireManager }, async (request, reply) => {
+  app.post('/admin/hero-slides', { preHandler: requireGlobalManager }, async (request, reply) => {
     const parsed = slideBody.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: 'invalid_request' });
     const problem = linkProblem(parsed.data);
@@ -118,7 +118,7 @@ const slidesRoutes: FastifyPluginAsync = async (app) => {
     return reply.code(201).send({ slide: view(slide) });
   });
 
-  app.patch('/admin/hero-slides/:id', { preHandler: requireManager }, async (request, reply) => {
+  app.patch('/admin/hero-slides/:id', { preHandler: requireGlobalManager }, async (request, reply) => {
     const params = z.object({ id: z.string() }).safeParse(request.params);
     const parsed = slideBody.partial().safeParse(request.body);
     if (!params.success || !parsed.success) return reply.code(400).send({ error: 'invalid_request' });
@@ -182,7 +182,7 @@ const slidesRoutes: FastifyPluginAsync = async (app) => {
    * quick drags would otherwise interleave into an order nobody chose. The set
    * must match exactly, so a stale panel cannot silently drop a slide.
    */
-  app.post('/admin/hero-slides/reorder', { preHandler: requireManager }, async (request, reply) => {
+  app.post('/admin/hero-slides/reorder', { preHandler: requireGlobalManager }, async (request, reply) => {
     const parsed = z.object({ ids: z.array(z.string()).min(1).max(50) }).safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: 'invalid_request' });
 
@@ -217,7 +217,7 @@ const slidesRoutes: FastifyPluginAsync = async (app) => {
     return { slides: slides.map(view) };
   });
 
-  app.delete('/admin/hero-slides/:id', { preHandler: requireManager }, async (request, reply) => {
+  app.delete('/admin/hero-slides/:id', { preHandler: requireGlobalManager }, async (request, reply) => {
     const params = z.object({ id: z.string() }).safeParse(request.params);
     if (!params.success) return reply.code(400).send({ error: 'invalid_request' });
     const existing = await db.heroSlide.findUnique({ where: { id: params.data.id } });

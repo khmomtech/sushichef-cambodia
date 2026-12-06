@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
-import { requireManager } from '../adminAuth';
+import { requireGlobalManager } from '../adminAuth';
 
 /**
  * Photo upload for dishes and hero slides.
@@ -52,7 +52,7 @@ const slug = (value: string) =>
 
 const uploadRoutes: FastifyPluginAsync = async (app) => {
   // The default body limit is 1 MB; a 4 MB photo is ~5.4 MB once base64-encoded.
-  app.post('/admin/uploads', { preHandler: requireManager, bodyLimit: 7 * 1024 * 1024 }, async (request, reply) => {
+  app.post('/admin/uploads', { preHandler: requireGlobalManager, bodyLimit: 7 * 1024 * 1024 }, async (request, reply) => {
     const parsed = uploadBody.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: 'invalid_request' });
 

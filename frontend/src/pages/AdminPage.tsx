@@ -114,6 +114,7 @@ function errorText(e:unknown):string{
       case 'last_slide': return 'The last slide cannot be deleted — switch it off instead.';
       case 'phone_taken': return 'That phone number already has an account.';
       case 'stores_required': return 'Pick at least one branch for a staff account.';
+      case 'owner_all_branches': return 'An owner sees every branch — remove the branch selection.';
       case 'unknown_store': return 'One of those branches no longer exists.';
       case 'password_required': return 'A password is required for a new account.';
       case 'cannot_disable_self': return 'You cannot disable your own account.';
@@ -1045,13 +1046,15 @@ function StaffPanel({token,onError,me}:{token:string;onError:(m:string|null)=>vo
         <label>{editing?'New password (blank keeps it)':'Password'}
           <input type="password" autoComplete="new-password" value={form.password} onChange={e=>setForm({...form,password:e.target.value})}/>
         </label>
-        {form.role==='STAFF'?<fieldset className="admin__placements">
-          <legend>Branches this person works</legend>
+        {form.role!=='OWNER'?<fieldset className="admin__placements">
+          <legend>{form.role==='MANAGER'?'Branches this manager runs':'Branches this person works'}</legend>
           {branches.map(b=><label key={b.id} className="admin__check">
             <input type="checkbox" checked={form.stores.includes(b.id)} onChange={e=>setForm({...form,stores:e.target.checked?[...form.stores,b.id]:form.stores.filter(id=>id!==b.id)})}/>
             {b.name}
           </label>)}
-          <p className="admin__muted admin__hint">At least one branch. A staff login only ever sees orders from these branches.</p>
+          <p className="admin__muted admin__hint">{form.role==='MANAGER'
+            ?'Leave all unticked to manage every branch. Ticked branches limit the orders and customers this manager can see and act on.'
+            :'At least one branch. A staff login only ever sees orders from these branches.'}</p>
         </fieldset>:null}
         {isSelf?<p className="admin__muted admin__hint">You cannot demote or disable yourself — that would leave nobody able to manage staff.</p>:null}
       </div>

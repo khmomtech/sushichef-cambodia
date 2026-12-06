@@ -107,7 +107,7 @@ export async function principalOf(request: any): Promise<AdminPrincipal | null> 
         id: user.id,
         name: user.name,
         role,
-        stores: role === 'STAFF' ? parseStores(user.stores) : [],
+        stores: parseStores(user.stores),
         viaToken: false,
       };
     } catch {
@@ -125,8 +125,18 @@ export async function adminSurfaceEnabled() {
 }
 
 /** Null = every branch (MANAGER/OWNER). */
+/**
+ * Which branches this principal may act on. Null = every branch.
+ *
+ * A MANAGER with branches assigned is a **branch manager**: the role decides
+ * what they may do (cancel, edit the menu), the store list decides where. A
+ * STAFF account always has a list — the API refuses to create one without.
+ */
 export const allowedStores = (principal: AdminPrincipal): string[] | null =>
-  principal.role === 'STAFF' ? principal.stores : null;
+  principal.stores.length ? principal.stores : null;
+
+/** One number format, so "010 913 913" and "010913913" are the same account. */
+export const normalisePhone = (value: string) => value.replace(/[^\d+]/g, '');
 
 /** Minimum role required, as a Fastify pre-handler. */
 export function adminGuard(min: AdminRole = 'STAFF') {
@@ -153,3 +163,22 @@ export function adminGuard(min: AdminRole = 'STAFF') {
 export const requireAdmin = adminGuard('STAFF');
 export const requireManager = adminGuard('MANAGER');
 export const requireOwner = adminGuard('OWNER');
+
+const managerGuard = adminGuard('MANAGER');
+
+/**
+ * Site-wide configuration: the menu, branches, seasonal art, hero slides and
+ * uploads apply to every branch, so a branch-scoped manager must not touch them.
+ * Cancelling an order at their own branch stays allowed — that is `requireManager`.
+ */
+export async function requireGlobalManager(request: any, reply: any) {
+  const rejected = await managerGuard(request, reply);
+  if (rejected) return rejected;
+  const principal = request.admin as AdminPrincipal;
+  if (principal.stores.length > 0) {
+    return reply.code(403).send({
+      error: 'forbidden_global',
+      hint: 'Only a manager of all branches can change the site menu.',
+    });
+  }
+}

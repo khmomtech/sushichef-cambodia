@@ -7,9 +7,11 @@ import {
   allowedStores,
   hashPassword,
   parseStores,
+  normalisePhone,
   principalOf,
   requireAdmin,
   requireManager,
+  requireGlobalManager,
   requireOwner,
   verifyPassword,
   type AdminPrincipal,
@@ -171,7 +173,9 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
       return reply.code(503).send({ error: 'admin_disabled' });
     }
 
-    const { phone, password } = parsed.data;
+    // Stored normalised so "010 913 913" and "010913913" are one account.
+    const phone = normalisePhone(parsed.data.phone);
+    const { password } = parsed.data;
     const failures = loginFailures.get(phone) ?? { count: 0, since: Date.now() };
     if (failures.count >= 5 && Date.now() - failures.since < 15 * 60_000) {
       return reply.code(429).send({ error: 'too_many_attempts' });
@@ -199,7 +203,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
         id: user.id,
         name: user.name,
         role,
-        stores: role === 'STAFF' ? parseStores(user.stores) : [],
+        stores: parseStores(user.stores),
         viaToken: false,
       },
     };
@@ -283,7 +287,8 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
   app.post('/admin/staff', { preHandler: requireOwner }, async (request, reply) => {
     const parsed = staffBody.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: 'invalid_request' });
-    const { name, phone, role, active } = parsed.data;
+    const { name, role, active } = parsed.data;
+    const phone = normalisePhone(parsed.data.phone);
     const stores = parsed.data.stores ?? [];
     if (!parsed.data.password) return reply.code(400).send({ error: 'password_required' });
 
@@ -291,6 +296,11 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     // in, which is the opposite of the point — so refuse the combination.
     if (role === 'STAFF' && stores.length === 0) {
       return reply.code(400).send({ error: 'stores_required', hint: 'Pick at least one branch for a staff account.' });
+    }
+    // An owner is defined by seeing everything; a branch list on one would be a
+    // contradiction the UI cannot express.
+    if (role === 'OWNER' && stores.length > 0) {
+      return reply.code(400).send({ error: 'owner_all_branches' });
     }
     const known = await db.store.findMany({ where: { id: { in: stores } }, select: { id: true } });
     if (known.length !== stores.length) return reply.code(400).send({ error: 'unknown_store' });
@@ -313,7 +323,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
             name,
             phone,
             role,
-            stores: role === 'STAFF' ? stores.join(',') : '',
+            stores: role === 'OWNER' ? '' : stores.join(','),
             passwordHash: hashPassword(parsed.data.password!),
             active: active ?? true,
           },
@@ -345,11 +355,14 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     if (role === 'STAFF' && stores.length === 0) {
       return reply.code(400).send({ error: 'stores_required', hint: 'Pick at least one branch for a staff account.' });
     }
+    if (role === 'OWNER' && stores.length > 0) {
+      return reply.code(400).send({ error: 'owner_all_branches' });
+    }
     const known = await db.store.findMany({ where: { id: { in: stores } }, select: { id: true } });
     if (known.length !== stores.length) return reply.code(400).send({ error: 'unknown_store' });
 
     if (parsed.data.phone && parsed.data.phone !== existing.phone) {
-      const clash = await db.adminUser.findUnique({ where: { phone: parsed.data.phone } });
+      const clash = await db.adminUser.findUnique({ where: { phone: normalisePhone(parsed.data.phone) } });
       if (clash) return reply.code(409).send({ error: 'phone_taken' });
     }
 
@@ -367,9 +380,9 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
         role: parsed.data.role ?? existing.role,
         branches:
           parsed.data.stores !== undefined
-            ? role === 'STAFF'
-              ? stores.join(',') || 'all'
-              : 'all'
+            ? role === 'OWNER'
+              ? 'all'
+              : stores.join(',') || 'all'
             : parseStores(existing.stores).join(',') || 'all',
         active: parsed.data.active ?? existing.active,
       },
@@ -389,9 +402,9 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
           where: { id: existing.id },
           data: {
             ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
-            ...(parsed.data.phone !== undefined ? { phone: parsed.data.phone } : {}),
+            ...(parsed.data.phone !== undefined ? { phone: normalisePhone(parsed.data.phone) } : {}),
             ...(parsed.data.role !== undefined ? { role: parsed.data.role } : {}),
-            ...(parsed.data.stores !== undefined ? { stores: role === 'STAFF' ? stores.join(',') : '' } : {}),
+            ...(parsed.data.stores !== undefined ? { stores: role === 'OWNER' ? '' : stores.join(',') } : {}),
             ...(parsed.data.active !== undefined ? { active: parsed.data.active } : {}),
             // An owner-set password also signs that person out everywhere; the
             // log line says so without recording the secret.
@@ -461,7 +474,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     };
   });
 
-  app.post('/admin/categories', { preHandler: requireManager }, async (request, reply) => {
+  app.post('/admin/categories', { preHandler: requireGlobalManager }, async (request, reply) => {
     const parsed = categoryBody.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: 'invalid_request', issues: parsed.error.issues });
 
@@ -483,7 +496,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     return reply.code(201).send({ category });
   });
 
-  app.patch('/admin/categories/:id', { preHandler: requireManager }, async (request, reply) => {
+  app.patch('/admin/categories/:id', { preHandler: requireGlobalManager }, async (request, reply) => {
     const params = z.object({ id: z.string() }).safeParse(request.params);
     const parsed = categoryBody.partial().safeParse(request.body);
     if (!params.success || !parsed.success) return reply.code(400).send({ error: 'invalid_request' });
@@ -524,7 +537,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     return { category };
   });
 
-  app.delete('/admin/categories/:id', { preHandler: requireManager }, async (request, reply) => {
+  app.delete('/admin/categories/:id', { preHandler: requireGlobalManager }, async (request, reply) => {
     const params = z.object({ id: z.string() }).safeParse(request.params);
     if (!params.success) return reply.code(400).send({ error: 'invalid_request' });
 
@@ -569,7 +582,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     return { items: items.map(toItem) };
   });
 
-  app.post('/admin/items', { preHandler: requireManager }, async (request, reply) => {
+  app.post('/admin/items', { preHandler: requireGlobalManager }, async (request, reply) => {
     const parsed = itemBody.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: 'invalid_request', issues: parsed.error.issues });
 
@@ -605,7 +618,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     return reply.code(201).send({ item: toItem(item) });
   });
 
-  app.patch('/admin/items/:id', { preHandler: requireManager }, async (request, reply) => {
+  app.patch('/admin/items/:id', { preHandler: requireGlobalManager }, async (request, reply) => {
     const params = z.object({ id: z.string() }).safeParse(request.params);
     const parsed = itemBody.partial().safeParse(request.body);
     if (!params.success || !parsed.success) return reply.code(400).send({ error: 'invalid_request' });
@@ -650,7 +663,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     return { item: toItem(item) };
   });
 
-  app.delete('/admin/items/:id', { preHandler: requireManager }, async (request, reply) => {
+  app.delete('/admin/items/:id', { preHandler: requireGlobalManager }, async (request, reply) => {
     const params = z.object({ id: z.string() }).safeParse(request.params);
     if (!params.success) return reply.code(400).send({ error: 'invalid_request' });
 
@@ -679,7 +692,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     return { stores };
   });
 
-  app.post('/admin/stores', { preHandler: requireManager }, async (request, reply) => {
+  app.post('/admin/stores', { preHandler: requireGlobalManager }, async (request, reply) => {
     const parsed = storeBody.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: 'invalid_request', issues: parsed.error.issues });
 
@@ -709,7 +722,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     return reply.code(201).send({ store });
   });
 
-  app.patch('/admin/stores/:id', { preHandler: requireManager }, async (request, reply) => {
+  app.patch('/admin/stores/:id', { preHandler: requireGlobalManager }, async (request, reply) => {
     const params = z.object({ id: z.string() }).safeParse(request.params);
     const parsed = storeBody.partial().safeParse(request.body);
     if (!params.success || !parsed.success) return reply.code(400).send({ error: 'invalid_request' });
@@ -769,7 +782,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     return { store };
   });
 
-  app.delete('/admin/stores/:id', { preHandler: requireManager }, async (request, reply) => {
+  app.delete('/admin/stores/:id', { preHandler: requireGlobalManager }, async (request, reply) => {
     const params = z.object({ id: z.string() }).safeParse(request.params);
     if (!params.success) return reply.code(400).send({ error: 'invalid_request' });
 
