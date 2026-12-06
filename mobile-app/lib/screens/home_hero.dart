@@ -102,6 +102,19 @@ class _HomeHeroState extends State<HomeHero> {
                         ),
                       ),
                     ),
+                    // A third wash, top-down: the artwork carries its own printed
+                    // headline near the top edge, which otherwise sits directly
+                    // behind ours and reads as a printing mistake.
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0xC7260834), Color(0x00260834)],
+                          stops: [0, 0.42],
+                        ),
+                      ),
+                    ),
                     PageView.builder(
                       controller: _controller,
                       itemCount: slides.length,

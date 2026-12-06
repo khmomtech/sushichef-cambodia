@@ -191,6 +191,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: 'pickup',
                   label: tr('cart.pickup', context.appLang),
                   selected: !cart.isDelivery,
+                  primary: true,
                   onTap: () {
                     cart.setMode('PICKUP');
                     widget.onOpenMenu('PICKUP');
@@ -438,17 +439,24 @@ class _ModeButton extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.primary = false,
   });
 
   final String icon;
   final String label;
   final bool selected;
+
+  /// Filled even when not selected. The BROWN spec makes pickup the primary
+  /// action and delivery the exception, so the two must not carry equal weight
+  /// on a first open.
+  final bool primary;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final filled = selected || primary;
     return Material(
-      color: selected ? AppColors.plum700 : AppColors.plum50,
+      color: filled ? AppColors.plum700 : AppColors.plum50,
       borderRadius: BorderRadius.circular(AppRadii.md),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadii.md),
@@ -465,7 +473,7 @@ class _ModeButton extends StatelessWidget {
               BrandIcon(
                 icon,
                 size: 24,
-                color: selected ? Colors.white : AppColors.plum700,
+                color: filled ? Colors.white : AppColors.plum700,
               ),
               const SizedBox(width: 10),
               Text(
@@ -473,7 +481,7 @@ class _ModeButton extends StatelessWidget {
                 style: AppText.ui(
                   15,
                   600,
-                  color: selected ? Colors.white : AppColors.ink,
+                  color: filled ? Colors.white : AppColors.ink,
                 ),
               ),
             ],
