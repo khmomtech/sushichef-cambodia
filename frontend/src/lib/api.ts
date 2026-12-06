@@ -370,7 +370,12 @@ export const adminOrders = (token: string, params: { status?: string; storeId?: 
   if (params.storeId) query.set('storeId', params.storeId);
   if (params.limit) query.set('limit', String(params.limit));
   const suffix = query.toString();
-  return admin<{ orders: AdminOrder[]; openByStore: Record<string, number> }>(
+  return admin<{
+    orders: AdminOrder[];
+    openByStore: Record<string, number>;
+    /** Today in Phnom Penh, scoped to the same branches as the list. */
+    today: { day: string; orders: number; cancelled: number; revenueCents: number };
+  }>(
     token,
     `/admin/orders${suffix ? '?' + suffix : ''}`,
   );

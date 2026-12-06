@@ -786,6 +786,7 @@ function OrdersPanel({token,onError,staffStores=[],canCancel=true}:{token:string
   const [orders,setOrders]=useState<AdminOrder[]>([]);
   const [branches,setBranches]=useState<StoreRow[]>([]);
   const [openByStore,setOpenByStore]=useState<Record<string,number>>({});
+  const [today,setToday]=useState<{day:string;orders:number;cancelled:number;revenueCents:number}|null>(null);
   const [status,setStatus]=useState('');
   // '' = every branch the caller may see. The server clamps a staff account to
   // its own stores whatever this holds, so the picker is a convenience — not the
@@ -801,7 +802,7 @@ function OrdersPanel({token,onError,staffStores=[],canCancel=true}:{token:string
   const load=async()=>{
     try{
       const result=await adminOrders(token,{status:status||undefined,storeId:storeId||undefined,limit:60});
-      setOrders(result.orders);setOpenByStore(result.openByStore);
+      setOrders(result.orders);setOpenByStore(result.openByStore);setToday(result.today);
     }catch(e){onError(errorText(e));}
   };
   useEffect(()=>{void load();},[token,status,storeId]);
@@ -823,6 +824,14 @@ function OrdersPanel({token,onError,staffStores=[],canCancel=true}:{token:string
 
   return <section className="admin__panel">
     <div className="admin__panel-head"><h2>Orders</h2><p>Newest first. Moving a status here pushes the same update the customer sees in the app.</p></div>
+    {/* The kitchen's morning question, answered without adding up a list by
+        hand: how many today, how much money, anything cancelled. */}
+    {today?<dl className="admin__stats">
+      <div><dt>Today</dt><dd>{today.day.slice(0,2)}/{today.day.slice(2,4)}/{today.day.slice(4)}</dd></div>
+      <div><dt>Orders</dt><dd>{today.orders}</dd></div>
+      <div><dt>Revenue</dt><dd>{money(today.revenueCents)}</dd></div>
+      <div><dt>Cancelled</dt><dd className={today.cancelled?'is-warn':''}>{today.cancelled}</dd></div>
+    </dl>:null}
     <div className="admin__toolbar">
       {locked&&branches.length===1
         ? <span className="admin__pill">{branches[0].name}</span>

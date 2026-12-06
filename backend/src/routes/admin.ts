@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { db } from '../db';
+import { dayKey } from '../orderCode';
 import {
   adminSurfaceEnabled,
   allowedStores,
@@ -163,6 +164,22 @@ const toItem = (item: ItemRow) => ({
     ? { id: item.category.id, name: item.category.name, slug: item.category.slug }
     : undefined,
 });
+
+
+/** Midnight in Phnom Penh, as an instant, for "today's orders". */
+function startOfBusinessDay(now: Date = new Date()): Date {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Phnom_Penh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const value = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
+  // Phnom Penh is UTC+7 with no daylight saving, so midnight local is 07:00Z
+  // minus a day's worth of month arithmetic handled by Date.
+  const localMidnightUtc = Date.UTC(value('year'), value('month') - 1, value('day'), -7, 0, 0);
+  return new Date(localMidnightUtc);
+}
 
 const adminRoutes: FastifyPluginAsync = async (app) => {
   /**
@@ -980,6 +997,27 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
       return reply.code(403).send({ error: 'forbidden_store', stores: allowed });
     }
 
+    // Today's figures, scoped the same way. The kitchen asks this every
+    // morning — how many orders, how much money, anything cancelled — and until
+    // now the panel could not answer it without adding up a list by hand.
+    const dayStart = startOfBusinessDay();
+    const inScope = allowed ? { storeId: { in: filters.storeId ? [filters.storeId] : allowed } } : filters.storeId ? { storeId: filters.storeId } : {};
+    const todayRows = await db.order.findMany({
+      where: { ...inScope, createdAt: { gte: dayStart } },
+      select: { status: true, totalCents: true },
+    });
+    const todayCount = todayRows.length;
+    const todayCancelled = todayRows.filter((row) => row.status === 'CANCELLED').length;
+    const todayRevenueCents = todayRows
+      .filter((row) => row.status !== 'CANCELLED')
+      .reduce((sum, row) => sum + row.totalCents, 0);
+    const today = {
+      day: dayKey(dayStart),
+      orders: todayCount,
+      cancelled: todayCancelled,
+      revenueCents: todayRevenueCents,
+    };
+
     const orders = await db.order.findMany({
       where: {
         ...(filters.status ? { status: filters.status } : {}),
@@ -1014,6 +1052,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
 
     return {
       openByStore: Object.fromEntries(openByStore.map((row) => [row.storeId, row._count._all])),
+      today,
       orders: orders.map((o) => ({
         id: o.id,
         code: o.code,
