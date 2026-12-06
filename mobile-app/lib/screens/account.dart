@@ -274,11 +274,14 @@ class _AccountScreenState extends State<AccountScreen> {
 
   List<Widget> _signedIn(AppUser user, AppState app) {
     return [
-      Row(
+      // Centred identity, the way BROWN opens its account screen: avatar, name,
+      // tier — settings come after. The left-aligned row we had read like a form
+      // header rather than a profile.
+      Column(
         children: [
           Container(
-            width: 52,
-            height: 52,
+            width: 72,
+            height: 72,
             decoration: const BoxDecoration(
               color: AppColors.plum100,
               shape: BoxShape.circle,
@@ -286,22 +289,30 @@ class _AccountScreenState extends State<AccountScreen> {
             alignment: Alignment.center,
             child: Text(
               user.displayName.characters.first.toUpperCase(),
-              style: AppText.ui(20, 700, color: AppColors.plum700),
+              style: AppText.ui(28, 700, color: AppColors.plum700),
             ),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(user.displayName, style: AppText.title),
-                const SizedBox(height: 2),
-                Text(
-                  user.hasPhone ? user.phone! : 'No phone number yet',
-                  style: AppText.caption,
-                ),
-              ],
+          const SizedBox(height: 10),
+          Text(
+            user.displayName,
+            textAlign: TextAlign.center,
+            style: AppText.displayMd,
+          ),
+          Text(
+            tr('home.member', context.appLang),
+            style: AppText.eyebrow.copyWith(
+              color: AppColors.plum700,
+              // Khmer vowel marks need the headroom; the tight eyebrow clipped
+              // them on Home before.
+              height: 1.6,
             ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            user.hasPhone
+                ? user.phone!
+                : tr('account.notAdded', context.appLang),
+            style: AppText.caption,
           ),
         ],
       ),
