@@ -4,6 +4,8 @@ import {Button} from '../ui/Button';
 import type {Dish} from './MenuCard';
 import {DishArt} from './DishArt';
 import {useCart} from '../../lib/cart';
+import {useI18n} from '../../lib/i18n';
+import {fill} from '../../lib/strings';
 
 /**
  * Dish detail sheet.
@@ -13,6 +15,7 @@ import {useCart} from '../../lib/cart';
  * adds the dish, confirms it, then closes.
  */
 export function ProductDetails({item,onClose}:{item:Dish;onClose:()=>void}){
+ const {t}=useI18n();
  const [quantity,setQuantity]=useState(1);
  const [added,setAdded]=useState(false);
  const {add,count}=useCart();
@@ -31,24 +34,24 @@ export function ProductDetails({item,onClose}:{item:Dish;onClose:()=>void}){
  return <Modal title={item.name} onClose={onClose}>
   <div className={'detail-art '+(item.imageUrl?'has-photo':'')}><DishArt name={item.name} category={item.category} imageUrl={item.imageUrl} size={120}/></div>
   <span className="badge">{item.category}</span>
-  <p>{item.description||'See the branch for details on this dish.'}</p>
-  <div className="detail-price">{priceKnown?`$${item.price.toFixed(2)}`:'Price at the counter'} <small>{priceKnown?'per item':'ask the branch today'}</small></div>
-  <p className="helper">Allergens: ask the branch before ordering if you have a restriction.</p>
+  <p>{item.description||t('seeBranchForDetails')}</p>
+  <div className="detail-price">{priceKnown?`$${item.price.toFixed(2)}`:t('priceAtCounter')} <small>{priceKnown?t('perItem'):t('askTheBranchToday')}</small></div>
+  <p className="helper">{t('allergensNote')}</p>
   {priceKnown?<>
    <div className="detail-quantity">
-    <span>Quantity</span>
+    <span>{t('quantity')}</span>
     <div className="quantity-control">
-     <Button variant="ghost" aria-label="Decrease quantity" onClick={()=>setQuantity(Math.max(1,quantity-1))}>−</Button>
+     <Button variant="ghost" aria-label={t('decreaseQuantity')} onClick={()=>setQuantity(Math.max(1,quantity-1))}>−</Button>
      <output aria-live="polite">{quantity}</output>
-     <Button variant="ghost" aria-label="Increase quantity" onClick={()=>setQuantity(quantity+1)}>+</Button>
+     <Button variant="ghost" aria-label={t('increaseQuantity')} onClick={()=>setQuantity(quantity+1)}>+</Button>
     </div>
     <strong>${(item.price*quantity).toFixed(2)}</strong>
    </div>
    <Button fullWidth onClick={addToCart} disabled={added} aria-live="polite">
-    {added?'Added to cart ✓':`Add to cart · ${(count+quantity)} in cart`}
+    {added?t('addedToCart'):fill(t('addToCart'),{count:count+quantity})}
    </Button>
   </>:<Button fullWidth disabled>
-   Not orderable online — ask at the branch
+   {t('notOrderable')}
   </Button>}
  </Modal>;
 }
