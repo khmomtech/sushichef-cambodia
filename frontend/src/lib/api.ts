@@ -364,15 +364,18 @@ export const adminUpdateStore = (token: string, id: string, body: Partial<StoreI
 export const adminDeleteStore = (token: string, id: string) =>
   admin<{ ok: true }>(token, `/admin/stores/${id}`, { method: 'DELETE' });
 
-export const adminOrders = (token: string, params: { status?: string; storeId?: string; limit?: number } = {}) => {
+export const adminOrders = (token: string, params: { status?: string; storeId?: string; limit?: number; offset?: number } = {}) => {
   const query = new URLSearchParams();
   if (params.status) query.set('status', params.status);
   if (params.storeId) query.set('storeId', params.storeId);
   if (params.limit) query.set('limit', String(params.limit));
+  if (params.offset) query.set('offset', String(params.offset));
   const suffix = query.toString();
   return admin<{
     orders: AdminOrder[];
     openByStore: Record<string, number>;
+    /** Orders matching the current branch + status filter, for the pager. */
+    total: number;
     /** Today in Phnom Penh, scoped to the same branches as the list. */
     today: { day: string; orders: number; cancelled: number; revenueCents: number };
   }>(

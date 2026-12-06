@@ -776,6 +776,8 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
 // ---------- Orders ----------
 
 const STATUS_FILTERS=['','CONFIRMED','PREPARING','READY','DELIVERING','COMPLETED','CANCELLED'];
+/** Orders per page: enough to see a lunch rush, few enough to stay scannable. */
+const ORDERS_PAGE=60;
 /** `Dec 6 · 13:06` — one line, so sixty rows never wrap and the actions column
  *  stays on screen. The full timestamp is in the order's own sheet. */
 const placed=(iso:string)=>new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
@@ -787,6 +789,8 @@ function OrdersPanel({token,onError,staffStores=[],canCancel=true}:{token:string
   const [branches,setBranches]=useState<StoreRow[]>([]);
   const [openByStore,setOpenByStore]=useState<Record<string,number>>({});
   const [today,setToday]=useState<{day:string;orders:number;cancelled:number;revenueCents:number}|null>(null);
+  const [page,setPage]=useState(0);
+  const [total,setTotal]=useState(0);
   const [status,setStatus]=useState('');
   // '' = every branch the caller may see. The server clamps a staff account to
   // its own stores whatever this holds, so the picker is a convenience — not the
@@ -801,11 +805,11 @@ function OrdersPanel({token,onError,staffStores=[],canCancel=true}:{token:string
 
   const load=async()=>{
     try{
-      const result=await adminOrders(token,{status:status||undefined,storeId:storeId||undefined,limit:60});
-      setOrders(result.orders);setOpenByStore(result.openByStore);setToday(result.today);
+      const result=await adminOrders(token,{status:status||undefined,storeId:storeId||undefined,limit:ORDERS_PAGE,offset:page*ORDERS_PAGE});
+      setOrders(result.orders);setOpenByStore(result.openByStore);setToday(result.today);setTotal(result.total);
     }catch(e){onError(errorText(e));}
   };
-  useEffect(()=>{void load();},[token,status,storeId]);
+  useEffect(()=>{void load();},[token,status,storeId,page]);
   // The picker needs names for ids; a failure here must not blank the order
   // list, so it reports nothing and leaves the select on "All branches".
   useEffect(()=>{
@@ -836,17 +840,22 @@ function OrdersPanel({token,onError,staffStores=[],canCancel=true}:{token:string
       {locked&&branches.length===1
         ? <span className="admin__pill">{branches[0].name}</span>
         : <label>Branch
-            <select value={storeId} onChange={e=>setStoreId(e.target.value)}>
+            <select value={storeId} onChange={e=>{setStoreId(e.target.value);setPage(0);}}>
               <option value="">All branches ({Object.values(openByStore).reduce((a,b)=>a+b,0)} open)</option>
               {branches.map(b=><option key={b.id} value={b.id}>{b.name}{openByStore[b.id]?` — ${openByStore[b.id]} open`:''}</option>)}
             </select>
           </label>}
       <label>Status
-        <select value={status} onChange={e=>setStatus(e.target.value)}>
+        <select value={status} onChange={e=>{setStatus(e.target.value);setPage(0);}}>
           {STATUS_FILTERS.map(s=><option key={s} value={s}>{s||'All'}</option>)}
         </select>
       </label>
-      <span className="admin__count">{orders.length} orders</span>
+      <span className="admin__count">{total} orders</span>
+      <div className="admin__pager">
+        <span>{total?page*ORDERS_PAGE+1:0}–{Math.min(total,(page+1)*ORDERS_PAGE)} of {total}</span>
+        <button onClick={()=>setPage(p=>Math.max(0,p-1))} disabled={page===0} aria-label="Previous page">‹</button>
+        <button onClick={()=>setPage(p=>p+1)} disabled={(page+1)*ORDERS_PAGE>=total} aria-label="Next page">›</button>
+      </div>
     </div>
     <div className="admin__table-wrap">
     <table className="admin__table">

@@ -985,6 +985,9 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
         status: z.string().max(20).optional(),
         storeId: z.string().max(40).optional(),
         limit: z.coerce.number().int().min(1).max(200).optional(),
+        // Paging for the panel. The list is newest-first, so the offset is a
+        // position in that order, not a page number that has to be converted.
+        offset: z.coerce.number().int().min(0).max(1_000_000).optional(),
       })
       .safeParse(request.query);
     const filters = parsed.success ? parsed.data : {};
@@ -1018,16 +1021,14 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
       revenueCents: todayRevenueCents,
     };
 
-    const orders = await db.order.findMany({
-      where: {
-        ...(filters.status ? { status: filters.status } : {}),
-        ...(allowed
-          ? { storeId: { in: filters.storeId ? [filters.storeId] : allowed } }
-          : filters.storeId
-            ? { storeId: filters.storeId }
-            : {}),
-      },
+    const where = {
+      ...(filters.status ? { status: filters.status } : {}),
+      ...inScope,
+    };
+    const [orders, total] = await Promise.all([db.order.findMany({
+      where,
       orderBy: { createdAt: 'desc' },
+      skip: filters.offset ?? 0,
       take: filters.limit ?? 50,
       include: {
         items: true,
@@ -1036,7 +1037,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
         // without a second request per row.
         events: { orderBy: { createdAt: 'desc' }, take: 4 },
       },
-    });
+    }), db.order.count({ where })]);
 
     // Open orders per branch, independent of the status filter: the picker is a
     // "where is the work" control, so a branch with three orders in the kitchen
@@ -1052,6 +1053,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
 
     return {
       openByStore: Object.fromEntries(openByStore.map((row) => [row.storeId, row._count._all])),
+      total,
       today,
       orders: orders.map((o) => ({
         id: o.id,
