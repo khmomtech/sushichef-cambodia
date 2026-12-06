@@ -145,11 +145,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 return EmptyState(
                   icon: 'orders',
                   title: _segment == 0
-                      ? 'Nothing on the way'
-                      : tr('orders.emptyPast', context.appLang),
+                      ? tr('orders.emptyActiveTitle', context.appLang)
+                      : tr('orders.emptyPastTitle', context.appLang),
                   message: _segment == 0
                       ? tr('orders.emptyActive', context.appLang)
-                      : 'Completed orders will collect here for quick reordering.',
+                      : tr('orders.emptyPastBody', context.appLang),
                 );
               }
 
@@ -294,7 +294,7 @@ class _OrderCard extends StatelessWidget {
                     TextButton(
                       onPressed: onReorder,
                       child: Text(
-                        'Reorder',
+                        tr('orders.reorder', context.appLang),
                         style: AppText.ui(13, 600, color: AppColors.plum700),
                       ),
                     ),

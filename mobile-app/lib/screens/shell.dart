@@ -132,7 +132,16 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
     final previous = _lastStatus[order.id];
     _lastStatus[order.id] = order.status;
-    if (previous == null || previous == order.status) return;
+    if (previous == null) {
+      // First event seen for this order. Still do not announce it — a customer
+      // who just placed it has just read the confirmation — but DO re-read.
+      // Returning here without the refresh left the list showing the status it
+      // was fetched with: an order already at READY when the app first heard
+      // about it stayed "preparing" until the customer pulled to refresh.
+      _refreshOrders();
+      return;
+    }
+    if (previous == order.status) return;
 
     final label = statusLabel(order.status, _lang);
     showAppSnack(context, '${order.code} · $label');

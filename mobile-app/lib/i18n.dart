@@ -254,10 +254,20 @@ const Map<String, Map<Lang, String>> appStrings = {
     Lang.en: 'Your active orders will show up here.',
     Lang.km: 'ការបញ្ជាទិញសកម្មរបស់អ្នកនឹងបង្ហាញនៅទីនេះ។',
   },
-  'orders.emptyPast': {
+  'orders.emptyActiveTitle': {
+    Lang.en: 'Nothing on the way',
+    Lang.km: 'គ្មានអ្វីកំពុងមកទេ',
+  },
+  'orders.emptyPastTitle': {
     Lang.en: 'No past orders',
     Lang.km: 'គ្មានការបញ្ជាទិញកន្លងមក',
   },
+  'orders.emptyPastBody': {
+    Lang.en: 'Completed orders will collect here for quick reordering.',
+    Lang.km:
+        'ការបញ្ជាទិញដែលបានបញ្ចប់នឹងប្រមូលនៅទីនេះ ដើម្បីបញ្ជាទិញម្តងទៀតបានយ៉ាងរហ័ស។',
+  },
+  'orders.reorder': {Lang.en: 'Reorder', Lang.km: 'បញ្ជាទិញម្តងទៀត'},
 
   // Short status chips in the order list.
   'pill.CONFIRMED': {Lang.en: 'Confirmed', Lang.km: 'បានបញ្ជាក់'},
