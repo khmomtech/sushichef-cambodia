@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { db } from '../db';
-import { dayKey } from '../orderCode';
+import { BRANCH_CODE, dayKey } from '../orderCode';
 import {
   adminSurfaceEnabled,
   allowedStores,
@@ -88,6 +88,15 @@ const categoryBody = z.object({
 
 const storeBody = z.object({
   name: z.string().trim().min(1).max(60),
+  // The prefix printed at the front of every order number this branch takes,
+  // e.g. BKK1 in `BKK1-251206-007`. Short and stable: a customer reads it over
+  // the phone. Stored upper-case; null falls back to `SC`.
+  code: z
+    .string()
+    .trim()
+    .regex(BRANCH_CODE, { message: 'Use 2–6 letters or digits, e.g. BKK1' })
+    .nullable()
+    .optional(),
   // Khmer label and street address; both optional and independent.
   nameKm: z.string().trim().max(120).nullable().optional(),
   addressKm: z.string().trim().max(300).nullable().optional(),
@@ -179,6 +188,15 @@ function startOfBusinessDay(now: Date = new Date()): Date {
   // minus a day's worth of month arithmetic handled by Date.
   const localMidnightUtc = Date.UTC(value('year'), value('month') - 1, value('day'), -7, 0, 0);
   return new Date(localMidnightUtc);
+}
+
+/**
+ * Two branches cannot share an order prefix — `BKK1-251206-001` has to name one
+ * branch. `code` is the only unique field the branch body can set, so any
+ * Prisma P2002 from a store write is that collision.
+ */
+function isDuplicateBranchCode(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { code?: string }).code === 'P2002';
 }
 
 const adminRoutes: FastifyPluginAsync = async (app) => {
@@ -862,6 +880,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
         data: {
           id: storeId,
           name: parsed.data.name,
+          code: parsed.data.code?.toUpperCase() ?? null,
           nameKm: parsed.data.nameKm?.trim() || null,
           addressKm: parsed.data.addressKm?.trim() || null,
           city: parsed.data.city,
@@ -876,7 +895,11 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
           isDefault: parsed.data.isDefault ?? false,
         },
       });
+    }).catch((error: unknown) => {
+      if (isDuplicateBranchCode(error)) return null;
+      throw error;
     });
+    if (!store) return reply.code(409).send({ error: 'code_taken' });
     return reply.code(201).send({ store });
   });
 
@@ -903,6 +926,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
       describeChanges(
         {
           name: existing.name,
+          code: existing.code,
           address: existing.address,
           hours: existing.hours,
           open: minutes(existing.openMinutes),
@@ -913,6 +937,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
         },
         {
           name: parsed.data.name ?? existing.name,
+          code: parsed.data.code === undefined ? existing.code : (parsed.data.code?.toUpperCase() ?? null),
           address: parsed.data.address ?? existing.address,
           hours: parsed.data.hours === undefined ? existing.hours : parsed.data.hours,
           open: minutes(parsed.data.openMinutes ?? existing.openMinutes),
@@ -928,7 +953,7 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
                 : null,
           isDefault: parsed.data.isDefault ?? existing.isDefault,
         },
-        { open: 'Opens', close: 'Closes', lastOrder: 'Last order', pin: 'Pin', isDefault: 'Default' },
+        { code: 'Order code', open: 'Opens', close: 'Closes', lastOrder: 'Last order', pin: 'Pin', isDefault: 'Default' },
       ) || 'Saved without a change';
 
     const store = await audited(request.admin as AdminPrincipal, 'store', existing.id, 'update', summary, async (tx) => {
@@ -939,12 +964,17 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
         where: { id: existing.id },
         data: {
           ...parsed.data,
+          ...(parsed.data.code !== undefined ? { code: parsed.data.code?.toUpperCase() ?? null } : {}),
           // Blank Khmer is NULL, matching the rest of the panel.
           ...(parsed.data.nameKm !== undefined ? { nameKm: parsed.data.nameKm?.trim() || null } : {}),
           ...(parsed.data.addressKm !== undefined ? { addressKm: parsed.data.addressKm?.trim() || null } : {}),
         },
       });
+    }).catch((error: unknown) => {
+      if (isDuplicateBranchCode(error)) return null;
+      throw error;
     });
+    if (!store) return reply.code(409).send({ error: 'code_taken' });
     return { store };
   });
 

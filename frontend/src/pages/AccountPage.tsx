@@ -248,7 +248,7 @@ export function AccountPage(){
     {orders&&orders.length?<ul className="account__orders">
       {orders.map(order=><li key={order.id} className="account__order">
         <div className="account__order-head">
-          <strong>{order.code}</strong>
+          <strong className="account__order-code">{order.code}</strong>
           <span className={'account__status is-'+order.status.toLowerCase()}>{statusText(order.status)}</span>
           <strong className="account__total">${(order.totalCents/100).toFixed(2)}</strong>
         </div>

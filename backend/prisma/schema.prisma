@@ -119,6 +119,11 @@ model DeviceToken {
 model Store {
   id        String    @id
   name      String
+  /// Short prefix for this branch's order numbers: BKK1-261206-007. Unique,
+  /// because two branches sharing a prefix would produce indistinguishable
+  /// codes. Nullable so an existing row can be added before someone names it;
+  /// the allocator falls back to `SC` until it is set.
+  code      String?   @unique @db.VarChar(10)
   // Khmer label and street address, optional. The storefront falls back to
   // the English per field rather than switching the whole tile.
   nameKm    String?   @db.Text
@@ -444,15 +449,21 @@ model AdminPasswordReset {
   @@index([adminUserId])
 }
 
-/// The running number behind an order code, per Phnom Penh business day.
+/// The running number behind an order code, per branch per business day.
 ///
 /// Codes used to be `SC-` plus six random characters, which told the kitchen
 /// nothing: you could not tell Monday's orders from Sunday's, and two orders
-/// could not be read in order. `SC-251206-007` says the day and the position
-/// in that day, and the row is locked while it is incremented so two
-/// simultaneous orders can never take the same number.
+/// could not be read in order. `BKK1-251206-007` says which branch took it, the
+/// day, and its position in that branch's day. The row is locked while it is
+/// incremented, so two simultaneous orders can never take the same number.
 model OrderCodeSequence {
+  /// The branch prefix, e.g. BKK1.
+  branch String @db.VarChar(10)
   /// YYMMDD in Asia/Phnom_Penh.
-  day  String @id @db.VarChar(8)
-  last Int    @default(0)
+  day    String @db.VarChar(8)
+  last   Int    @default(0)
+
+  /// Each branch numbers its own day from 1: BKK1-261206-001 is the first
+  /// order BKK1 took that morning, whatever the other branches were doing.
+  @@id([branch, day])
 }

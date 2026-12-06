@@ -802,6 +802,32 @@ body.is-resizing-drawer {
   color: #4b5563;
 }
 
+/* Order codes in the list. Monospace with tabular figures so a column of
+   BKK1-261206-007 / BKK1-261206-042 lines up and can be compared at a glance
+   against the code a customer reads out. Two classes because `.admin__link`
+   sets `font: inherit` further down the file. */
+.admin__link.admin__code-link {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+}
+
+/* The branch's order-code prefix. Monospace because it is read back off a
+   receipt and compared character by character, and the same shape as the codes
+   in the Orders list. */
+.admin__code {
+  display: inline-block;
+  padding: 0.08rem 0.36rem;
+  border-radius: 5px;
+  background: #f3f1f7;
+  border: 1px solid #e4e0ec;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #3f3a4a;
+}
+
 /* Dish photo thumbnail — the panel is where the team checks that every row has
    the photo it claims, so the image has to be visible in the list, not just a
    filename. */

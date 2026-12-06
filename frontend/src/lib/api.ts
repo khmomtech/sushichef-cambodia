@@ -332,6 +332,12 @@ export const adminDeleteItem = (token: string, id: string) =>
   admin<{ ok: true }>(token, `/admin/items/${id}`, { method: 'DELETE' });
 
 export type StoreRow = ApiStore & {
+  /**
+   * Prefix at the front of this branch's order numbers, e.g. BKK1 in
+   * `BKK1-251206-007`. Null on a branch nobody has named: numbering falls back
+   * to `SC`. Admin-only — the storefront's branch list does not carry it.
+   */
+  code: string | null;
   openMinutes: number;
   closeMinutes: number;
   lastOrderMinutes: number;
@@ -341,6 +347,11 @@ export const adminStores = (token: string) => admin<{ stores: StoreRow[] }>(toke
 
 export type StoreInput = {
   name: string;
+  /**
+   * Prefix for this branch's order numbers: 2–6 letters or digits. Null lets
+   * the branch number under the generic `SC`.
+   */
+  code?: string | null;
   /** Khmer label and street address; optional, each falls back on the site. */
   nameKm?: string | null;
   addressKm?: string | null;

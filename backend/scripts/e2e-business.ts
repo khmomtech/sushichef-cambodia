@@ -183,6 +183,46 @@ async function main() {
   const afterCancel = ((await call('GET', '/wallet', { token: customerToken })).body.points ?? 0) as number;
   check('points from the cancelled order are taken back', afterCancel === before, `${before} → ${afterCancel}`);
 
+  // ---- 8. each branch numbers its own day -----------------------------------
+  //
+  // The order number leads with the branch, and the running number belongs to
+  // that branch: BKK1's seventh order of the day and Toul Kok's first are two
+  // unrelated counters. Two Toul Kok orders in a row must therefore differ by
+  // exactly one, whatever BKK1 is doing at the same time.
+  // The prefix lives on the admin copy of the branch, not the storefront's.
+  const adminToken = process.env.ADMIN_TOKEN ?? 'sushichef-dev-admin-token';
+  const branches = await call('GET', '/admin/stores', { adminToken });
+  const branchList = (branches.body.stores as Json[] | undefined) ?? [];
+  const bkk1Code = branchList.find((store) => store.id === 'bkk1')?.code as string | undefined;
+  const tlk = branchList.find((store) => store.id !== 'bkk1' && store.code);
+  check(
+    'branches carry an order-code prefix',
+    Boolean(bkk1Code),
+    branchList.map((store) => `${store.code ?? '—'}`).join(' · '),
+  );
+  check('a BKK1 order is numbered under BKK1', String(order.code).startsWith(`${bkk1Code}-`), order.code);
+
+  if (tlk) {
+    const atBranch = (branchId: string) =>
+      call('POST', '/orders', {
+        token: customerToken,
+        body: { ...orderBody, storeId: branchId },
+        headers: { 'idempotency-key': `e2e-${branchId}-${Date.now()}` },
+      });
+
+    const firstTlk = (await atBranch(String(tlk.id))).body.order as Json | undefined;
+    const secondTlk = (await atBranch(String(tlk.id))).body.order as Json | undefined;
+    const serial = (code: string) => Number(String(code).split('-')[2]);
+    check(
+      `${tlk.name} numbers its own day`,
+      Boolean(firstTlk?.code && secondTlk?.code) &&
+        String(firstTlk!.code).startsWith(`${tlk.code}-`) &&
+        String(secondTlk!.code).startsWith(`${tlk.code}-`) &&
+        serial(secondTlk!.code) === serial(firstTlk!.code) + 1,
+      `${firstTlk?.code ?? 'none'} → ${secondTlk?.code ?? 'none'}`,
+    );
+  }
+
   console.log(`\n${failures === 0 ? 'All checks passed.' : `${failures} check(s) failed.`}`);
   process.exitCode = failures === 0 ? 0 : 1;
 }

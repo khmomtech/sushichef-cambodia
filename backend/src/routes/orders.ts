@@ -253,8 +253,10 @@ const orderRoutes: FastifyPluginAsync = async (app) => {
       return reply.code(400).send({ error: 'insufficient_balance' });
     }
 
-    // SC-YYMMDD-NNN: the day the order belongs to and its position in that day.
-    const code = await allocateOrderCode();
+    // BKK1-YYMMDD-NNN: which branch took it, the day, and its position in that
+    // branch's day. Each branch counts on its own, so BKK1-…-001 and TLK-…-001
+    // can exist at the same time.
+    const code = await allocateOrderCode(store.code);
     const earned = pointsFor(totals.totalCents);
 
     let created: OrderRow | null = null;

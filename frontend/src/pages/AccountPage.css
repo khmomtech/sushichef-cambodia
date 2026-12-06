@@ -209,6 +209,15 @@
   flex-wrap: wrap;
 }
 
+/* The order code is what the customer reads out at the counter, so it is set
+   apart from the prose and given tabular figures. (There is no `--mono` token
+   in the theme — `src/index.css` is an unused Vite leftover.) */
+.account__order-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+}
+
 .account__order-items {
   margin: 0.4rem 0 0.2rem;
   font-size: 0.92rem;

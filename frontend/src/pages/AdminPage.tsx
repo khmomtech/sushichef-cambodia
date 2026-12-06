@@ -149,6 +149,7 @@ function errorText(e:unknown):string{
       case 'category_not_empty': return 'That category still has dishes. Move or delete them first.';
       case 'item_in_orders': return 'This dish appears on past orders, so it is hidden rather than deleted — use the Available toggle.';
       case 'store_has_orders': return 'That branch has orders against it and cannot be deleted.';
+      case 'code_taken': return 'Another branch already prints that order code. Pick a different one.';
       case 'too_late_to_cancel': return 'This order is already in the kitchen and can no longer be cancelled.';
       case 'invalid_status_for_mode': return 'That status does not belong to this order type (pickup vs delivery).';
       case 'network_error': return e.message;
@@ -681,7 +682,15 @@ function CategoriesPanel({token,onError}:{token:string;onError:(m:string|null)=>
 
 // ---------- Branches ----------
 
-const emptyStore={name:'',nameKm:'',city:'Phnom Penh',address:'',addressKm:'',phone:'',hours:'11:00–22:00',openMinutes:660,closeMinutes:1320,lastOrderMinutes:1290,isDefault:false,latText:'',lngText:''};
+const emptyStore={name:'',code:'',nameKm:'',city:'Phnom Penh',address:'',addressKm:'',phone:'',hours:'11:00–22:00',openMinutes:660,closeMinutes:1320,lastOrderMinutes:1290,isDefault:false,latText:'',lngText:''};
+/** What a branch code may be: short enough to say over the phone. */
+const BRANCH_CODE=/^[A-Za-z0-9]{2,6}$/;
+/** `YYMMDD` in Phnom Penh, for showing a branch what its numbers will look like. */
+const todayCode=()=>{
+  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Phnom_Penh',year:'2-digit',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const at=(t:string)=>parts.find(part=>part.type===t)?.value??'';
+  return at('year')+at('month')+at('day');
+};
 
 function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>void}){
   const [stores,setStores]=useState<StoreRow[]>([]);
@@ -707,7 +716,7 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
         onError('Give both latitude and longitude, or neither.');
         return;
       }
-      const payload={...rest,nameKm:rest.nameKm.trim()||null,addressKm:rest.addressKm.trim()||null,phone:rest.phone||null,hours:rest.hours||null,lat,lng};
+      const payload={...rest,code:rest.code.trim().toUpperCase()||null,nameKm:rest.nameKm.trim()||null,addressKm:rest.addressKm.trim()||null,phone:rest.phone||null,hours:rest.hours||null,lat,lng};
       if(editing)await adminUpdateStore(token,editing.id,payload);
       else await adminCreateStore(token,payload);
       setForm({...emptyStore});setEditing(null);setFormOpen(false);await load();
@@ -727,12 +736,21 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
       title={editing?`Edit ${editing.name}`:'Add a branch'}
       onClose={()=>{setFormOpen(false);setEditing(null);setForm({...emptyStore});}}
       footer={<>
-        <button className="btn btn--primary btn--sm" disabled={busy||!form.name.trim()||!form.address.trim()} onClick={save}>{editing?'Save changes':'Add branch'}</button>
+        <button className="btn btn--primary btn--sm" disabled={busy||!form.name.trim()||!form.address.trim()||(form.code.trim()!==''&&!BRANCH_CODE.test(form.code.trim()))} onClick={save}>{editing?'Save changes':'Add branch'}</button>
         <button className="btn btn--outline btn--sm" onClick={()=>{setFormOpen(false);setEditing(null);setForm({...emptyStore});}}>Cancel</button>
       </>}
     >
       <div className="admin__form">
         <label>Name<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
+        <label>Order code <span className="admin__optional">2–6 letters or digits</span>
+          <input maxLength={6} spellCheck={false} placeholder="BKK1" value={form.code}
+            onChange={e=>setForm({...form,code:e.target.value.toUpperCase()})}/>
+        </label>
+        <p className="admin__muted admin__hint">
+          {form.code.trim()&&BRANCH_CODE.test(form.code.trim())
+            ? `This branch's orders will read ${form.code.trim()}-${todayCode()}-001, -002, and so on — its own count, not a shared one.`
+            : 'Starts every order number from this branch, e.g. BKK1-261206-007. Leave empty and the branch numbers under SC.'}
+        </p>
         <label>Name in Khmer <span className="admin__optional">optional</span>
           <input lang="km" className="admin__km" value={form.nameKm} onChange={e=>setForm({...form,nameKm:e.target.value})} placeholder="ឧ. សាខា បឹងកេងកង"/>
         </label>
@@ -753,17 +771,18 @@ function BranchesPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
       </div>
     </Drawer>:null}
     <table className="admin__table">
-      <thead><tr><th>Branch</th><th>Address</th><th>Pin</th><th>Hours</th><th>Default</th><th/></tr></thead>
+      <thead><tr><th>Branch</th><th>Code</th><th>Address</th><th>Pin</th><th>Hours</th><th>Default</th><th/></tr></thead>
       <tbody>
         {stores.map(s=>(
           <tr key={s.id}>
             <td><strong>{s.name}</strong><br/><span className="admin__muted">{s.city}</span></td>
+            <td>{s.code?<code className="admin__code">{s.code}</code>:<span className="admin__muted">SC</span>}</td>
             <td>{s.address}</td>
             <td>{s.lat!==null&&s.lng!==null?<span className="admin__coords">{s.lat.toFixed(5)}, {s.lng.toFixed(5)}</span>:<span className="admin__muted">no pin</span>}</td>
             <td>{s.hours??'—'}</td>
             <td>{s.isDefault?'Yes':'—'}</td>
             <td className="admin__row-actions">
-              <button onClick={()=>{setEditing(s);setForm({name:s.name,nameKm:s.nameKm??'',city:s.city,address:s.address,addressKm:s.addressKm??'',phone:s.phone??'',hours:s.hours??'',openMinutes:s.openMinutes,closeMinutes:s.closeMinutes,lastOrderMinutes:s.lastOrderMinutes,isDefault:s.isDefault,latText:s.lat===null?'':String(s.lat),lngText:s.lng===null?'':String(s.lng)});setFormOpen(true);}}>Edit</button>
+              <button onClick={()=>{setEditing(s);setForm({name:s.name,code:s.code??'',nameKm:s.nameKm??'',city:s.city,address:s.address,addressKm:s.addressKm??'',phone:s.phone??'',hours:s.hours??'',openMinutes:s.openMinutes,closeMinutes:s.closeMinutes,lastOrderMinutes:s.lastOrderMinutes,isDefault:s.isDefault,latText:s.lat===null?'':String(s.lat),lngText:s.lng===null?'':String(s.lng)});setFormOpen(true);}}>Edit</button>
               <button onClick={()=>remove(s)} className="is-danger">Delete</button>
             </td>
           </tr>
@@ -863,7 +882,7 @@ function OrdersPanel({token,onError,staffStores=[],canCancel=true}:{token:string
       <tbody>
         {orders.map(o=>(
           <tr key={o.id}>
-            <td className="is-nowrap"><button className="admin__link" onClick={()=>setOpen(o)}>{o.code}</button></td>
+            <td className="is-nowrap"><button className="admin__link admin__code-link" onClick={()=>setOpen(o)}>{o.code}</button></td>
             <td className="is-nowrap">{placed(o.createdAt)}</td>
             <td className="is-nowrap">{o.store.name}</td>
             <td>{o.contactName}<br/><span className="admin__muted">{o.contactPhone}</span></td>

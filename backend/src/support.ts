@@ -61,10 +61,11 @@ export const MEDIA_REPLY = [
   'ខ្ញុំមិនអាចស្តាប់សារសំឡេង ឬបើករូបភាព និងឯកសារបានទេ — សូមវាយសំណួររបស់អ្នក ហើយខ្ញុំនឹងឆ្លើយភ្លាមៗ។ 🙏',
 ].join('\n\n');
 
-// Two shapes: `SC-251206-007` (brand · business day · running number) and the
-// older `SC-251206-007` random suffix, which customers may still have on a
-// screenshot or an old message.
-const ORDER_CODE = /\bSC-(?:\d{6}-\d{3,5}|[A-Z0-9]{6})\b/i;
+// Three shapes resolve, because a customer may be reading any of them off a
+// receipt: `BKK1-251206-007` (branch · business day · running number), the
+// same shape from before branches were prefixed (`SC-` instead of a branch),
+// and the original random suffix (`SC-ETT7MW`).
+const ORDER_CODE = /\b(?:[A-Z0-9]{2,6}-\d{6}-\d{3,5}|SC-[A-Z0-9]{6})\b/i;
 
 /**
  * Keyword classification, kept pure so it can be unit-tested without a database.
@@ -146,14 +147,14 @@ const STRINGS = {
     dietaryStaff:
       'Our staff can check the exact ingredients for you. Please tell us which branch you are ordering from, or call:',
     humanReply: 'I will pass this to our staff — someone replies here as soon as they are free.',
-    humanHint: 'If it is about an order, please include the code (SC-251206-007).',
+    humanHint: 'If it is about an order, please include the code (BKK1-251206-007).',
     thanks: 'Thank you! 🙏 Anything else I can help with?',
     greeting: 'Hello! Welcome to <b>Sushi Chef Cambodia</b> 🍣',
     askAbout: 'Ask me about:',
     fallbackIntro: "I'm not sure about that one — I can answer these right away:",
     fallbackStaff: 'For anything else, type <b>staff</b> and a person will reply.',
     orderMissing: (code: string) =>
-      `I can't find an order with the code <code>${code}</code>.\nPlease check the code in the app — it looks like SC-251206-007.`,
+      `I can't find an order with the code <code>${code}</code>.\nPlease check the code in the app — it looks like BKK1-251206-007.`,
     modeDelivery: 'Delivery',
     modePickup: 'Pickup',
     topics: [
@@ -161,7 +162,7 @@ const STRINGS = {
       'branches — address and phone',
       'delivery — fee and area',
       'menu — what we serve',
-      'order — paste your code, e.g. SC-251206-007',
+      'order — paste your code, e.g. BKK1-251206-007',
       'staff — anything else',
     ],
   },
@@ -187,14 +188,14 @@ const STRINGS = {
     dietaryStaff:
       'បុគ្គលិករបស់យើងអាចពិនិត្យគ្រឿងផ្សំជូនអ្នកបាន។ សូមប្រាប់ថាអ្នកកុម្ម៉ង់ពីសាខាណា ឬទូរស័ព្ទមក៖',
     humanReply: 'ខ្ញុំនឹងផ្ដល់ព័ត៌មាននេះទៅបុគ្គលិក — នរណាម្នាក់នឹងឆ្លើយតបនៅទីនេះឆាប់ៗ។',
-    humanHint: 'ប្រសិនបើអំពីការកុម្ម៉ង់ សូមផ្ញើលេខកូដ (SC-251206-007) មកជាមួយ។',
+    humanHint: 'ប្រសិនបើអំពីការកុម្ម៉ង់ សូមផ្ញើលេខកូដ (BKK1-251206-007) មកជាមួយ។',
     thanks: 'អរគុណ! 🙏 មានអ្វីទៀតទេ?',
     greeting: 'សួស្តី! សូមស្វាគមន៍មកកាន់ <b>Sushi Chef Cambodia</b> 🍣',
     askAbout: 'អ្នកអាចសួរខ្ញុំអំពី៖',
     fallbackIntro: 'ខ្ញុំមិនច្បាស់អំពីរឿងនេះទេ — ខ្ញុំអាចឆ្លើយបានភ្លាមៗ៖',
     fallbackStaff: 'សម្រាប់រឿងផ្សេង សូមវាយ <b>staff</b> ហើយបុគ្គលិកនឹងឆ្លើយតប។',
     orderMissing: (code: string) =>
-      `ខ្ញុំរកមិនឃើញការកុម្ម៉ង់ដែលមានលេខកូដ <code>${code}</code> ទេ។\nសូមពិនិត្យលេខកូដក្នុងកម្មវិធី — វាមានទម្រង់ដូច SC-251206-007។`,
+      `ខ្ញុំរកមិនឃើញការកុម្ម៉ង់ដែលមានលេខកូដ <code>${code}</code> ទេ។\nសូមពិនិត្យលេខកូដក្នុងកម្មវិធី — វាមានទម្រង់ដូច BKK1-251206-007។`,
     modeDelivery: 'ដឹកជញ្ជូន',
     modePickup: 'មកយកខ្លួនឯង',
     topics: [
@@ -202,7 +203,7 @@ const STRINGS = {
       'សាខា — អាសយដ្ឋាន និងទូរស័ព្ទ',
       'ការដឹកជញ្ជូន — ថ្លៃ និងតំបន់',
       'ម៉ឺនុយ — អ្វីដែលយើងមាន',
-      'ការកុម្ម៉ង់ — ផ្ញើលេខកូដ ដូចជា SC-251206-007',
+      'ការកុម្ម៉ង់ — ផ្ញើលេខកូដ ដូចជា BKK1-251206-007',
       'staff — រឿងផ្សេងៗ',
     ],
   },
@@ -526,7 +527,7 @@ export function buildFacts(
     `DELIVERY: ${money(DELIVERY_FEE_CENTS)} within Phnom Penh. Pickup is free.`,
     'PAYMENT: pay at the counter, or with the wallet balance in the app.',
     'ORDERING: only through the Sushi Chef Cambodia app. Tell customers to use the app to order.',
-    'ORDER CODES: 6 characters after SC-, e.g. SC-251206-007. The assistant cannot read or change orders.',
+    'ORDER CODES: 6 characters after SC-, e.g. BKK1-251206-007. The assistant cannot read or change orders.',
     '',
     'MENU (prices in USD):',
     ...menu,

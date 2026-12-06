@@ -194,7 +194,7 @@ async function viaGemini(
             content: [
               {
                 type: 'text',
-                text: `Transcribe this audio exactly as spoken. ${transcriptionLanguageHint()} Write menu item names, brand names and order codes in their original Latin spelling — "Maki Cheese", "Salmon", "SC-251206-007" — never transliterate them into Khmer letters, because the answer is looked up by that exact name. Never translate, never answer, never label the language, and never output any other language or script. Output only the transcript. If there is no speech, output nothing.`,
+                text: `Transcribe this audio exactly as spoken. ${transcriptionLanguageHint()} Write menu item names, brand names and order codes in their original Latin spelling — "Maki Cheese", "Salmon", "BKK1-251206-007" — never transliterate them into Khmer letters, because the answer is looked up by that exact name. Never translate, never answer, never label the language, and never output any other language or script. Output only the transcript. If there is no speech, output nothing.`,
               },
               {
                 type: 'input_audio',
