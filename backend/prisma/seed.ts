@@ -31,6 +31,10 @@ function photoFor(code: string | null): string | null {
 type SeedItem = {
   code: string | null;
   name: string;
+  /// Khmer name, when one has been agreed. Left undefined for the dishes that
+  /// still only have an English name, so a reseed never blanks a translation
+  /// somebody typed into the admin.
+  nameKm?: string;
   price: number; // dollars, converted to cents below
   pieces?: number;
   image: string;
@@ -40,6 +44,7 @@ type SeedItem = {
 type SeedCategory = {
   id: string;
   name: string;
+  nameKm?: string;
   slug: string;
   items: SeedItem[];
 };
@@ -49,6 +54,7 @@ const menu: SeedCategory[] = [
   {
     id: 'cat_special_new',
     name: 'Special New',
+    nameKm: 'ពិសេសថ្មី',
     slug: 'special-new',
     items: [
       {
@@ -70,12 +76,14 @@ const menu: SeedCategory[] = [
     // all, so it is seeded empty rather than invented.
     id: 'cat_lunch_menus',
     name: 'Lunch Menus',
+    nameKm: 'ម៉ឺនុយអាហារថ្ងៃត្រង់',
     slug: 'lunch-menus',
     items: [],
   },
   {
     id: 'cat_special_roll',
     name: 'Special Roll',
+    nameKm: 'ស៊ូស៊ីរមូរពិសេស',
     slug: 'special-roll',
     items: [
       { code: 'SC7', name: 'Black Dragon Tempura', price: 11.5, pieces: 15, image: 'maki' },
@@ -106,6 +114,7 @@ const menu: SeedCategory[] = [
   {
     id: 'cat_sushi',
     name: 'Sushi',
+    nameKm: 'ស៊ូស៊ី',
     slug: 'sushi',
     items: [
       { code: 'S1', name: 'Top Salmon & Tuna', price: 2, pieces: 2, image: 'sushi' },
@@ -120,6 +129,7 @@ const menu: SeedCategory[] = [
   {
     id: 'cat_ramen',
     name: 'Ramen',
+    nameKm: 'រ៉ាមេន',
     slug: 'ramen',
     items: [
       { code: 'R1', name: 'Tonkotsu Ramen', price: 3.5, image: 'ramen', note: 'One bowl' },
@@ -132,6 +142,7 @@ const menu: SeedCategory[] = [
   {
     id: 'cat_family_set',
     name: 'Family Set',
+    nameKm: 'សេតគ្រួសារ',
     slug: 'family-set',
     items: [
       { code: 'FS5', name: 'Family Set 12', price: 6.5, pieces: 12, image: 'family-set' },
@@ -145,11 +156,12 @@ const menu: SeedCategory[] = [
   {
     id: 'cat_fresh_maki',
     name: 'Fresh Maki Roll',
+    nameKm: 'ម៉ាគីស្រស់',
     slug: 'fresh-maki',
     items: [
       { code: 'FM1', name: 'Fresh Cheese', price: 6.9, pieces: 8, image: 'maki' },
       { code: 'FM2', name: 'Fresh Avocado', price: 6.9, pieces: 8, image: 'maki' },
-      { code: 'FM3', name: 'Fresh California', price: 6.9, pieces: 8, image: 'maki' },
+      { code: 'FM3', name: 'Fresh California', nameKm: 'កាលីហ្វ័រញ៉ាស្រស់', price: 6.9, pieces: 8, image: 'maki' },
       { code: 'FM4', name: 'Fresh Salmon', price: 6.9, pieces: 8, image: 'maki' },
       { code: 'FM5', name: 'Fresh Cucumber', price: 6.9, pieces: 8, image: 'maki' },
       { code: 'FM6', name: 'Fresh Shrimp', price: 6.9, pieces: 8, image: 'maki' },
@@ -158,6 +170,7 @@ const menu: SeedCategory[] = [
   {
     id: 'cat_bento',
     name: 'Bento',
+    nameKm: 'បេនតូ',
     slug: 'bento',
     items: [
       { code: 'BT1', name: 'Bento', price: 7.5, pieces: 1, image: 'bento', note: 'One set' },
@@ -167,6 +180,7 @@ const menu: SeedCategory[] = [
   {
     id: 'cat_california_roll',
     name: 'California Roll',
+    nameKm: 'ស៊ូស៊ីរមូរកាលីហ្វ័រញ៉ា',
     slug: 'california-roll',
     items: [
       { code: 'C1', name: 'Avocado Salmon', price: 3.5, pieces: 8, image: 'maki' },
@@ -179,11 +193,12 @@ const menu: SeedCategory[] = [
   {
     id: 'cat_sashimi',
     name: 'Sashimi',
+    nameKm: 'សាស៊ីមី',
     slug: 'sashimi',
     items: [
-      { code: 'SC1A', name: 'Sashimi Salmon', price: 4.5, pieces: 6, image: 'sashimi' },
+      { code: 'SC1A', name: 'Sashimi Salmon', nameKm: 'សាស៊ីមីសាល់ម៉ុន', price: 4.5, pieces: 6, image: 'sashimi' },
       { code: 'SC2', name: 'Sashimi Saba', price: 5.2, pieces: 6, image: 'sashimi' },
-      { code: 'SC2A', name: 'Sashimi Tuna', price: 4.8, pieces: 6, image: 'sashimi' },
+      { code: 'SC2A', name: 'Sashimi Tuna', nameKm: 'សាស៊ីមីតូណា', price: 4.8, pieces: 6, image: 'sashimi' },
       { code: 'SC3A', name: 'Octopus Sashimi', price: 18.9, pieces: 25, image: 'sashimi' },
       { code: 'SC4', name: 'Assorted Sashimi', price: 12.5, pieces: 15, image: 'sashimi' },
       { code: 'SC5', name: 'Assorted Tuna & Salmon', price: 5.9, pieces: 6, image: 'sashimi' },
@@ -197,6 +212,7 @@ const menu: SeedCategory[] = [
   {
     id: 'cat_avocado_temaki',
     name: 'Avocado Top & Temaki',
+    nameKm: 'អាវ៉ូកាដូ និងតេម៉ាគី',
     slug: 'avocado-top-temaki',
     items: [
       { code: 'AT1', name: 'Top Salmon', price: 5.8, pieces: 8, image: 'sushi' },
@@ -212,6 +228,7 @@ const menu: SeedCategory[] = [
   {
     id: 'cat_maki',
     name: 'Maki',
+    nameKm: 'ម៉ាគី',
     slug: 'maki',
     items: [
       { code: 'M1', name: 'Maki Salmon', price: 2, pieces: 6, image: 'maki' },
@@ -230,6 +247,7 @@ const menu: SeedCategory[] = [
   {
     id: 'cat_yakitori',
     name: 'Yakitori',
+    nameKm: 'យ៉ាគីតូរី',
     slug: 'yakitori',
     items: [
       { code: 'Y1', name: 'Yakitori Duck', price: 2.5, pieces: 2, image: 'yakitori' },
@@ -245,6 +263,7 @@ const menu: SeedCategory[] = [
   {
     id: 'cat_yakitori_set',
     name: 'Yakitori Set',
+    nameKm: 'សេតយ៉ាគីតូរី',
     slug: 'yakitori-set',
     items: [
       { code: 'YS1', name: 'Yakitori Set 1', price: 6.5, pieces: 1, image: 'yakitori' },
@@ -261,6 +280,7 @@ const menu: SeedCategory[] = [
     // treats as "price on request" and refuses to order.
     id: 'cat_sushi_cake',
     name: 'Sushi Cake',
+    nameKm: 'នំស៊ូស៊ី',
     slug: 'sushi-cake',
     items: Array.from({ length: 23 }, (_, index) => {
       const n = String(index + 1).padStart(2, '0');
@@ -276,6 +296,7 @@ const menu: SeedCategory[] = [
   {
     id: 'cat_express',
     name: 'Sushi Chef Express',
+    nameKm: 'ស៊ូស៊ីឈេហ្វ អិកស្ព្រេស',
     slug: 'express',
     items: [
       { code: 'SE1', name: 'Sushi Chef Express 55', price: 35.9, pieces: 55, image: 'family-set' },
@@ -413,10 +434,19 @@ function description(item: SeedItem): string {
 
 async function main() {
   for (const [index, category] of menu.entries()) {
+    // Only touched when the seed actually carries a Khmer name: a category
+    // translated in the admin must survive `npm run db:seed`.
+    const khmer = category.nameKm ? { nameKm: category.nameKm } : {};
     await db.category.upsert({
       where: { id: category.id },
-      update: { name: category.name, slug: category.slug, sortOrder: index + 1 },
-      create: { id: category.id, name: category.name, slug: category.slug, sortOrder: index + 1 },
+      update: { name: category.name, slug: category.slug, sortOrder: index + 1, ...khmer },
+      create: {
+        id: category.id,
+        name: category.name,
+        slug: category.slug,
+        sortOrder: index + 1,
+        ...khmer,
+      },
     });
 
     for (const [position, item] of category.items.entries()) {
@@ -432,7 +462,15 @@ async function main() {
         sortOrder: position + 1,
         categoryId: category.id,
       };
-      await db.menuItem.upsert({ where: { id: row.id }, update: row, create: row });
+      // Same rule as categories: `row` is spread into the update, so putting
+      // nameKm there unconditionally would null the 125 translations that are
+      // not in this file yet.
+      const khmer = item.nameKm ? { nameKm: item.nameKm } : {};
+      await db.menuItem.upsert({
+        where: { id: row.id },
+        update: { ...row, ...khmer },
+        create: { ...row, ...khmer },
+      });
     }
   }
 
