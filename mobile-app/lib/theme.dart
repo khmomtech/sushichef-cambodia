@@ -13,6 +13,13 @@ class AppColors {
   static const pink = Color(0xFFD9A3BE); // Secondary — Sakura Pink
   static const rice = Color(0xFFFAFAFA); // Neutral Light — Rice White
 
+  // Home follows the BROWN reference: warm paper behind the header, and type in
+  // a near-black brown rather than pure ink, with a muted taupe for the
+  // membership line above it.
+  static const homeCream = Color(0xFFF5ECE0);
+  static const inkWarm = Color(0xFF241C16);
+  static const inkTaupe = Color(0xFF8B7E71);
+
   static const cream = Color(0xFFFBF7F2);
   static const surface = Color(0xFFFFFFFF);
   // --ed-paper / --ed-soft from `editorial.css`: the site is a white page with

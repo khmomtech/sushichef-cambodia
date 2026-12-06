@@ -277,7 +277,11 @@ class BrandBar extends StatelessWidget {
 /// is the only reason it is allowed to exist — the previous bell here always
 /// answered "no new notifications" and was removed as a stub.
 class NotificationBell extends StatelessWidget {
-  const NotificationBell({super.key});
+  const NotificationBell({super.key, this.circle = false});
+
+  /// Wrap the bell in the 44px white circle the Home header uses, matching the
+  /// QR action beside it. Other tabs keep the bare icon button.
+  final bool circle;
 
   @override
   Widget build(BuildContext context) {
@@ -286,25 +290,79 @@ class NotificationBell extends StatelessWidget {
       listenable: AlertFeed.instance,
       builder: (context, _) {
         final unread = AlertFeed.instance.unread;
-        return IconButton(
-          tooltip: tr('alerts.title', lang),
-          onPressed: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute<void>(builder: (_) => const AlertsScreen())),
-          icon: Badge(
-            isLabelVisible: unread > 0,
-            label: Text(unread > 9 ? '9+' : '$unread'),
-            backgroundColor: AppColors.danger,
-            child: Icon(
-              unread > 0
-                  ? Icons.notifications_active
-                  : Icons.notifications_none,
-              color: AppColors.inkMuted,
-              size: 22,
-            ),
+        final icon = Badge(
+          isLabelVisible: unread > 0,
+          label: Text(unread > 9 ? '9+' : '$unread'),
+          backgroundColor: AppColors.danger,
+          child: Icon(
+            unread > 0 ? Icons.notifications_active : Icons.notifications_none,
+            color: circle ? AppColors.inkWarm : AppColors.inkMuted,
+            size: circle ? 20 : 22,
           ),
         );
+        void open() => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const AlertsScreen()));
+
+        if (circle) {
+          return HeaderAction(
+            label: tr('alerts.title', lang),
+            onTap: open,
+            child: icon,
+          );
+        }
+        return IconButton(
+          tooltip: tr('alerts.title', lang),
+          onPressed: open,
+          icon: icon,
+        );
       },
+    );
+  }
+}
+
+/// The 44px white circle BROWN puts beside the bell in its header.
+class HeaderAction extends StatelessWidget {
+  const HeaderAction({
+    super.key,
+    required this.label,
+    required this.child,
+    this.onTap,
+  });
+
+  final String label;
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x14000000),
+              blurRadius: 12,
+              offset: Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: Center(child: child),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -140,6 +140,12 @@ const Map<String, Map<Lang, String>> appStrings = {
   // English sentence does the most damage.
   'home.member': {Lang.en: 'SUSHI CLUB MEMBER', Lang.km: 'សមាជិក SUSHI CLUB'},
   'home.welcome': {Lang.en: 'WELCOME', Lang.km: 'សូមស្វាគមន៍'},
+  // The BROWN-style header carries a quiet tier line over the member label.
+  'home.tier': {Lang.en: 'MEMBERSHIP', Lang.km: 'កម្រិតសមាជិក'},
+  'home.memberTitle': {
+    Lang.en: 'Sushi Chef Member',
+    Lang.km: 'សមាជិក Sushi Chef',
+  },
   'home.greeting': {Lang.en: 'Hello, {name}.', Lang.km: 'សួស្តី {name}។'},
   'home.craving': {
     Lang.en: 'What are you craving today?',

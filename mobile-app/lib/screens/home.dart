@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../account_code.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../state.dart';
@@ -130,177 +131,183 @@ class _HomeScreenState extends State<HomeScreen> {
     final session = app.session;
     final cart = app.cart;
 
-    return RefreshIndicator(
-      onRefresh: _retryEverything,
-      color: AppColors.plum700,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
-        children: [
-          // The same brand bar the other four tabs use. Home had its own header
-          // (eyebrow stacked above the lockup), which made the app look like two
-          // different products and pushed the eyebrow into the status bar.
-          const BrandBar(page: 'home'),
-          // The eyebrow is page content ("SUSHI CLUB MEMBER"), not part of the
-          // header — and above the lockup it read as a competing title.
-          Text(
-            session.isSignedIn
-                ? tr('home.member', context.appLang)
-                : tr('home.welcome', context.appLang),
-            style: AppText.eyebrow.copyWith(
-              color: AppColors.plum700,
-              // Khmer vowel marks sit above the glyph; the eyebrow's tight
-              // line-height was cutting them in half.
-              height: 1.6,
+    final user = session.user;
+    // Warm paper behind the whole tab, so the header, the hero and the list all
+    // sit on the same page colour BROWN uses instead of white with a band.
+    return ColoredBox(
+      color: AppColors.homeCream,
+      child: RefreshIndicator(
+        onRefresh: _retryEverything,
+        color: AppColors.plum700,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+          children: [
+            // BROWN's Home header: the membership line on the left, the account
+            // code and the alerts feed as two white circles on the right, then
+            // the greeting as the largest type on the screen. The emblem stays
+            // in the row because this is the first screen the app shows —
+            // BROWN's own header carries no logo, ours does.
+            _HomeHeader(
+              signedIn: session.isSignedIn,
+              onShowCode: user == null
+                  ? null
+                  : () => showAccountCodeSheet(context, user),
             ),
-          ),
-          const SizedBox(height: 10),
-          _StoreStrip(
-            storeName: cart.store == null
-                ? 'Phnom Penh'
-                : '${cart.store!.city} · ${cart.store!.name}'
-                      '${cart.store!.acceptingOrders ? '' : ' · closed'}',
-            failed: _storesFailed && cart.store == null,
-            closed: cart.store != null && !cart.store!.acceptingOrders,
-            onTap: () => _pickStore(context, cart),
-          ),
-          const SizedBox(height: 18),
-          // Only for signed-in customers: the banner below already carries the
-          // shop's own headline, so a signed-out Home said it twice.
-          if (session.isSignedIn) ...[
-            Text(
-              AppText.upper(
-                fill(tr('home.greeting', context.appLang), {
-                  'name': (session.user!.name ?? 'there').split(' ').first,
-                }),
-              ),
-              // displayXl, not displayHero: at Khmer glyph sizes the hero weight
-              // cut off its own descenders and crowded the line beneath it.
-              style: AppText.displayXl.copyWith(height: 1.15),
-            ),
-            const SizedBox(height: 14),
-          ],
-          HomeHero(
-            onOrder: () => widget.onOpenMenu(cart.mode),
-            onExplore: () => widget.onOpenMenu(cart.mode),
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: _ModeButton(
-                  icon: 'pickup',
-                  label: tr('cart.pickup', context.appLang),
-                  selected: !cart.isDelivery,
-                  primary: true,
-                  onTap: () {
-                    cart.setMode('PICKUP');
-                    widget.onOpenMenu('PICKUP');
-                  },
+            const SizedBox(height: 18),
+            // Only for signed-in customers: the banner below already carries the
+            // shop's own headline, so a signed-out Home said it twice.
+            if (session.isSignedIn) ...[
+              Text(
+                AppText.upper(
+                  fill(tr('home.greeting', context.appLang), {
+                    'name': (user!.name ?? 'there').split(' ').first,
+                  }),
+                ),
+                // displayXl, not displayHero: at Khmer glyph sizes the hero
+                // weight cut off its own descenders and crowded the line
+                // beneath it.
+                style: AppText.displayXl.copyWith(
+                  height: 1.15,
+                  color: AppColors.inkWarm,
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _ModeButton(
-                  icon: 'delivery',
-                  label: tr('cart.delivery', context.appLang),
-                  selected: cart.isDelivery,
-                  onTap: () {
-                    cart.setMode('DELIVERY');
-                    widget.onOpenMenu('DELIVERY');
-                  },
+              const SizedBox(height: 18),
+            ],
+            _StoreStrip(
+              storeName: cart.store == null
+                  ? 'Phnom Penh'
+                  : '${cart.store!.city} · ${cart.store!.name}'
+                        '${cart.store!.acceptingOrders ? '' : ' · closed'}',
+              failed: _storesFailed && cart.store == null,
+              closed: cart.store != null && !cart.store!.acceptingOrders,
+              onTap: () => _pickStore(context, cart),
+            ),
+            const SizedBox(height: 18),
+            HomeHero(
+              onOrder: () => widget.onOpenMenu(cart.mode),
+              onExplore: () => widget.onOpenMenu(cart.mode),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: _ModeButton(
+                    icon: 'pickup',
+                    label: tr('cart.pickup', context.appLang),
+                    selected: !cart.isDelivery,
+                    primary: true,
+                    onTap: () {
+                      cart.setMode('PICKUP');
+                      widget.onOpenMenu('PICKUP');
+                    },
+                  ),
                 ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _ModeButton(
+                    icon: 'delivery',
+                    label: tr('cart.delivery', context.appLang),
+                    selected: cart.isDelivery,
+                    onTap: () {
+                      cart.setMode('DELIVERY');
+                      widget.onOpenMenu('DELIVERY');
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Center(
+              child: TextAction(
+                cart.isDelivery
+                    ? tr('home.switchToPickup', context.appLang)
+                    : tr('home.chooseDelivery', context.appLang),
+                onTap: () {
+                  final next = cart.isDelivery ? 'PICKUP' : 'DELIVERY';
+                  cart.setMode(next);
+                  widget.onOpenMenu(next);
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+            _ActiveOrderBanner(
+              future: _orders,
+              onOpenOrders: widget.onOpenOrders,
+            ),
+            if (session.isSignedIn) ...[
+              const SizedBox(height: 16),
+              _MembershipCard(
+                user: session.user!,
+                onOpenRewards: widget.onOpenRewards,
+                onOpenAccount: widget.onOpenAccount,
               ),
             ],
-          ),
-          const SizedBox(height: 10),
-          Center(
-            child: TextAction(
-              cart.isDelivery
-                  ? tr('home.switchToPickup', context.appLang)
-                  : tr('home.chooseDelivery', context.appLang),
-              onTap: () {
-                final next = cart.isDelivery ? 'PICKUP' : 'DELIVERY';
-                cart.setMode(next);
-                widget.onOpenMenu(next);
+            const SizedBox(height: 18),
+            SectionHeader(
+              title: tr('home.chefPicks', context.appLang),
+              actionLabel: tr('home.viewMenu', context.appLang),
+              onAction: () => widget.onOpenMenu(cart.mode),
+            ),
+            const SizedBox(height: 10),
+            FutureBuilder<MenuResponse>(
+              future: _menu,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 32),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.plum700,
+                      ),
+                    ),
+                  );
+                }
+                if (snapshot.hasError) {
+                  return _RetryCard(
+                    message: tr('home.menuUnavailable', context.appLang),
+                    onRetry: () => unawaited(_retryEverything()),
+                  );
+                }
+                final items = (snapshot.data?.items ?? const <MenuItemModel>[])
+                    .take(3)
+                    .toList();
+                return Column(
+                  children: [
+                    for (final item in items)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: _PickRow(item: item),
+                      ),
+                  ],
+                );
               },
             ),
-          ),
-          const SizedBox(height: 8),
-          _ActiveOrderBanner(
-            future: _orders,
-            onOpenOrders: widget.onOpenOrders,
-          ),
-          if (session.isSignedIn) ...[
-            const SizedBox(height: 16),
-            _MembershipCard(
-              user: session.user!,
-              onOpenRewards: widget.onOpenRewards,
-              onOpenAccount: widget.onOpenAccount,
-            ),
-          ],
-          const SizedBox(height: 18),
-          SectionHeader(
-            title: tr('home.chefPicks', context.appLang),
-            actionLabel: tr('home.viewMenu', context.appLang),
-            onAction: () => widget.onOpenMenu(cart.mode),
-          ),
-          const SizedBox(height: 10),
-          FutureBuilder<MenuResponse>(
-            future: _menu,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 32),
-                  child: Center(
-                    child: CircularProgressIndicator(color: AppColors.plum700),
-                  ),
-                );
-              }
-              if (snapshot.hasError) {
-                return _RetryCard(
-                  message: tr('home.menuUnavailable', context.appLang),
-                  onRetry: () => unawaited(_retryEverything()),
-                );
-              }
-              final items = (snapshot.data?.items ?? const <MenuItemModel>[])
-                  .take(3)
-                  .toList();
-              return Column(
-                children: [
-                  for (final item in items)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: _PickRow(item: item),
+            const Hairline(),
+            InkWell(
+              onTap: widget.onOpenOrders,
+              borderRadius: BorderRadius.circular(AppRadii.md),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  children: [
+                    BrandIcon('history', size: 22),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        tr('home.orderAgain', context.appLang),
+                        style: AppText.ui(14.5, 600, color: AppColors.plum700),
+                      ),
                     ),
-                ],
-              );
-            },
-          ),
-          const Hairline(),
-          InkWell(
-            onTap: widget.onOpenOrders,
-            borderRadius: BorderRadius.circular(AppRadii.md),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Row(
-                children: [
-                  BrandIcon('history', size: 22),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      tr('home.orderAgain', context.appLang),
-                      style: AppText.ui(14.5, 600, color: AppColors.plum700),
+                    const Text(
+                      '›',
+                      style: TextStyle(color: AppColors.plum700, fontSize: 18),
                     ),
-                  ),
-                  const Text(
-                    '›',
-                    style: TextStyle(color: AppColors.plum700, fontSize: 18),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -375,6 +382,73 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// BROWN's header: a quiet tier line over the member label, the emblem on the
+/// left, and the two white circles (account code, alerts) on the right.
+///
+/// The greeting that follows is page content and stays in the list, so a
+/// signed-in Home opens with "Hello, Sokha." at the largest size on screen.
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader({required this.signedIn, this.onShowCode});
+
+  final bool signedIn;
+
+  /// Null when there is no account yet — a guest has no code to show, so the
+  /// QR circle is omitted rather than opening a dead sheet.
+  final VoidCallback? onShowCode;
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = context.appLang;
+    return Row(
+      children: [
+        const BrandEmblem(size: 34),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (signedIn)
+                Text(
+                  tr('home.tier', lang),
+                  style: AppText.ui(
+                    10,
+                    700,
+                    // Khmer vowel marks sit above the glyph; the tight default
+                    // line-height decapitates them.
+                    height: 1.7,
+                    letterSpacing: 1.6,
+                    color: AppColors.inkTaupe,
+                  ),
+                ),
+              Text(
+                signedIn
+                    ? tr('home.memberTitle', lang)
+                    : tr('home.welcome', lang),
+                style: AppText.ui(
+                  18,
+                  650,
+                  height: 1.25,
+                  color: AppColors.inkWarm,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (onShowCode != null) ...[
+          HeaderAction(
+            label: tr('account.payCode', lang),
+            onTap: onShowCode,
+            child: const BrandIcon('qr-scan', size: 20),
+          ),
+          const SizedBox(width: 10),
+        ],
+        const NotificationBell(circle: true),
+      ],
     );
   }
 }
