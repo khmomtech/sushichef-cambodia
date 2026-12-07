@@ -136,7 +136,18 @@ export const allowedStores = (principal: AdminPrincipal): string[] | null =>
   principal.stores.length ? principal.stores : null;
 
 /** One number format, so "010 913 913" and "010913913" are the same account. */
-export const normalisePhone = (value: string) => value.replace(/[^\d+]/g, '');
+/**
+ * One shape per person: 0XXXXXXXX (nine digits, leading zero).
+ *
+ * This used to strip spaces only, so "010 913 913" was stored as `010913913`
+ * while someone typing their own number in international form
+ * ("+855 10 913 913") produced `+85510913913` — a different string, and a
+ * "wrong password" for a correct password. Country code is now folded into the
+ * leading zero, which also leaves every existing row (already nine digits)
+ * unchanged.
+ */
+export const normalisePhone = (value: string) =>
+  value.replace(/\D/g, '').replace(/^855/, '0');
 
 /** Minimum role required, as a Fastify pre-handler. */
 export function adminGuard(min: AdminRole = 'STAFF') {
