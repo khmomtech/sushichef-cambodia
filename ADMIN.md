@@ -72,7 +72,26 @@ is clamped to those branches server-side. Asking for another branch's store id
 is `403 forbidden_store`, not an empty list — "no orders" is a different answer.
 
 Phone numbers are stored normalised (`010 913 913` and `010913913` are the same
-account).
+account). Both sides go through `adminAuth.ts::normalisePhone`, which keeps digits only and folds a
+`855` country code to a leading `0`, so `016 264 343`, `016-264-343`, `+855 16 264 343` and
+`85516264343` all reach the same person. `src/adminPhone.test.ts` pins that down.
+
+### Accounts in production (2026-12-07)
+
+| Person | Role | Branches | Phone (sign-in) |
+|---|---|---|---|
+| Sothea KHET | `OWNER` | all | `016 264 343` |
+| BKK1 Manager | `MANAGER` | `bkk1` | `010 913 913` |
+| Boeng Kok Manager | `MANAGER` | `bk` | `086 913 913` |
+| Toul Kok Manager | `MANAGER` | `tk` | `087 913 913` |
+| Toul Tompoung Manager | `MANAGER` | `ttp` | `081 913 913` |
+| Chroy Changvar Manager | `MANAGER` | `ccv` | `093 680 690` |
+
+`AdminUser.stores` holds **store ids**, not codes. All six were given one handover password on
+2026-12-07; the sheet with the original one-off passwords is `/root/sushichef-staff-accounts.txt`
+(600). Re-check the whole set with `node scripts/verify-staff-logins.mjs` — it signs in as each
+account with five phone formats, reads the pages each role should see, and fails loudly if one
+branch's orders leak into another's list.
 
 ### Creating one account per branch
 
@@ -89,7 +108,7 @@ is reported and left unchanged, so it cannot reset a password or change a role.
 
 | Tab | What it does |
 |---|---|
-| **Orders** | Newest 60, filterable by **branch** (with per-branch open counts) and by status. The action buttons are exactly the next valid statuses for that order's mode. Opening an order shows its lines and a **History** of who moved it. |
+| **Orders** | Newest 60, filterable by **branch** (with per-branch open counts) and by status. The action buttons are exactly the next valid statuses for that order's mode. Opening an order shows its lines and a **History** of who moved it — a customer who cancelled from their own phone appears as `(customer)`, written in the same transaction as the status flip. |
 | **Customers** | Everyone who has signed in, searchable by phone, name, email or Telegram id, with order count, lifetime spend, points, wallet, last order and how they sign in. Read-only: points and wallet only move through orders and rewards. STAFF only see customers with an order at their branch. |
 | **Items** | Add a dish, edit any field, toggle *Visible on the site*, delete. Filter by name. |
 | **Categories** | Add, rename, delete. A category with dishes cannot be deleted. Drives the menu filters and the homepage rail. |
@@ -101,6 +120,19 @@ is reported and left unchanged, so it cannot reset a password or change a role.
 
 Every write goes to the same database the storefront reads, so a change in the
 panel is visible on `/menu` and `/` without a rebuild.
+
+### Dates, and using it from a phone
+
+Every date in the panel is **day first, Phnom Penh time**: `07/12/2026 · 10:07` means 7 December
+2026, not 12 July. One helper (`stamp()` in `AdminPage.tsx`) does it for the summary, sign-ins, the
+order history, the activity log and reset links; `toLocaleString()` is locale-dependent and was
+rendering `12/7/2026`, which a Cambodian reader takes as 12 July. Don't bring it back.
+
+The panel is meant to be used from a phone as well as a laptop. Under 900 px the sidebar becomes a
+row of tabs, and the orders table scrolls sideways **inside its own card** (`.admin__table-wrap` is
+the only scroll viewport — a `display:block` on `.admin__table` used to break the table's internal
+box and put the status buttons past the right edge with nothing to scroll). Under 640 px the
+signed-in name moves to its own line so **Password** and **Lock** stay on screen.
 
 ### Branch order codes
 

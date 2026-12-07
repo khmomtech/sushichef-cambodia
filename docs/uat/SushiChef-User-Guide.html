@@ -183,6 +183,10 @@ SMS code.</p>
 </ol>
 <p class="small">A sign-in link is good for five minutes and works once. If it lapses you will see
 “That sign-in link expired” and the button simply needs pressing again.</p>
+<p class="small">Some phones block the new tab — iOS Safari does by default, and so do browsers
+inside Facebook, Instagram and Telegram. When that happens the page offers
+<b>“Telegram did not open? Tap here.”</b> under the button. Tap it, press <b>Start</b> in Telegram,
+and come back to the shop tab; it still notices and signs you in.</p>
 
 <h3>1.5 Checkout — delivery or pickup</h3>
 <table>
@@ -411,7 +415,13 @@ and no customer navigation.</p>
   <li><b>Use the shared admin token instead</b> is the owner’s break-glass entry — it has full
       rights but is not a person, so it cannot change a password.</li>
 </ol>
+<p class="small">The number can be typed any way a person writes it — <code>010913913</code>,
+<code>010 913 913</code>, <code>010-913-913</code> or <code>+855 10 913 913</code> — they are all
+the same account.</p>
 <p class="small">Five wrong passwords for the same number locks that number out for 15 minutes.</p>
+<p class="small">The panel works on a phone and a tablet as well as a laptop. On a phone the tab
+list turns into a row across the top and the orders table scrolls sideways inside its own card —
+scroll it to the right to reach the status buttons.</p>
 
 <h3>4.2 What each role can see</h3>
 <table>
@@ -428,8 +438,9 @@ branch manager calling a site-wide endpoint directly is refused.</p>
 <h3>4.3 Orders</h3>
 <ul>
   <li>Filter by branch (locked for a branch manager) and by status.</li>
-  <li>Open an order to see the items, the customer, the totals and the <b>history</b> — the last four
-      moves with who and when.</li>
+  <li>Open an order to see the items, the customer, the totals and the <b>history</b> — the moves
+      with who and when. A customer who cancelled from their own phone appears there as
+      <b>(customer)</b>, so an order never reads <i>Cancelled</i> with nobody's name against it.</li>
   <li><b>Advance status</b> works exactly like the Telegram button, and fans out the same way: the
       customer’s phone is notified and the Telegram card updates.</li>
   <li><b>Cancel</b> is available while the order is <i>confirmed</i>; it returns points (and wallet
@@ -483,6 +494,19 @@ customer menu only offers pills for categories that contain at least one dish.</
 <p>Create a person with a phone number, a role and the branches they may see. <b>Reset link</b>
 produces a one-time link valid for an hour; sending it again retires the previous one. Anything a
 person changes about themselves (name, password) signs their other sessions out on the next request.</p>
+<table>
+  <tr><th style="width:44mm">Person</th><th style="width:26mm">Role</th><th>Sees</th><th style="width:30mm">Phone (sign-in)</th></tr>
+  <tr><td>Sothea KHET</td><td>Owner</td><td>All five branches, plus the Staff tab</td><td><code>016 264 343</code></td></tr>
+  <tr><td>BKK1 Manager</td><td>Branch manager</td><td>BKK1</td><td><code>010 913 913</code></td></tr>
+  <tr><td>Boeng Kok Manager</td><td>Branch manager</td><td>Boeng Kok</td><td><code>086 913 913</code></td></tr>
+  <tr><td>Toul Kok Manager</td><td>Branch manager</td><td>Toul Kok</td><td><code>087 913 913</code></td></tr>
+  <tr><td>Toul Tompoung Manager</td><td>Branch manager</td><td>Toul Tompoung</td><td><code>081 913 913</code></td></tr>
+  <tr><td>Chroy Changvar Manager</td><td>Branch manager</td><td>Chroy Changvar</td><td><code>093 680 690</code></td></tr>
+</table>
+<p class="small">These six were created with one handover password, handed over separately from
+this document. Everyone should change it from <b>Password</b> in the top bar the first time they sign
+in; the owner can also press <b>Reset</b> on a row to issue a one-time link instead of telling
+someone the password.</p>
 
 <h3>4.10 Activity</h3>
 <p>Every change to the menu, a branch, a slide, a decoration or a staff account is recorded here with a
@@ -551,6 +575,11 @@ both have a 003.</p>
   <tr><td>See who changed something</td><td>Staff panel → Activity</td></tr>
   <tr><td>Turn off seasonal decorations</td><td>Staff panel → Art, or the footer switch for one browser</td></tr>
 </table>
+
+<h3>5.6 Dates and times</h3>
+<p>Every date in the staff panel is <b>day first</b> — <code>07/12/2026</code> is 7 December 2026, not
+12 July — and every time is Phnom Penh time, whatever the laptop or phone is set to. The
+<b>Today</b> figure above the orders is that business day: 00:00 to 24:00 in Phnom Penh.</p>
 </section>
 
 <!-- ============================== PART 6 ============================== -->
@@ -566,8 +595,9 @@ both have a 003.</p>
       <td>The Telegram link is valid for five minutes and once only. Press <b>Continue with Telegram</b>
       again.</td></tr>
   <tr><td>“Continue with Telegram” does nothing</td>
-      <td>The browser blocked the pop-up, or Telegram is not installed on that device. Allow pop-ups
-      for the site, or sign in from the phone.</td></tr>
+      <td>The browser blocked the pop-up, or Telegram is not installed on that device. After a moment
+      the page offers <b>“Telegram did not open? Tap here.”</b> — use that. On a computer, allow
+      pop-ups for the site.</td></tr>
   <tr><td>The branch says <i>“closed now”</i> and checkout refuses</td>
       <td>Orders are taken 08:00–21:30. The label refreshes on page load — reload if it is just after
       08:00.</td></tr>
@@ -596,7 +626,7 @@ both have a 003.</p>
 Phnom Penh 12000 · <b>kaknnea@gmail.com</b> · <b>+855 16 264 343</b></p>
 
 <p class="small" style="margin-top:10mm; border-top:1px solid #ece6e9; padding-top:3mm">
-Sushi Chef Cambodia — User Guide, version 1.0, 7 December 2026. Describes the system as deployed at
+Sushi Chef Cambodia — User Guide, version 1.1, 7 December 2026. Describes the system as deployed at
 <span class="url">sushichef.kaknnea.com</span>. Features that are planned but not enabled in this
 release are described as such in the text.</p>
 </section>

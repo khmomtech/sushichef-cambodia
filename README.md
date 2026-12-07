@@ -1,6 +1,35 @@
 # Sushi Chef Cambodia — Frontend Redesign
 
-## 📋 Project Overview
+## � Where the documentation lives
+
+| Document | Who reads it | What it covers |
+|---|---|---|
+| `docs/uat/SushiChef-User-Guide.html` / `.pdf` | the client and their staff | every flow, customer → app → Telegram → panel, plus a quick reference (v1.1, 7 Dec 2026) |
+| `docs/uat/SushiChef-Operations-Guide-KM.html` / `.pdf` | the client’s staff, in Khmer | the kitchen’s daily work, cancelling, prices, the six panel accounts |
+| `UAT_GUIDE.md` | whoever signs off the launch | the test cases with expected results (C, S, M, O, P, N), and the accounts to run them with |
+| `ADMIN.md` | whoever runs the panel | roles, permissions, the live accounts, what each tab does |
+| `DEPLOY.md` | whoever deploys | the nginx-fronted VPS, TLS, migrations, backups |
+
+Regenerate the PDFs after editing the HTML:
+
+```bash
+cd docs/uat
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
+  --no-pdf-header-footer --print-to-pdf=SushiChef-User-Guide.pdf \
+  "file://$PWD/SushiChef-User-Guide.html"
+```
+
+Check the live login surface at any time (both are read-only and exit non-zero on a failure):
+
+```bash
+node scripts/verify-staff-logins.mjs     # all 6 accounts, 5 phone formats, branch clamping
+node scripts/verify-customer-login.mjs   # what /health advertises, reviewer number, forged token
+```
+
+> The sections below describe the original frontend redesign and are kept for history — the
+> deployment described in them (Caddy, the cPanel attempt) was replaced by the VPS in `DEPLOY.md`.
+
+## �📋 Project Overview
 
 A complete frontend redesign for Sushi Chef Cambodia restaurant ordering platform. Built with modern technologies (React 18 + TypeScript + Vite) following the BRANDING.md specification.
 

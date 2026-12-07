@@ -33,15 +33,29 @@ deliberately outside it.
 | Role | How to sign in | Where the password is |
 |---|---|---|
 | Customer | Telegram sign-in (storefront: *Continue with Telegram*; app: same) | — |
-| Branch manager (BKK1) | phone `010 913 913` + password | `/root/sushichef-staff-accounts.txt` on the server |
-| Branch manager (Boeng Kok) | `086 913 913` | same file |
-| Branch manager (Toul Kok) | `087 913 913` | same file |
-| Branch manager (Toul Tompoung) | `081 913 913` | same file |
+| Owner — Sothea KHET, all branches | phone `016 264 343` + password | handover password, issued separately |
+| Branch manager (BKK1) | phone `010 913 913` + password | same |
+| Branch manager (Boeng Kok) | `086 913 913` | same |
+| Branch manager (Toul Kok) | `087 913 913` | same |
+| Branch manager (Toul Tompoung) | `081 913 913` | same |
+| Branch manager (Chroy Changvar) | `093 680 690` | same |
 | Owner (break-glass) | *Use the shared admin token instead* | `ADMIN_TOKEN` in `/opt/sushichef/backend/.env.production` |
 | Branch staff (Telegram) | being a member of the branch group | — |
 
-Passwords are deliberately **not** written in this document. The one-off file is
-`-rw------- root`; read it, hand each password to its manager, delete it.
+Any phone format is accepted (`010913913`, `010 913 913`, `010-913-913`, `+855 10 913 913`);
+they all reach the same account. The original one-off passwords are in
+`/root/sushichef-staff-accounts.txt` on the server (`-rw------- root`) — read it, hand each one to
+its manager, delete it. Everyone should change it from **Password** in the top bar.
+
+**Re-run the automated check** before a release and after any account or branch change:
+
+```bash
+node scripts/verify-staff-logins.mjs     # 6 accounts × 5 phone shapes, branch clamping, entitlements
+node scripts/verify-customer-login.mjs   # what /health advertises, reviewer number, forged token
+```
+
+Both are read-only against production and exit non-zero on a failure; `BASE=` points them at
+another host. Everything below is the human pass over the same ground.
 
 > Only one process may long-poll the Telegram bot. Do not run the API on a
 > developer laptop at the same time as production — both get
@@ -247,6 +261,16 @@ name and phone used at the time. The public page lists steps, what is deleted an
 the 10-year order retention.
 - Result: ____________
 
+### C-12 Signing in when the browser blocks the pop-up
+1. In a browser that blocks pop-ups (iOS Safari with the default settings, or open the site inside
+   Facebook/Instagram), press **Continue with Telegram**.
+2. Wait for the button to read *Waiting for Telegram…*.
+**Expect:** a link **“Telegram did not open? Tap here.”** appears under the button and opens
+`https://t.me/sushichef_ops_bot?start=auth_…`; pressing **Start** there still signs the shop tab in
+within a few seconds. Without the link the customer would sit on *Waiting* until the attempt times
+out.
+- Result: ____________
+
 ---
 
 ## 5. Branch staff cases (Telegram)
@@ -296,6 +320,24 @@ invisible, and asking the API for it directly returns `404`/`403 forbidden_store
 1. Cancel a `CONFIRMED` order from the panel.
 **Expect:** status `Cancelled`, the customer’s points return to the pre-order
 value, and the order appears in **Activity** as a cancel by that manager.
+- Result: ____________
+
+### M-04 The panel on the phone a manager actually carries
+1. Open https://sushichef.kaknnea.com/admin on an Android phone (or set a 390 px wide window) and
+   sign in as `010 913 913`.
+2. Check the top bar: the name, **View storefront**, **Password** and **Lock** are all on screen,
+   and the page does not scroll sideways.
+3. On **Orders**, scroll the table itself to the right and press **PREPARING**.
+**Expect:** the tab list becomes a row across the top; the table scrolls inside its card while the
+page itself stays put; the status buttons are reachable and work.
+- Result: ____________
+
+### M-05 A customer's own cancel shows who did it
+1. As a customer, place an order and cancel it from `/orders` (the **Cancel order** button next to
+   **Reorder**).
+2. As the branch manager, open that order in **Orders**.
+**Expect:** status `CANCELLED` and a **History** row reading `CONFIRMED → CANCELLED` with the
+customer's name and `(customer)`. It must not read *No panel changes yet*.
 - Result: ____________
 
 ---
@@ -358,6 +400,15 @@ finished event shows nothing (nothing is “always on” unless it has no dates)
 slide is refused and the old order survives.
 - Result: ____________
 
+### O-08 Every way a staff member might type their number
+1. Sign out, then sign in six times using the same account written six ways: `010913913`,
+   `010 913 913`, `010-913-913`, `85510913913`, `+855 10 913 913`, `+85510913913`.
+2. Then try one wrong password once.
+**Expect:** all six shapes sign in to the same person and the same branch; the wrong password is
+refused with *wrong number or password*, not a silent failure. Check the same with the owner number
+`016 264 343`.
+- Result: ____________
+
 ---
 
 ## 8. System cases
@@ -396,12 +447,15 @@ re-reads instead of showing a stale status.
 
 | Limitation | Why | Status |
 |---|---|---|
-| No SMS sign-in code | no SMS provider is contracted; `auth.phone` is `false` | by design; Telegram is the sign-in |
+| Phone sign-in only works for the Play reviewer number | no SMS provider is contracted, so `/health` advertises `auth.phone:true` with `reviewOnly:true` and any other number gets `503 otp_unavailable`. The phone field is hidden on the storefront | by design until an SMS provider is contracted |
+| A phone sign-in is only tested with `099 000 012` | that is the number Play reviewers were given; its code is returned in the response | by design |
 | Wallet top-up does nothing | the demo top-up is disabled on purpose in production | by design |
-| Branch map has no pins | `Store.lat/lng` are not set yet | to do |
-| Branch names show in English in the Khmer UI | `Store.nameKm/addressKm` are not filled in | to do |
+| Branch map has no pins | `Store.lat/lng` are not set for Chroy Changvar; the other four have them | to do |
+| Branch names show in English in the Khmer UI | `Store.nameKm` is filled for all five; `Store.addressKm` is not | partly done |
+| Chroy Changvar's cards go to the owners' group | the branch has no Telegram group of its own yet | to do |
 | No rate limiting on public endpoints | only the per-phone OTP throttle and 5 login attempts / 15 min | accepted for launch |
 | “Closed now” labels need a reload after 08:00 | labels are fetched on page load | cosmetic |
+| The book contains a few test orders | `TLK-*`, `BKK1-*` and `BOK-*` from 7 Dec are internal testing, not customer traffic | delete before the shop goes live |
 
 ---
 
@@ -409,10 +463,10 @@ re-reads instead of showing a stale status.
 
 | Case range | Result | Tester | Date | Notes |
 |---|---|---|---|---|
-| C-01 … C-11 | | | | |
+| C-01 … C-12 | | | | |
 | S-01 … S-03 | | | | |
-| M-01 … M-03 | | | | |
-| O-01 … O-07 | | | | |
+| M-01 … M-05 | | | | |
+| O-01 … O-08 | | | | |
 | P-01, P-02 | | | | |
 | N-01, N-02 | | | | |
 
