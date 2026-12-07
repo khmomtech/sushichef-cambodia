@@ -53,6 +53,36 @@
   display: flex;
   align-items: center;
   gap: 0.9rem;
+  /* A flex item defaults to min-width:auto, so this row refused to shrink and
+     pushed Password/Lock off the right edge of a phone — the two controls a
+     manager needs most. Let it shrink and wrap instead. */
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* Narrow screens: the signed-in person moves to their own line so the actions
+   stay on screen. Managers run the panel from a phone on the kitchen floor. */
+@media (max-width: 640px) {
+  .admin__top-inner {
+    flex-wrap: wrap;
+    row-gap: 0.4rem;
+  }
+
+  .admin__top-actions {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    gap: 0.75rem;
+  }
+
+  .admin__brand {
+    min-width: 0;
+  }
+
+  .admin__top-link,
+  .admin__top-button {
+    font-size: 0.68rem;
+  }
 }
 
 /* The only route back to the shop once the customer header is gone. */
@@ -1086,9 +1116,13 @@ body.is-resizing-drawer {
 }
 
 @media (max-width: 760px) {
+  /* `.admin__table-wrap` is the scroll viewport (see its own comment). Turning
+     the table itself into a block broke the table's internal box so the row
+     groups overflowed past the right edge — the PREPARING/CANCELLED buttons a
+     manager needs sat at x=770 with nothing to scroll. A min-width keeps the
+     columns readable and lets the wrap scroll instead. */
   .admin__table {
-    display: block;
-    overflow-x: auto;
+    min-width: 720px;
     white-space: nowrap;
   }
 }
@@ -1154,4 +1188,16 @@ body.is-resizing-drawer {
 /* A cancellation is the one number worth flagging on a quiet morning. */
 .admin__stats dd.is-warn {
   color: #b91c1c;
+}
+
+/* ---------- phones ---------- */
+
+/* A media query adds no specificity, so overrides of the panel's own rules have
+   to live after them. The 180px floor that keeps a desktop scroll viewport from
+   collapsing shows up as a blank hole under an empty table on a phone. */
+@media (max-width: 900px) {
+  .admin__table-wrap {
+    min-height: 0;
+    max-height: none;
+  }
 }

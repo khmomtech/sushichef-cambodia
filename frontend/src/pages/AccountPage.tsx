@@ -46,6 +46,8 @@ export function AccountPage(){
   const [devCode,setDevCode]=useState<string|null>(null);
   const [error,setError]=useState<string|null>(null);
   const [busy,setBusy]=useState(false);
+  // The Telegram deep link, kept so a blocked pop-up still has a tap target.
+  const [tgLink,setTgLink]=useState('');
 
   const [orders,setOrders]=useState<ApiOrder[]|null>(null);
   const [live,setLive]=useState(false);
@@ -123,11 +125,16 @@ export function AccountPage(){
   if(!ready)return <div className="account"><div className="container"><p className="account__muted">One moment…</p></div></div>;
 
   const signInWithTg=async()=>{
-    setBusy(true);setError(null);
+    setBusy(true);setError(null);setTgLink('');
     // Opened synchronously inside the click, otherwise the popup blocker eats it.
     const tab=window.open('','_blank');
     try{
       await signInWithTelegram(webLink=>{
+        // iOS Safari blocks pop-ups by default and in-app browsers (Facebook,
+        // Instagram, Telegram's own webview) block them outright, so the link is
+        // kept on screen: tapping it signs in on the phone and the poll below
+        // still lands the session in this browser.
+        setTgLink(webLink);
         if(tab)tab.location.href=webLink;
         else window.open(webLink,'_blank');
       });
@@ -194,6 +201,9 @@ export function AccountPage(){
         <Button variant="outline" size="lg" type="button" fullWidth onClick={signInWithTg} disabled={busy}>
           {busy?t('waitingForTelegram'):t('continueWithTelegram')}
         </Button>
+        {busy&&tgLink?<p className="account__muted">
+          <a href={tgLink} target="_blank" rel="noreferrer" className="account__link">{t('openTelegramLink')}</a>
+        </p>:null}
         <p className="account__muted">{t('telegramNoCode')}</p>
       </>:null}
 
