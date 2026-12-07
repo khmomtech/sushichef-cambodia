@@ -69,7 +69,7 @@ export const STRINGS = {
     // Branch locator
     contactTitle: 'Find your branch.',
     contactIntro:
-      "Four kitchens in Phnom Penh. Addresses, phone numbers and hours come straight from the restaurant's records.",
+      "Five kitchens in Phnom Penh. Addresses, phone numbers and hours come straight from the restaurant's records.",
     branchesUnavailable: 'Branches unavailable',
     loadingBranches: 'Loading branches…',
     branchLocator: 'Branch locator',
