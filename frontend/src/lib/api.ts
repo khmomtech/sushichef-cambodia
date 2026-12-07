@@ -673,6 +673,17 @@ export const createOrder = (token: string, order: NewOrder, idempotencyKey: stri
 export const getOrders = (token: string) =>
   request<{ orders: ApiOrder[] }>('/orders', { headers: { authorization: `Bearer ${token}` } });
 
+/**
+ * Cancelling is only allowed while the order is still CONFIRMED — the server
+ * answers 400 `too_late_to_cancel` once the kitchen has started, which is why
+ * the button is only rendered for that one status.
+ */
+export const cancelOrder = (token: string, id: string) =>
+  request<{ order: ApiOrder }>('/orders/' + encodeURIComponent(id) + '/cancel', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}` },
+  });
+
 // ---------- Wallet + rewards ----------
 // Both are already served to the app; the website simply never called them, so
 // the customer portal had no balance, no history and no way to spend points.

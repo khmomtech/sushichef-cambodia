@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {useNavigate,useSearchParams} from 'react-router-dom';
-import {getOrders,watchOrderEvents,updateMe,deleteMe,ApiError,type ApiOrder} from '../lib/api';
+import {getOrders,watchOrderEvents,updateMe,deleteMe,cancelOrder,ApiError,type ApiOrder} from '../lib/api';
 import {useAuth} from '../lib/auth';
 import {useCart} from '../lib/cart';
 import {RewardsPanel,WalletPanel} from '../components/account/PortalPanels';
@@ -58,6 +58,30 @@ export function AccountPage(){
   const reorder=(order:ApiOrder)=>{
     order.items.forEach(item=>cart.add({id:item.menuItemId,name:item.name,priceCents:item.unitPriceCents,category:''},item.quantity));
     navigateTo('/cart');
+  };
+
+  /**
+   * Cancelling from the website. Only shown while the order is CONFIRMED — the
+   * server refuses anything later with `too_late_to_cancel`, so the button is
+   * never offered for an order the kitchen has picked up.
+   */
+  const cancel=(order:ApiOrder)=>{
+    if(!token)return;
+    if(!window.confirm(t('confirmCancelOrder')))return;
+    setError(null);setNotice(null);
+    cancelOrder(token,order.id)
+      .then(({order:updated})=>{
+        setOrders(current=>current?.map(o=>o.id===updated.id?updated:o)??current);
+        setNotice(fill(t('cancelledNotice'),{code:updated.code}));
+        // Points were taken back server-side; the cancel response carries no
+        // balance, so re-read the account rather than guessing.
+        refreshUser().catch(()=>{});
+      })
+      .catch(err=>{
+        setError(err instanceof ApiError&&err.code==='too_late_to_cancel'
+          ?t('cancelTooLate')
+          :t('errUnreachable'));
+      });
   };
 
   // Details form. Same two fields the app edits in `profile_sheets.dart`.
@@ -266,6 +290,7 @@ export function AccountPage(){
         <p className="account__order-meta">{order.mode==='DELIVERY'?t('delivery'):t('pickup')} · {order.store.name} · {formatDateTime(order.createdAt,lang)}</p>
         <div className="account__order-actions">
           <button className="btn btn--outline btn--sm" onClick={()=>reorder(order)}>{t('reorder')}</button>
+          {order.status==='CONFIRMED'?<button className="btn btn--ghost btn--sm" onClick={()=>cancel(order)}>{t('cancelOrder')}</button>:null}
         </div>
         <ol className="account__steps" aria-label={fill(t('progressOf'),{code:order.code})}>
           {(FLOWS[order.mode]??FLOWS.PICKUP).map(step=>{
