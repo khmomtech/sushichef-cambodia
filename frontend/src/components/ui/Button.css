@@ -75,13 +75,15 @@
 }
 
 .btn--secondary {
+  /* Sakura Pink is a light colour: the board specifies dark text on it. */
   background-color: var(--brand-secondary);
-  color: var(--primary-foreground);
+  color: var(--brand-ink);
   border: 1px solid var(--brand-secondary);
 
   &:hover:not(:disabled) {
-    background-color: var(--brand-accent);
-    border-color: var(--brand-accent);
+    background-color: var(--brand-secondary-hover);
+    border-color: var(--brand-secondary-hover);
+    color: var(--brand-ink);
     box-shadow: var(--shadow-md);
   }
 

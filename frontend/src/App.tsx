@@ -11,6 +11,7 @@ import {AdminPage} from './pages/AdminPage';
 import {AccountPage} from './pages/AccountPage';
 import {AboutPage} from './pages/AboutPage';
 import {ContactPage} from './pages/ContactPage';
+import {AccountDeletionPage,PrivacyPage} from './pages/LegalPage';
 import {NotFoundPage} from './pages/NotFoundPage';
 import {CartProvider} from './lib/cart';
 import {AuthProvider} from './lib/auth';
@@ -29,7 +30,7 @@ function Frame(){
  return <div className={'app'+(isAdmin?' app--admin':'')}>
   {isAdmin?null:<Header/>}
   {isAdmin?null:<PageArtLayer/>}
-  <main className="main-content" id="main-content" tabIndex={-1}><Routes><Route path="/" element={<HomePage/>}/><Route path="/menu" element={<MenuPage/>}/><Route path="/cart" element={<CartPage/>}/><Route path="/checkout" element={<CheckoutPage/>}/><Route path="/about" element={<AboutPage/>}/><Route path="/contact" element={<ContactPage/>}/><Route path="/orders" element={<AccountPage/>}/><Route path="/account" element={<AccountPage/>}/><Route path="/admin" element={<AdminPage/>}/><Route path="*" element={<NotFoundPage/>}/></Routes></main>
+  <main className="main-content" id="main-content" tabIndex={-1}><Routes><Route path="/" element={<HomePage/>}/><Route path="/menu" element={<MenuPage/>}/><Route path="/cart" element={<CartPage/>}/><Route path="/checkout" element={<CheckoutPage/>}/><Route path="/about" element={<AboutPage/>}/><Route path="/contact" element={<ContactPage/>}/><Route path="/privacy" element={<PrivacyPage/>}/><Route path="/account-deletion" element={<AccountDeletionPage/>}/><Route path="/orders" element={<AccountPage/>}/><Route path="/account" element={<AccountPage/>}/><Route path="/admin" element={<AdminPage/>}/><Route path="*" element={<NotFoundPage/>}/></Routes></main>
   {isAdmin?null:<Footer/>}
  </div>;
 }

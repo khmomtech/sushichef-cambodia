@@ -8,9 +8,12 @@
    ========================================================================== */
 
 .ed {
-  --ed-ink: #111111;
-  --ed-paper: #ffffff;
-  --ed-soft: #fafafc;
+  --ed-ink: #1f1f1f;
+  --ed-paper: #fafafa;
+  /* Bands have to read as a separate plane from the rice page, so they use the
+     board's "support surface" role: a Sakura Pink tint rather than the old
+     near-white that is now the page itself. */
+  --ed-soft: #f4ecf0;
   --ed-line: #e5e7eb;
   --ed-accent: var(--brand-primary, #7A345E);
   --ed-accent-soft: var(--brand-light, #F7E9EF);

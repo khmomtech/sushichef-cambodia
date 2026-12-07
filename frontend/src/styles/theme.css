@@ -2,13 +2,17 @@
 @import '@fontsource/noto-sans-khmer';
 
 :root {
-  /* Brand Colors — SUSHI_CHEF_BRANDING.md v1.0
+  /* Brand Colors — SUSHI_CHEF_BRANDING.md v1.0 (the identity board)
      Primary Sushi Plum, Secondary Sakura Pink, Wasabi Gold accent.
-     `--brand-secondary` stays a mid-plum because it is used as white-on-it
-     button fill and as link text; Sakura Pink is too light for either. */
+     `--brand-secondary` is the board's Sakura Pink and is only used where dark
+     text sits on it, as a decorative fill, or on the dark footer.
+     `--brand-secondary-ink` is the mid-plum that keeps AA contrast when the
+     surface needs white text or when it is used *as* text on a light page. */
   --brand-primary: #7A345E;
   --brand-primary-dark: #5C2445;
-  --brand-secondary: #8E4062;
+  --brand-secondary: #D9A3BE;
+  --brand-secondary-ink: #8E4062;
+  --brand-secondary-hover: #C68FB2;
   --brand-light: #F7E9EF;
 
   /* Official supporting palette */
@@ -20,10 +24,10 @@
   --brand-accent: #7A345E;
   --brand-accent-light: #F7E9EF;
 
-  /* Neutral Colors */
-  --background: #FFFFFF;
-  --surface: #FAFAFC;
-  --foreground: #111111;
+  /* Neutral Colors — Rice White page, white cards, Ink Black type */
+  --background: #FAFAFA;
+  --surface: #FFFFFF;
+  --foreground: #1F1F1F;
   --border: #E5E7EB;
   --text-secondary: #595563;
   --text-tertiary: #9CA3AF;

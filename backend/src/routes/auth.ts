@@ -11,7 +11,7 @@ import {
   signInWithIdentity,
 } from '../auth/identities';
 import { claimConfirmedNonce, createLoginNonce } from '../auth/telegramLogin';
-import { authStatus, devOtpEnabled } from '../auth/status';
+import { authStatus, devOtpEnabled, reviewOtp, reviewPhone, smsEnabled } from '../auth/status';
 import { normalizePhone } from '../auth/phone';
 import { botUsername, telegramEnabled } from '../telegram';
 
@@ -70,6 +70,14 @@ const authRoutes: FastifyPluginAsync = async (app) => {
     const phone = normalizePhone(parsed.data.phone);
     if (!/^\+855\d{8,9}$/.test(phone)) return reply.code(400).send({ error: 'invalid_phone' });
 
+    // The reviewer number only *looks* like a working SMS channel. With no
+    // provider wired, answering "ok" to anyone else leaves them waiting for a
+    // message that will never arrive — say it is unavailable instead.
+    const isReview = phone === reviewPhone();
+    if (!isReview && !devOtpEnabled() && !smsEnabled()) {
+      return reply.code(503).send({ error: 'otp_unavailable' });
+    }
+
     // Without this, one caller can send unlimited SMS to one number.
     const recent = await db.otpCode.count({
       where: { phone, createdAt: { gte: new Date(Date.now() - OTP_ISSUE_WINDOW_MS) } },
@@ -79,18 +87,21 @@ const authRoutes: FastifyPluginAsync = async (app) => {
     }
 
     // crypto.randomInt, not Math.random: this is an authentication secret.
-    const code = String(randomInt(100000, 1000000));
+    // The one exception is the reviewer number: it gets a fixed, env-supplied
+    // code back in the response, because Play's reviewers cannot read an SMS.
+    const code = isReview ? reviewOtp()! : String(randomInt(100000, 1000000));
     await db.otpCode.updateMany({ where: { phone, consumed: false }, data: { consumed: true } });
     await db.otpCode.create({
       data: { phone, code, expiresAt: new Date(Date.now() + 5 * 60 * 1000) },
     });
 
-    app.log.info({ phone }, 'otp issued');
+    app.log.info({ phone, review: isReview }, 'otp issued');
     return {
       ok: true,
       phone,
-      // Development convenience only — see devOtpEnabled().
-      devCode: devOtpEnabled() ? code : undefined,
+      // Development convenience, and the reviewer number — see devOtpEnabled()
+      // and reviewPhone() in auth/status.ts.
+      devCode: devOtpEnabled() || isReview ? code : undefined,
     };
   });
 

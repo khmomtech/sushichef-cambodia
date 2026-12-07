@@ -2,9 +2,67 @@
    measure and one set of hairlines rather than inventing a second language. */
 
 .about-page,
-.contact-page {
+.contact-page,
+.legal-page {
   padding-bottom: 4rem;
   background: #fff;
+}
+
+/* ---------- Legal (privacy policy, account deletion) ----------
+   Google Play links straight to these, so they are read by people who did not
+   arrive through the site's navigation: one narrow measure, no decoration. */
+.legal-page__meta {
+  margin: 0.75rem 0 0;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  color: #595563;
+}
+
+.legal-page__body {
+  max-width: 68ch;
+  padding-top: 0.5rem;
+}
+
+.legal-page__body h2 {
+  margin: 2rem 0 0.6rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--brand-primary, #7a345e);
+}
+
+.legal-page__body p,
+.legal-page__body li {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: #3f3b47;
+}
+
+.legal-page__body p {
+  margin: 0 0 1rem;
+}
+
+.legal-page__body ul,
+.legal-page__body ol {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.legal-page__body li {
+  margin-bottom: 0.4rem;
+}
+
+.legal-page__body a {
+  color: var(--brand-primary, #7a345e);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.legal-page__address {
+  padding-top: 1rem;
+  border-top: 1px solid #e5e7eb;
+  font-size: 0.95rem;
 }
 
 .page-heading {
