@@ -819,8 +819,17 @@ const STATUS_FILTERS=['','CONFIRMED','PREPARING','READY','DELIVERING','COMPLETED
 const ORDERS_PAGE=60;
 /** `Dec 6 · 13:06` — one line, so sixty rows never wrap and the actions column
  *  stays on screen. The full timestamp is in the order's own sheet. */
-const placed=(iso:string)=>new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
+const placed=(iso:string)=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Phnom_Penh',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
   .format(new Date(iso)).replace(', ',' · ');
+/** `07/12/2026 · 10:07` in Phnom Penh time. Cambodian staff read 12/7/2026 as
+ *  12 July, so audit stamps stay day-first and never borrow the browser locale. */
+const stamp=(iso:string)=>{
+  const d=new Date(iso);
+  if(Number.isNaN(d.getTime()))return '—';
+  const f=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Phnom_Penh',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(d);
+  const at=(t:string)=>f.find(p=>p.type===t)?.value??'';
+  return `${at('day')}/${at('month')}/${at('year')} · ${at('hour')}:${at('minute')}`;
+};
 const NEXT:Record<string,string[]>={CONFIRMED:['PREPARING','CANCELLED'],PREPARING:['READY'],READY:['DELIVERING','COMPLETED'],DELIVERING:['COMPLETED'],COMPLETED:[],CANCELLED:[]};
 
 function OrdersPanel({token,onError,staffStores=[],canCancel=true}:{token:string;onError:(m:string|null)=>void;staffStores?:string[];canCancel?:boolean}){
@@ -870,7 +879,7 @@ function OrdersPanel({token,onError,staffStores=[],canCancel=true}:{token:string
     {/* The kitchen's morning question, answered without adding up a list by
         hand: how many today, how much money, anything cancelled. */}
     {today?<dl className="admin__stats">
-      <div><dt>Today</dt><dd>{today.day.slice(0,2)}/{today.day.slice(2,4)}/{today.day.slice(4)}</dd></div>
+      <div><dt>Today</dt><dd>{today.day.slice(4)}/{today.day.slice(2,4)}/20{today.day.slice(0,2)}</dd></div>
       <div><dt>Orders</dt><dd>{today.orders}</dd></div>
       <div><dt>Revenue</dt><dd>{money(today.revenueCents)}</dd></div>
       <div><dt>Cancelled</dt><dd className={today.cancelled?'is-warn':''}>{today.cancelled}</dd></div>
@@ -936,7 +945,7 @@ function OrdersPanel({token,onError,staffStores=[],canCancel=true}:{token:string
         ?<ul className="admin__order-items">
             {open.history.map((entry,index)=><li key={index}>
               {entry.from} → <strong>{entry.to}</strong> · {entry.actorName}{' '}
-              <span className="admin__muted">({entry.actorRole.toLowerCase()}) · {new Date(entry.createdAt).toLocaleString()}</span>
+              <span className="admin__muted">({entry.actorRole.toLowerCase()}) · {stamp(entry.createdAt)}</span>
             </li>)}
           </ul>
         :<p className="admin__muted">No panel changes yet. Status changes made here are recorded with the person who made them.</p>}
@@ -1323,7 +1332,7 @@ function StaffPanel({token,onError,me}:{token:string;onError:(m:string|null)=>vo
             <td><strong>{person.name}</strong><br/><span className="admin__muted">{person.phone}</span></td>
             <td>{person.role.toLowerCase()}</td>
             <td>{person.role==='OWNER'?'all':person.stores.length?branchNames(person.stores):'all'}</td>
-            <td>{person.lastLoginAt?new Date(person.lastLoginAt).toLocaleString():'never'}</td>
+            <td>{person.lastLoginAt?stamp(person.lastLoginAt):'never'}</td>
             <td><button className={'admin__pill '+(person.active?'is-on':'is-off')} disabled={busy} onClick={()=>toggle(person)}>{person.active?'Active':'Disabled'}</button></td>
             <td className="admin__row-actions">
               <button onClick={()=>issueLink(person)} disabled={busy||linkBusy===person.id||!person.active}>
@@ -1338,7 +1347,7 @@ function StaffPanel({token,onError,me}:{token:string;onError:(m:string|null)=>vo
     <p className="admin__muted">Set <code>ADMIN_TOKEN</code> in <code>backend/.env</code> to keep a break-glass owner sign-in for the very first account.</p>
 
     {link?<Modal title={`Reset link for ${link.name}`} onClose={()=>setLink(null)}>
-      <p>Send this to them. It works once, and expires {new Date(link.expiresAt).toLocaleString()}.</p>
+      <p>Send this to them. It works once, and expires {stamp(link.expiresAt)}.</p>
       <input readOnly value={link.url} aria-label="Reset link" onFocus={e=>e.currentTarget.select()}/>
       <div className="admin__actions">
         <button className="btn btn--primary btn--sm" onClick={()=>{void navigator.clipboard?.writeText(link.url);}}>Copy link</button>
@@ -1639,7 +1648,7 @@ function ActivityPanel({token,onError}:{token:string;onError:(m:string|null)=>vo
       <tbody>
         {shown.map(entry=>(
           <tr key={entry.id}>
-            <td className="admin__muted">{new Date(entry.createdAt).toLocaleString()}</td>
+            <td className="admin__muted">{stamp(entry.createdAt)}</td>
             <td>{entry.actorName}<br/><span className="admin__muted">{entry.actorRole.toLowerCase()}</span></td>
             <td><span className={'admin__status is-'+(entry.action==='delete'?'cancelled':'confirmed')}>{entry.action}</span>{' '}
               {ENTITY_LABELS[entry.entity]??entry.entity}</td>
