@@ -120,15 +120,15 @@ export function AccountPage(){
     return <div className="account"><div className="container account__gate">
       <span className="eyebrow">{t('accountEyebrow')}</span>
       <h1>{t('signInTitle')}</h1>
-      <p>{available.phone?t('signInIntro'):t('signInIntroTelegram')}</p>
+      <p>{available.phone&&!available.reviewOnly?t('signInIntro'):t('signInIntroTelegram')}</p>
 
-      {/* The phone form is only rendered when the API says it can actually send a
-          code. Production has no SMS provider, and a "Send code" button that
-          answers otp_unavailable is worse than no button at all. */}
+      {/* The phone form is only rendered when the API can actually send a code to
+          everybody. While the only working number is the Play reviewer's, the
+          public site stays Telegram-only instead of offering a dead field. */}
       {!methodsReady
         ? <p className="account__muted">{t('loadingMoment')}</p>
         : <>
-      {available.phone?(step===STEPS.phone?<form className="account__form" onSubmit={async e=>{
+      {available.phone&&!available.reviewOnly?(step===STEPS.phone?<form className="account__form" onSubmit={async e=>{
         e.preventDefault();
         setBusy(true);setError(null);
         try{
@@ -166,7 +166,7 @@ export function AccountPage(){
       </form>):null}
 
       {available.telegram?<>
-        {available.phone?<p className="account__muted account__or">{t('or')}</p>:null}
+        {available.phone&&!available.reviewOnly?<p className="account__muted account__or">{t('or')}</p>:null}
         <Button variant="outline" size="lg" type="button" fullWidth onClick={signInWithTg} disabled={busy}>
           {busy?t('waitingForTelegram'):t('continueWithTelegram')}
         </Button>
@@ -176,7 +176,6 @@ export function AccountPage(){
       {!available.phone&&!available.telegram
         ? <p className="account__error" role="alert">{t('errOtpUnavailable')}</p>
         : null}
-
       {error?<p className="account__error" role="alert">{error}</p>:null}
       </>}
     </div></div>;

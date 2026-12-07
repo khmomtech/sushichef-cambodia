@@ -572,7 +572,7 @@ export type ApiUser = {
 };
 
 /** Which sign-in methods this deployment can actually finish. */
-export type AuthAvailability = { phone: boolean; telegram: boolean; google: boolean; facebook: boolean; apple: boolean };
+export type AuthAvailability = { phone: boolean; telegram: boolean; google: boolean; facebook: boolean; apple: boolean; reviewOnly?: boolean };
 
 /** `/health` sits on the API origin, not under `/api`. */
 const ORIGIN = BASE.replace(/\/api\/?$/, '');
