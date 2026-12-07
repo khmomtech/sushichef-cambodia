@@ -34,7 +34,7 @@ export const STRINGS = {
     close: 'Close',
     footerTagline: 'Japanese cuisine in Cambodia.',
     footerTagline2:
-      'Sushi, rolls and warm dishes across four Phnom Penh branches.',
+      'Sushi, rolls and warm dishes across five Phnom Penh branches.',
     footerExplore: 'Explore',
     footerOrders: 'Orders',
     footerPrivacy: 'Privacy policy',

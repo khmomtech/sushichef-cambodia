@@ -312,6 +312,7 @@ const stores = [
   {
     id: 'bkk1',
     name: 'BKK1',
+    nameKm: 'បឹងកេងកង',
     city: 'Phnom Penh',
     address: '#39, St 352 (between St 63 and Monivong Blvd)',
     phone: '010 913 913 / 012 686 050',
@@ -324,6 +325,7 @@ const stores = [
   {
     id: 'tk',
     name: 'Toul Kok',
+    nameKm: 'ទួលគោក',
     city: 'Phnom Penh',
     address: '#18EO, St 337 (near St 528)',
     phone: '087 913 913 / 017 335 387',
@@ -336,6 +338,7 @@ const stores = [
   {
     id: 'bk',
     name: 'Boeng Kok',
+    nameKm: 'បឹងកក់',
     city: 'Phnom Penh',
     address: 'Boeng Kok, in Khalandale Mall',
     phone: '086 913 913',
@@ -348,9 +351,24 @@ const stores = [
   {
     id: 'ttp',
     name: 'Toul Tompoung',
+    nameKm: 'ទួលទំពូង',
     city: 'Phnom Penh',
     address: '#28EO, St 460 (between St 135 and St 155)',
     phone: '081 913 913',
+    hours: '08:00–22:00 · last order 21:30',
+    openMinutes: 480,
+    closeMinutes: 1320,
+    lastOrderMinutes: 1290,
+    isDefault: false,
+  },
+  {
+    id: 'ccv',
+    name: 'Chroy Changvar',
+    nameKm: 'ជ្រោយចង្វារ',
+    city: 'Phnom Penh',
+    // Placeholder: the street address was not supplied; edit it in Branches.
+    address: 'Chroy Changvar, Phnom Penh',
+    phone: '093 680 690',
     hours: '08:00–22:00 · last order 21:30',
     openMinutes: 480,
     closeMinutes: 1320,
