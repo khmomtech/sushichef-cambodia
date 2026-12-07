@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sushi Chef Cambodia — User Guide</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 14mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 10.5pt/1.55 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         color: #23201f; background: #fff; }
+  h1, h2, h3, h4 { font-family: Georgia, "Times New Roman", serif; color: #7A345E; margin: 0; }
+  p { margin: 0 0 8px; }
+  ul, ol { margin: 4px 0 10px; padding-left: 20px; }
+  li { margin: 2px 0; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em;
+         background: #f6f2f4; padding: .5px 4px; border-radius: 3px; }
+
+  /* cover */
+  .cover { height: 262mm; display: flex; flex-direction: column; justify-content: space-between;
+           page-break-after: always; }
+  .cover .bar { height: 10px; background: #7A345E; width: 62mm; }
+  .cover .brand { font: 700 40pt/1.05 Georgia, serif; color: #1F1F1F; letter-spacing: -.01em; }
+  .cover .brand span { color: #7A345E; display: block; font-size: 20pt; letter-spacing: .28em;
+                       margin-top: 10px; font-family: -apple-system, "Segoe UI", sans-serif; font-weight: 600; }
+  .cover h1 { font-size: 26pt; line-height: 1.2; margin: 34mm 0 6mm; color: #1F1F1F; }
+  .cover .sub { font-size: 12.5pt; color: #5b5450; max-width: 130mm; }
+  .cover .meta { font-size: 9.5pt; color: #6d6663; border-top: 1px solid #e2dadf; padding-top: 6mm; }
+  .cover .meta b { color: #23201f; font-weight: 600; }
+
+  /* parts */
+  .part { page-break-before: always; }
+  h2.part-title { font-size: 19pt; padding-bottom: 3mm; border-bottom: 2px solid #7A345E;
+                  margin: 0 0 5mm; }
+  h2.part-title small { display: block; font: 600 9pt/1.4 -apple-system, "Segoe UI", sans-serif;
+                        letter-spacing: .18em; text-transform: uppercase; color: #a1899a;
+                        margin-bottom: 2mm; }
+  h3 { font-size: 13pt; margin: 7mm 0 2mm; page-break-after: avoid; }
+  h4 { font: 600 10pt/1.4 -apple-system, "Segoe UI", sans-serif; color: #23201f;
+       margin: 4mm 0 1.5mm; page-break-after: avoid; }
+
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9.6pt; }
+  th, td { text-align: left; padding: 1.6mm 2.2mm; border-bottom: 1px solid #ece6e9;
+           vertical-align: top; }
+  th { background: #f7f2f5; font-weight: 600; color: #4a3a44; border-bottom-color: #ddd2d8; }
+  tr { page-break-inside: avoid; }
+
+  .note, .warn { border-left: 3px solid #7A345E; background: #faf6f8; padding: 2.5mm 3.5mm;
+                 margin: 3mm 0; font-size: 9.8pt; page-break-inside: avoid; }
+  .warn { border-left-color: #b3441e; background: #fdf6f3; }
+  .note b, .warn b { color: #23201f; }
+
+  figure { margin: 4mm 0 6mm; text-align: center; page-break-inside: avoid; }
+  figure img { max-width: 100%; }
+  figcaption { font-size: 8.8pt; color: #6d6663; margin-top: 2mm; }
+  .fig-wide img { width: 128mm; }
+  .fig-row { display: flex; gap: 6mm; align-items: flex-start; justify-content: center; }
+  .fig-row figure { margin: 0; }
+  .fig-row .a img { width: 62mm; }
+  .fig-row .b img { width: 100mm; }
+  .fig-wide img { width: 150mm; }
+
+  .steps { display: flex; flex-wrap: wrap; gap: 3.5mm; margin: 3mm 0 5mm; }
+  .step { flex: 0 0 45mm; border: 1px solid #ddd2d8; border-top: 3px solid #7A345E;
+          border-radius: 4px; padding: 2.4mm 3mm; font-size: 8.8pt; line-height: 1.35;
+          page-break-inside: avoid; }
+  .step__n { display: block; font: 600 7.6pt/1.2 -apple-system, "Segoe UI", sans-serif;
+            letter-spacing: .14em; text-transform: uppercase; color: #a1899a; margin-bottom: 1.2mm; }
+  .step--alt { border-top-color: #b3441e; }
+
+  .toc { margin-top: 4mm; font-size: 10pt; }
+  .toc div { display: flex; justify-content: space-between; border-bottom: 1px dotted #ded5da;
+             padding: 1.4mm 0; }
+  .toc b { color: #7A345E; width: 22mm; }
+  .toc span { flex: 1; padding-left: 2mm; }
+
+  .kbd { display: inline-block; border: 1px solid #d8ced4; border-bottom-width: 2px;
+         border-radius: 4px; padding: 0 5px; font-size: 9pt; background: #fff; }
+  .url { font-family: ui-monospace, Menlo, monospace; font-size: 9.5pt; color: #7A345E; }
+  .small { font-size: 9pt; color: #6d6663; }
+  .tag { display: inline-block; font-size: 8.4pt; letter-spacing: .04em; text-transform: uppercase;
+         background: #7A345E; color: #fff; border-radius: 3px; padding: 1px 6px; vertical-align: 2px; }
+  .tag--ghost { background: #f0e7ec; color: #7A345E; }
+</style>
+</head>
+<body>
+
+<!-- ============================== COVER ============================== -->
+<section class="cover">
+  <div>
+    <div class="bar"></div>
+    <div class="brand" style="margin-top:22mm">Sushi Chef<span>CAMBODIA</span></div>
+    <h1>User Guide</h1>
+    <p class="sub">The customer website, the Android app, the kitchen on Telegram, and the staff panel —
+       what each screen does and how to use it day to day.</p>
+  </div>
+  <div class="meta">
+    <b>Version</b> 1.0 &nbsp;·&nbsp; <b>Date</b> 7 December 2026 &nbsp;·&nbsp;
+    <b>Prepared for</b> KAKNNEA, Phnom Penh<br>
+    <b>Storefront</b> <span class="url">https://sushichef.kaknnea.com</span> &nbsp;·&nbsp;
+    <b>Staff panel</b> <span class="url">https://sushichef.kaknnea.com/admin</span><br>
+    <b>Android app</b> “Sushi Chef Cambodia” · <b>Kitchen</b> one Telegram group per branch
+  </div>
+</section>
+
+<!-- ============================== CONTENTS ============================== -->
+<h2 class="part-title"><small>Contents</small>The four places the system lives</h2>
+
+<p>Sushi Chef Cambodia runs on one platform with four faces. A customer may use any of the first two;
+your kitchen uses the third; you and your managers use the fourth. Everything shares the same menu
+and the same orders, so a price changed in the panel is the price on every screen within a refresh.</p>
+
+<figure class="fig-wide">
+  <img src="img/fig-usecases.svg" alt="Who uses the system, and for what">
+  <figcaption>Figure 1 — the five actors, and the use cases each one drives.</figcaption>
+</figure>
+
+<table>
+  <tr><th style="width:34mm">Part</th><th>Who it is for</th><th>What it covers</th></tr>
+  <tr><td><b>1. Website</b></td><td>Customers on a phone or computer</td>
+      <td>Menu, cart, sign-in, delivery and pickup checkout, tracking, points, branches</td></tr>
+  <tr><td><b>2. Android app</b></td><td>Customers using the app</td>
+      <td>Same ordering, plus push notifications, payment code and alerts</td></tr>
+  <tr><td><b>3. Kitchen (Telegram)</b></td><td>Branch staff</td>
+      <td>Order cards, the four status buttons, <code>/orders</code> and <code>/whoami</code></td></tr>
+  <tr><td><b>4. Staff panel</b></td><td>Branch managers and the owner</td>
+      <td>Orders, customers, menu, categories, branches, decorations, staff, activity log</td></tr>
+  <tr><td><b>5–6</b></td><td>Everyone</td><td>Quick reference and troubleshooting</td></tr>
+</table>
+
+<div class="note">
+  <b>Test accounts and the acceptance script.</b> Passwords for the branch managers are supplied
+  separately, never inside this document. To verify the behaviour described here step by step, use
+  the acceptance script (<code>UAT_GUIDE.md</code>) alongside this guide.
+</div>
+
+<!-- ============================== PART 1 ============================== -->
+<section class="part">
+<h2 class="part-title"><small>Part 1</small>The customer website</h2>
+
+<p>Open <span class="url">https://sushichef.kaknnea.com</span> in any modern browser, phone or
+computer. No app or account is needed to look around.</p>
+
+<h3>1.1 The top of every page</h3>
+<table>
+  <tr><th style="width:38mm">Control</th><th>What it does</th></tr>
+  <tr><td><b>Home · Menu · Our story · Contact · My account</b></td>
+      <td>Main navigation. <b>My account</b> is also where orders live once you are signed in.</td></tr>
+  <tr><td><b>Language</b></td>
+      <td>Switches the site between <b>EN</b> and <b>ខ្មែរ</b>. Navigation and page furniture are
+          translated; dish names and descriptions stay exactly as the kitchen typed them.</td></tr>
+  <tr><td><b>Cart</b></td><td>Shows the item count and opens the cart.</td></tr>
+  <tr><td><b>Footer</b></td>
+      <td>Explore links, branch addresses, <b>Privacy policy</b>, <b>Delete your account</b>,
+          <b>Staff sign-in</b>, and a <b>Hide decorations</b> switch.</td></tr>
+</table>
+
+<h3>1.2 Browsing the menu</h3>
+<ol>
+  <li>Choose <b>Menu</b>. Every dish sold today is here — 129 of them, grouped by category.</li>
+  <li>Use the search box (<i>“Try salmon or tempura”</i>) or a category pill. <b>All items</b> clears
+      the search.</li>
+  <li>Each card shows the photo (or a category illustration where no photo exists), the name in
+      English and Khmer when the kitchen has provided it, the price and any printed code.</li>
+  <li>Press <b>View dish</b> for the description, then choose the quantity and <b>Add to cart</b>.</li>
+</ol>
+<p class="small">The line above the grid counts what is showing — for example “42 dishes matching
+“salmon””. Categories with no dishes are not offered, so a pill never leads to an empty page.</p>
+
+<h3>1.3 The cart</h3>
+<p>Open <b>Cart</b>. The summary always shows four lines — <b>Subtotal</b>, <b>Delivery fee</b>,
+<b>Tax (8%)</b> and <b>Total</b> — and recalculates the moment a quantity changes. These are
+estimates; the server prices the order for real when it is placed, and the two always agree.</p>
+<div class="note"><b>Pickup is free.</b> The cart shows the delivery estimate because it does not yet
+know how you will collect the order; choose <b>Pickup</b> at checkout and the $2.00 disappears.</div>
+
+<h3>1.4 Signing in</h3>
+<p>Ordering needs an account, and the only sign-in is <b>Telegram</b> — there is no password and no
+SMS code.</p>
+<ol>
+  <li>Press <b>Continue with Telegram</b>. Telegram opens <i>@sushichef_ops_bot</i> in a new tab.</li>
+  <li>Press <b>Start</b> in that chat. Nothing needs to be typed.</li>
+  <li>Go back to the shop tab — it notices within a few seconds and you are signed in.</li>
+</ol>
+<p class="small">A sign-in link is good for five minutes and works once. If it lapses you will see
+“That sign-in link expired” and the button simply needs pressing again.</p>
+
+<h3>1.5 Checkout — delivery or pickup</h3>
+<table>
+  <tr><th style="width:44mm">Field / option</th><th>Notes</th></tr>
+  <tr><td><b>Delivery</b> / <b>Pickup</b></td>
+      <td>Delivery adds $2.00 and asks for an address. Pickup is free and asks only for the branch.</td></tr>
+  <tr><td><b>Branch</b></td>
+      <td>BKK1, Boeng Kok, Toul Kok or Toul Tompoung. A branch that is closed right now is labelled
+          <i>“closed now”</i>.</td></tr>
+  <tr><td><b>Full name</b></td><td>Goes on the kitchen card so staff can call the order.</td></tr>
+  <tr><td><b>Phone</b></td><td>The number the rider will call.</td></tr>
+  <tr><td><b>Delivery address</b></td><td>Delivery only. Street, house number, landmark is enough.</td></tr>
+  <tr><td><b>Note for the kitchen</b></td><td>Optional — allergies, “no wasabi”, “call on arrival”.</td></tr>
+  <tr><td><b>Place order</b></td>
+      <td>One press. Pressing again does not create a second order.</td></tr>
+</table>
+<p><b>Payment is cash</b> on delivery or at collection. Nothing is charged online.</p>
+<div class="warn"><b>Opening hours.</b> Branches take orders from <b>11:00</b> to <b>22:00</b>, with the
+last order at <b>21:30</b>. Outside those hours <b>Place order</b> answers with an inline message that
+the branch is closed — the order is not created.</div>
+
+<h3>1.6 After the order is placed</h3>
+<p>The confirmation shows the order code — for example <code>BKK1-261207-003</code> — which is the
+branch, the day, and that day’s running number for the branch. It also says what happens next and
+offers <b>Track this order</b>.</p>
+
+<h4>Placing an order — the five steps</h4>
+<div class="steps">
+  <div class="step"><span class="step__n">Step 1</span>Open the <b>Menu</b> and add dishes to the cart.</div>
+  <div class="step"><span class="step__n">Step 2</span>If you are not signed in, <b>Continue with Telegram</b> and press <b>Start</b>.</div>
+  <div class="step"><span class="step__n">Step 3</span><b>Checkout</b>: choose <b>Delivery</b> (address + $2.00) or <b>Pickup</b> (choose a branch, no fee).</div>
+  <div class="step"><span class="step__n">Step 4</span><b>Place order</b>. The total is priced by the kitchen, not by the page.</div>
+  <div class="step"><span class="step__n">Step 5</span>The code appears (<code>BKK1-261207-003</code>) and points are credited.</div>
+</div>
+
+<h4>After the order is placed — who moves it</h4>
+<div class="steps">
+  <div class="step"><span class="step__n">Step 1</span>The card lands in the branch&rsquo;s Telegram group.</div>
+  <div class="step"><span class="step__n">Step 2</span>Staff press <b>🍳 Start preparing</b> &rarr; <i>In the kitchen</i>.</div>
+  <div class="step"><span class="step__n">Step 3</span><b>📦 Packed</b> or <b>✅ Ready for pickup</b>.</div>
+  <div class="step"><span class="step__n">Step 4</span><b>🛵 Out for delivery</b> &rarr; <i>On the way</i> (delivery only).</div>
+  <div class="step"><span class="step__n">Step 5</span><b>🏁 Complete</b> &rarr; <i>Delivered</i> / <i>Collected</i>. Points stay.</div>
+  <div class="step step--alt"><span class="step__n">Instead of step 2</span>Cancel while the order is still <i>Order confirmed</i> — points are returned. After step 2 it is too late.</div>
+</div>
+
+<h3>1.7 Orders, tracking and re-ordering</h3>
+<ol>
+  <li><b>My account</b> lists every order with its status and a timeline of who moved it and when.</li>
+  <li>The status updates by itself while the page is open: <i>Order confirmed → In the kitchen →
+      Packed → On the way → Delivered</i> (pickup ends at <i>Ready for pickup → Collected</i>).</li>
+  <li><b>Reorder</b> puts the same dishes and quantities back in the cart. Prices are refreshed by
+      the server at checkout, so an old order can total differently today.</li>
+</ol>
+<div class="note"><b>Cancelling is done in the Android app</b> (Part 2) or by staff in the panel —
+the website order list does not offer it. A customer can only cancel while the order is still
+<i>Order confirmed</i>, i.e. before the kitchen presses <b>Start preparing</b>.</div>
+
+<h3>1.8 Sushi Club points and rewards</h3>
+<p>The account page shows the points balance and the rewards it can buy. <b>Redeem</b> spends the
+points and shows a one-time code to show at the counter. Points are credited when the order is placed
+(1 point per whole dollar of the total, rounded down) and taken back if the order is cancelled.</p>
+
+<h3>1.9 Finding a branch</h3>
+<p><b>Contact</b> has an address search, a <b>Near me</b> button, an <b>Open now</b> filter and a map.
+Each branch card offers <b>Call</b>, <b>Directions</b> and <b>Order from here</b> (which selects that
+branch for the next order).</p>
+
+<h3>1.10 Your details and closing the account</h3>
+<p>On <b>My account</b>: <b>Edit details</b> changes the name and phone. <b>Sign out</b> ends the
+session. <b>Close your account</b> deletes the account: name, phone, sign-in links and notification
+tokens are removed, points and balance go to zero, and you are signed out. Past orders stay on file
+as sales records, keeping the name and phone used to deliver them.</p>
+</section>
+
+<!-- ============================== PART 2 ============================== -->
+<section class="part">
+<h2 class="part-title"><small>Part 2</small>The Android app</h2>
+
+<p>The app asks for two permissions: <b>internet</b> and <b>notifications</b>. It does not ask for
+location, camera, contacts or storage, and it contains no advertising.</p>
+
+<h3>2.1 Getting started</h3>
+<ol>
+  <li>Install <b>Sushi Chef Cambodia</b> and open it. The first screen explains that orders need an
+      account.</li>
+  <li>Press <b>Continue with Telegram</b> and press <b>Start</b> in the chat that opens. The app
+      waits for Telegram and signs itself in — there is no code to type.</li>
+  <li>Allow notifications when Android asks. Declining still lets you order; you simply will not be
+      told when the status changes.</li>
+</ol>
+
+<h3>2.2 The five tabs</h3>
+<table>
+  <tr><th style="width:26mm">Tab</th><th>What it is for</th></tr>
+  <tr><td><b>Home</b></td><td>Greeting, the current promotion, delivery/pickup entry points and the
+      nearest branches.</td></tr>
+  <tr><td><b>Menu</b></td><td>The live menu with search and category filters — identical to the
+      website, from the same database.</td></tr>
+  <tr><td><b>Orders</b></td><td>Every order, newest first, with live status.</td></tr>
+  <tr><td><b>Rewards</b></td><td>Sushi Club points and the rewards they buy.</td></tr>
+  <tr><td><b>Account</b></td><td>Profile, language, saved branch, help, payment code, wallet,
+      notifications and account deletion.</td></tr>
+</table>
+
+<h3>2.3 Ordering in the app</h3>
+<ol>
+  <li><b>Menu</b> → tap a dish → choose the quantity → <b>Add to cart</b>.</li>
+  <li>Open the cart, then <b>Checkout</b>. Choose <b>Delivery</b> or <b>Pickup</b> exactly as on the
+      website; the same fields are asked and the same totals apply.</li>
+  <li>Place the order. The confirmation shows the order code and the kitchen card has already reached
+      the branch’s Telegram group.</li>
+</ol>
+
+<h3>2.4 Following an order</h3>
+<ul>
+  <li>Open <b>Orders</b> → the order. The timeline shows each step with the time it happened.</li>
+  <li>While the app is open the status changes by itself; with the app closed, a phone notification
+      announces each change.</li>
+  <li><b>Cancel order</b> is available only while the order is still <i>Order confirmed</i>. Once the
+      kitchen has started, the button is gone — the food is already being made.</li>
+  <li>The order screen also shows the order’s QR code (the payment code staff can scan to look the
+      order up).</li>
+</ul>
+
+<h3>2.5 Rewards, wallet and payment code</h3>
+<ul>
+  <li><b>Rewards</b>: the balance at the top, the catalogue below. <b>Redeem</b> spends the points
+      and shows the code to present at the counter.</li>
+  <li><b>Account → Payment code</b>: a QR code that identifies the customer to staff.</li>
+  <li><b>Account → Wallet activity</b>: the history of wallet movements. Online top-up is not
+      switched on in this release, so the balance only moves through refunds.</li>
+</ul>
+
+<h3>2.6 Notifications and alerts</h3>
+<p>Each status change (and a cancelled order) can arrive as a notification. The bell in the app keeps
+the same messages under <b>Alerts</b>, grouped into today and yesterday, with <b>Clear all</b>.</p>
+
+<h3>2.7 Account, language and decorations</h3>
+<ul>
+  <li><b>Language</b> switches the app between English and Khmer; the choice is remembered.</li>
+  <li><b>Saved branch</b> is the branch the app suggests first next time.</li>
+  <li><b>Chat on Telegram</b> opens the support chat — the same bot that signs you in answers
+      questions about hours, branches, an order’s status and the menu.</li>
+  <li><b>Hide decorations</b> turns off the seasonal motifs.</li>
+  <li><b>Delete my account</b> does what the website’s <i>Close your account</i> does, immediately.</li>
+</ul>
+
+<div class="note"><b>No signal?</b> The app shows a connection banner with <b>Retry</b> rather than a
+blank menu. When the connection returns, open orders re-read their status instead of showing a stale
+one.</div>
+</section>
+
+<!-- ============================== PART 3 ============================== -->
+<section class="part">
+<h2 class="part-title"><small>Part 3</small>The kitchen on Telegram</h2>
+
+<p>There is one Telegram group per branch: <b>BKK1</b>, <b>Boeng Kok</b>, <b>Toul Kok</b>,
+<b>Toul Tompoung</b>. Every order for a branch appears there automatically, and only there. The
+owner’s chats see every branch’s orders as well.</p>
+
+<h3>3.1 The order card</h3>
+<p>Each card shows, in order:</p>
+<ul>
+  <li>the <b>order code</b>, the mode (<code>DELIVERY</code> / <code>PICKUP</code>) and the
+      <b>total</b>;</li>
+  <li>the current <b>status</b> in customer wording;</li>
+  <li>the <b>items</b> with quantities;</li>
+  <li><b>👤 customer name · phone</b>;</li>
+  <li><b>🏪 the branch</b>;</li>
+  <li><b>📍 the delivery address</b> (delivery orders only).</li>
+</ul>
+
+<h3>3.2 Moving an order along</h3>
+<p>One button sits under the card. Pressing it moves the order to the next step and the same message
+updates in place — the card does not stack up duplicates.</p>
+<table>
+  <tr><th style="width:56mm">Button you see</th><th>Status it sets (customer sees)</th></tr>
+  <tr><td><b>🍳 Start preparing</b></td><td>In the kitchen</td></tr>
+  <tr><td><b>📦 Packed</b> (delivery) / <b>✅ Ready for pickup</b> (pickup)</td>
+      <td>Packed / Ready for pickup</td></tr>
+  <tr><td><b>🛵 Out for delivery</b> (delivery only)</td><td>On the way</td></tr>
+  <tr><td><b>🏁 Complete</b></td><td>Delivered / Collected</td></tr>
+</table>
+<p class="small">After <b>Complete</b> there is no further button: the order is finished. Each press is
+recorded with the Telegram name of the person who pressed it, so the panel’s history always says who
+moved the order.</p>
+<div class="warn"><b>Once you press Start preparing the order can no longer be cancelled</b> — by the
+customer or by anyone else. Make that button the moment the kitchen actually accepts the order.</div>
+
+<h3>3.3 Two commands worth knowing</h3>
+<ul>
+  <li><code>/whoami</code> — the bot answers with the branch this group belongs to. Use it after
+      setting up a new group.</li>
+  <li><code>/orders</code> — today’s open orders for this branch only.</li>
+</ul>
+
+<h3>3.4 House rules the bot enforces</h3>
+<ul>
+  <li>A button press from another branch’s group is refused: BKK1 staff cannot move a Toul Kok order.</li>
+  <li>Ordinary chat in a branch group gets <b>no</b> reply — staff talk to each other freely.</li>
+  <li><code>/orders</code> only ever shows the branch the group belongs to.</li>
+  <li>A branch with no group configured falls back to the owner’s chats, so an order is never silently
+      lost.</li>
+</ul>
+
+<h3>3.5 The customer support bot</h3>
+<p>The same bot answers customers who message it directly: opening hours, branch addresses and
+phones, the status of an order by its code, menu and dietary answers. Written answers are used for
+anything with a price or an allergy — the bot will not invent either.</p>
+</section>
+
+<!-- ============================== PART 4 ============================== -->
+<section class="part">
+<h2 class="part-title"><small>Part 4</small>The staff panel</h2>
+
+<p>Open <span class="url">https://sushichef.kaknnea.com/admin</span>. The panel is a separate
+back office: it has its own top bar (brand, <b>Back office</b>, <b>View storefront</b>, <b>Lock</b>)
+and no customer navigation.</p>
+
+<h3>4.1 Signing in</h3>
+<ol>
+  <li>Enter the <b>phone number</b> your manager set up and your <b>password</b>.</li>
+  <li>Press <b>Sign in</b>. A session lasts 12 hours; <b>Lock</b> ends it immediately.</li>
+  <li><b>Use the shared admin token instead</b> is the owner’s break-glass entry — it has full
+      rights but is not a person, so it cannot change a password.</li>
+</ol>
+<p class="small">Five wrong passwords for the same number locks that number out for 15 minutes.</p>
+
+<h3>4.2 What each role can see</h3>
+<table>
+  <tr><th style="width:32mm">Role</th><th>Tabs</th></tr>
+  <tr><td><b>Staff</b></td><td>Orders and Customers, limited to their own branch.</td></tr>
+  <tr><td><b>Branch manager</b></td>
+      <td>Orders, Customers and Activity for their own branch, including <b>Cancel</b>. The menu,
+          branches, decorations and slider belong to the owner and are not shown.</td></tr>
+  <tr><td><b>Owner</b></td><td>Everything, plus <b>Staff</b>.</td></tr>
+</table>
+<p class="small">The server enforces the same split, so hiding a tab is not the only protection: a
+branch manager calling a site-wide endpoint directly is refused.</p>
+
+<h3>4.3 Orders</h3>
+<ul>
+  <li>Filter by branch (locked for a branch manager) and by status.</li>
+  <li>Open an order to see the items, the customer, the totals and the <b>history</b> — the last four
+      moves with who and when.</li>
+  <li><b>Advance status</b> works exactly like the Telegram button, and fans out the same way: the
+      customer’s phone is notified and the Telegram card updates.</li>
+  <li><b>Cancel</b> is available while the order is <i>confirmed</i>; it returns points (and wallet
+      money, if the order had been paid from the wallet) in the same operation.</li>
+</ul>
+
+<h3>4.4 Customers</h3>
+<p>The list is limited to the branches you are responsible for. Open a customer to see their orders,
+points and wallet. There is no “edit customer” — a customer changes their own details.</p>
+
+<h3>4.5 Items (menu)</h3>
+<ol>
+  <li><b>New item</b>: name and description in English and Khmer, category, price, optional printed
+      code and photo.</li>
+  <li>Photos: PNG, JPEG or WebP up to 4 MB. The file is checked by its actual bytes, not its
+      extension, so a renamed PDF is refused.</li>
+  <li>Saving a price takes effect on every screen immediately — the cart is re-priced by the server,
+      so a customer cannot pay yesterday’s price.</li>
+</ol>
+
+<h3>4.6 Categories</h3>
+<p>Add, rename and reorder categories. A category can only be deleted when it holds no dishes; the
+customer menu only offers pills for categories that contain at least one dish.</p>
+
+<h3>4.7 Branches</h3>
+<table>
+  <tr><th style="width:38mm">Field</th><th>Notes</th></tr>
+  <tr><td><b>Name / Khmer name</b></td><td>Shown on the site and in the app.</td></tr>
+  <tr><td><b>Order code</b></td><td>2–6 letters or digits. This becomes the prefix of every order
+      number the branch issues (<code>BKK1-…</code>). Must be unique; changing it affects only future
+      orders.</td></tr>
+  <tr><td><b>Telegram group</b></td><td>The group this branch’s cards go to. The panel checks with
+      Telegram before saving, so a wrong id is refused, and flags <b>BOT MISSING</b> when the bot has
+      not been added to the group.</td></tr>
+  <tr><td><b>Hours</b></td><td>Opening, last order and closing time. These drive the “closed now”
+      labels and the checkout refusal.</td></tr>
+  <tr><td><b>Pin</b></td><td>Latitude and longitude for the map. Both or neither.</td></tr>
+  <tr><td><b>Default branch</b></td><td>Pre-selected at checkout when nothing else is chosen.</td></tr>
+</table>
+
+<h3>4.8 Art (decorations) and Slider (hero)</h3>
+<ul>
+  <li><b>Art</b> holds the seasonal motifs. Each event has a motif, a page, placements (corners, logo,
+      footer), an intensity and a date window. An event with no dates is always on — give it dates
+      unless that is what you want.</li>
+  <li><b>Slider</b> holds the home-page slides. Drag to reorder; the whole visible list is saved
+      together, and a list that leaves one slide out is refused.</li>
+</ul>
+
+<h3>4.9 Staff</h3>
+<p>Create a person with a phone number, a role and the branches they may see. <b>Reset link</b>
+produces a one-time link valid for an hour; sending it again retires the previous one. Anything a
+person changes about themselves (name, password) signs their other sessions out on the next request.</p>
+
+<h3>4.10 Activity</h3>
+<p>Every change to the menu, a branch, a slide, a decoration or a staff account is recorded here with a
+human diff — for example <i>Price $6.50 → $6.60</i> — plus who did it and when. Passwords are never
+recorded.</p>
+</section>
+
+<!-- ============================== PART 5 ============================== -->
+<section class="part">
+<h2 class="part-title"><small>Part 5</small>Quick reference</h2>
+
+<h3>5.1 Money and points</h3>
+<table>
+  <tr><th>Rule</th><th>Value</th></tr>
+  <tr><td>Tax</td><td>8% of the subtotal, rounded to the cent</td></tr>
+  <tr><td>Delivery fee</td><td>$2.00, delivery orders only</td></tr>
+  <tr><td>Pickup fee</td><td>None</td></tr>
+  <tr><td>Payment</td><td>Cash on delivery or at collection — nothing is charged online</td></tr>
+  <tr><td>Points earned</td><td>1 per whole dollar of the <b>total</b>, rounded down, credited when
+      the order is placed</td></tr>
+  <tr><td>Points reversed</td><td>Automatically when an order is cancelled</td></tr>
+  <tr><td>Rewards</td><td>50 points (Free Edamame) up to 250 points ($5 off a Family Set)</td></tr>
+</table>
+
+<h4>Worked example — one dish at $10.90</h4>
+<table>
+  <tr><th>Mode</th><th>Subtotal</th><th>Delivery</th><th>Tax 8%</th><th>Total</th><th>Points</th></tr>
+  <tr><td>Delivery</td><td>$10.90</td><td>$2.00</td><td>$0.87</td><td><b>$13.77</b></td><td>13</td></tr>
+  <tr><td>Pickup</td><td>$10.90</td><td>—</td><td>$0.87</td><td><b>$11.77</b></td><td>11</td></tr>
+</table>
+
+<h3>5.2 Order numbers</h3>
+<p><code>BKK1-261207-003</code> = <b>branch code</b> · <b>yy mm dd in Phnom Penh</b> · <b>that
+branch’s running number for the day</b>. Each branch counts its own day from 001, so two branches can
+both have a 003.</p>
+
+<h3>5.3 Opening hours</h3>
+<table>
+  <tr><td style="width:40mm"><b>All branches</b></td>
+      <td>Open 11:00 · last order 21:30 · close 22:00</td></tr>
+</table>
+
+<h3>5.4 Statuses, in customer words</h3>
+<figure class="fig-wide">
+  <img src="img/fig-statuses.svg" alt="Order statuses">
+  <figcaption>Figure 2 — the statuses a customer sees, in order.</figcaption>
+</figure>
+<table>
+  <tr><th style="width:38mm">Status</th><th>Customer sees</th><th>Can still cancel?</th></tr>
+  <tr><td>CONFIRMED</td><td>Order confirmed</td><td><b>Yes</b></td></tr>
+  <tr><td>PREPARING</td><td>In the kitchen</td><td>No</td></tr>
+  <tr><td>READY</td><td>Ready for pickup / Packed</td><td>No</td></tr>
+  <tr><td>DELIVERING</td><td>On the way</td><td>No</td></tr>
+  <tr><td>COMPLETED</td><td>Collected / Delivered</td><td>No</td></tr>
+  <tr><td>CANCELLED</td><td>Cancelled</td><td>—</td></tr>
+</table>
+
+<h3>5.5 Where to change what</h3>
+<table>
+  <tr><th style="width:52mm">I want to…</th><th>Where</th></tr>
+  <tr><td>Change a price or a dish</td><td>Staff panel → Items</td></tr>
+  <tr><td>Add a new category</td><td>Staff panel → Categories</td></tr>
+  <tr><td>Point a branch at a different Telegram group</td><td>Staff panel → Branches → Telegram group</td></tr>
+  <tr><td>Change opening hours</td><td>Staff panel → Branches → Hours</td></tr>
+  <tr><td>Give a manager their own login</td><td>Staff panel → Staff → New (owner only)</td></tr>
+  <tr><td>See who changed something</td><td>Staff panel → Activity</td></tr>
+  <tr><td>Turn off seasonal decorations</td><td>Staff panel → Art, or the footer switch for one browser</td></tr>
+</table>
+</section>
+
+<!-- ============================== PART 6 ============================== -->
+<section class="part">
+<h2 class="part-title"><small>Part 6</small>Troubleshooting</h2>
+
+<table>
+  <tr><th style="width:56mm">What you see</th><th>What it means and what to do</th></tr>
+  <tr><td>“Cannot reach the kitchen” in the app, or an empty menu on the website</td>
+      <td>The device has no connection, or the service is restarting. Check another site; try again in
+      a moment. The menu comes from the server — it is never a stale copy.</td></tr>
+  <tr><td>“That sign-in link expired”</td>
+      <td>The Telegram link is valid for five minutes and once only. Press <b>Continue with Telegram</b>
+      again.</td></tr>
+  <tr><td>“Continue with Telegram” does nothing</td>
+      <td>The browser blocked the pop-up, or Telegram is not installed on that device. Allow pop-ups
+      for the site, or sign in from the phone.</td></tr>
+  <tr><td>The branch says <i>“closed now”</i> and checkout refuses</td>
+      <td>Orders are taken 11:00–21:30. The label refreshes on page load — reload if it is just after
+      11:00.</td></tr>
+  <tr><td>An order never appeared in the branch group</td>
+      <td>Staff panel → Branches: the branch has no <b>Telegram group</b>, or the row shows
+      <b>BOT MISSING</b> (the bot was not added to that group). Fix it there; the next order will
+      arrive.</td></tr>
+  <tr><td>The buttons in a group do nothing</td>
+      <td>That card belongs to another branch. Press the button in the group that received it.</td></tr>
+  <tr><td>Points look wrong</td>
+      <td>Points are credited when the order is <i>placed</i>, not when it is delivered, and are
+      removed if the order is cancelled. 1 point per whole dollar of the total.</td></tr>
+  <tr><td>“Too late to cancel”</td>
+      <td>The kitchen already pressed <b>Start preparing</b>. Only <i>Order confirmed</i> orders can
+      be cancelled.</td></tr>
+  <tr><td>A staff member cannot sign in</td>
+      <td>Five wrong passwords locks that number for 15 minutes. The owner can issue a fresh
+      <b>Reset link</b> from Staff.</td></tr>
+  <tr><td>A tab is missing in the panel</td>
+      <td>Your account is limited to a branch, so the site-wide tabs are hidden. That is the role
+      working as designed.</td></tr>
+</table>
+
+<h3>Who to contact</h3>
+<p>KAKNNEA · House 308, Grand Boulevard, Borey Chip Mong Park Land 598, Sangkat Chrang Chamreh Pir,
+Phnom Penh 12000 · <b>kaknnea@gmail.com</b> · <b>+855 16 264 343</b></p>
+
+<p class="small" style="margin-top:10mm; border-top:1px solid #ece6e9; padding-top:3mm">
+Sushi Chef Cambodia — User Guide, version 1.0, 7 December 2026. Describes the system as deployed at
+<span class="url">sushichef.kaknnea.com</span>. Features that are planned but not enabled in this
+release are described as such in the text.</p>
+</section>
+
+</body>
+</html>
