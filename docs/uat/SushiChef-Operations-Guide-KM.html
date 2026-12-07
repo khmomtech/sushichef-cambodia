@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<title>មគ្គុទ្ទេសក៍ប្រតិបត្តិការ — Sushi Chef Cambodia</title>
+<style>
+  @page { size: A4; margin: 15mm 14mm 13mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: #23201f; background: #fff;
+    font-family: "Khmer Sangam MN", "Noto Sans Khmer", "Khmer OS Battambang",
+                 -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 11pt; line-height: 1.75;
+  }
+  h1, h2, h3 { font-family: inherit; color: #7A345E; margin: 0; line-height: 1.5; }
+  p { margin: 0 0 6px; }
+  ul, ol { margin: 4px 0 8px; padding-left: 22px; }
+  li { margin: 3px 0; }
+  .en { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, sans-serif;
+        font-size: 9pt; color: #6d6663; line-height: 1.45; margin-top: 2px; }
+  .en-inline { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 9.5pt;
+               color: #4a3a44; }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: .92em;
+         background: #f6f2f4; padding: .5px 4px; border-radius: 3px; }
+
+  .cover { page-break-after: always; padding-top: 22mm; }
+  .bar { width: 58mm; height: 9px; background: #7A345E; }
+  .cover h1 { font-size: 26pt; margin: 16mm 0 4mm; color: #1F1F1F; }
+  .cover .brand { font: 700 30pt/1.1 Georgia, serif; color: #7A345E; margin-top: 10mm; }
+  .cover .sub { font-size: 12pt; color: #4a3a44; }
+  .cover .meta { margin-top: 30mm; font-size: 9.5pt; color: #6d6663;
+                 border-top: 1px solid #e2dadf; padding-top: 5mm; }
+
+  h2 { font-size: 15pt; margin: 8mm 0 3mm; padding-bottom: 2mm;
+       border-bottom: 2px solid #7A345E; page-break-after: avoid; }
+  h2 .n { display: inline-block; min-width: 9mm; color: #b9a3b0; }
+  h3 { font-size: 12pt; margin: 5mm 0 1.5mm; page-break-after: avoid; }
+
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 10pt; }
+  th, td { text-align: left; padding: 1.8mm 2.5mm; border-bottom: 1px solid #ece6e9;
+           vertical-align: top; }
+  th { background: #f7f2f5; font-weight: 600; color: #4a3a44; }
+  tr { page-break-inside: avoid; }
+
+  .box { border-left: 3px solid #7A345E; background: #faf6f8; padding: 2.5mm 3.5mm;
+         margin: 3mm 0; page-break-inside: avoid; }
+  .box--warn { border-left-color: #b3441e; background: #fdf6f3; }
+  .steps li { margin: 4px 0; }
+  .page-break { page-break-before: always; }
+  .two { column-count: 2; column-gap: 8mm; }
+  .two p, .two li { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ===================== COVER ===================== -->
+<section class="cover">
+  <div class="bar"></div>
+  <div class="brand">SUSHI CHEF</div>
+  <h1>មគ្គុទ្ទេសក៍ប្រតិបត្តិការ</h1>
+  <p class="sub">ការបញ្ជាទិញ · ផ្ទះបាយ · ផ្ទាំងគ្រប់គ្រង</p>
+  <p class="en">Operations guide — ordering, kitchen and admin panel. Written for staff, not for developers.</p>
+  <div class="meta">
+    កំណែ 1.0 · 7 ធ្នូ 2026 &nbsp;|&nbsp; Version 1.0 · 7 December 2026<br>
+    គេហទំព័រ / website: <span class="en-inline">sushichef.kaknnea.com</span><br>
+    ផ្ទាំងគ្រប់គ្រង / panel: <span class="en-inline">sushichef.kaknnea.com/admin</span>
+  </div>
+</section>
+
+<!-- ===================== 1 ===================== -->
+<h2><span class="n">1.</span>ប្រព័ន្ធមានបួនផ្នែក</h2>
+<p class="en">Four places, one menu, one set of orders.</p>
+<table>
+  <tr><th style="width:34mm">ផ្នែក</th><th>អ្នកប្រើ</th><th>ធ្វើអ្វី</th></tr>
+  <tr><td><b>គេហទំព័រ</b><br><span class="en-inline">website</span></td>
+      <td>អតិថិជន</td><td>មើលម៉ឺនុយ និងបញ្ជាទិញតាមកុំព្យូទ័រ</td></tr>
+  <tr><td><b>កម្មវិធី Android</b><br><span class="en-inline">app</span></td>
+      <td>អតិថិជន</td><td>បញ្ជាទិញតាមទូរស័ព្ទ និងទទួលការជូនដំណឹង</td></tr>
+  <tr><td><b>Telegram</b></td><td>ផ្ទះបាយ / សាខា</td>
+      <td>ទទួលកាតការបញ្ជាទិញ និងចុចបញ្ជូនទៅជំហានបន្ទាប់</td></tr>
+  <tr><td><b>ផ្ទាំងគ្រប់គ្រង</b><br><span class="en-inline">admin panel</span></td>
+      <td>អ្នកគ្រប់គ្រង</td><td>តម្លៃ មុខម្ហូប សាខា បុគ្គលិក និងរបាយការណ៍</td></tr>
+</table>
+<div class="box">
+  <b>សាខាមួយ = ក្រុម Telegram មួយ។</b> ការបញ្ជាទិញរបស់ BKK1 ចូលតែក្រុម BKK1។
+  ម្ចាស់ហាងទទួលឃើញគ្រប់សាខា។
+  <p class="en">One branch = one Telegram group. Order cards go to that branch only; the owners see every branch.</p>
+</div>
+
+<!-- ===================== 2 ===================== -->
+<h2><span class="n">2.</span>ម៉ោងបើកហាង និងពេលទទួលការបញ្ជាទិញ</h2>
+<p class="en">Opening hours are enforced by the system, not by memory.</p>
+<table>
+  <tr><td style="width:52mm"><b>បើក</b> / opens</td><td>08:00</td></tr>
+  <tr><td><b>ការបញ្ជាទិញចុងក្រោយ</b> / last order</td>
+      <td>21:30 &nbsp;(Toul Kok : 22:00)</td></tr>
+  <tr><td><b>បិទ</b> / closes</td><td>22:00</td></tr>
+</table>
+<p>ក្រៅម៉ោងនេះ អតិថិជននឹងឃើញ <b>“closed now”</b> ហើយប្រព័ន្ធមិនទទួលការបញ្ជាទិញទេ។</p>
+<p class="en">Outside these hours checkout is refused on purpose. The menu can still be browsed.</p>
+<div class="box box--warn">
+  <b>កុំប្តូរម៉ោងដោយខ្លួនឯង</b> បើមិនបានព្រមព្រៀងពីម្ចាស់ហាង — វាប៉ះពាល់ដល់អតិថិជនទាំងអស់។
+  <p class="en">Changing hours affects every customer; that is an owner decision in <b>Branches → Hours</b>.</p>
+</div>
+
+<!-- ===================== 3 ===================== -->
+<h2><span class="n">3.</span>អតិថិជនបញ្ជាទិញ — ប្រាំជំហាន</h2>
+<p class="en">What the customer does. Staff should be able to explain these five steps.</p>
+<ol class="steps">
+  <li><b>Menu</b> → ជ្រើសម្ហូប → <b>Add to cart</b> <span class="en-inline">(ដាក់ក្នុងកន្ត្រក)</span></li>
+  <li><b>Continue with Telegram</b> → ចុច <b>Start</b> ក្នុង Telegram <span class="en-inline">(មិនមានលេខកូដ SMS, មិនមានពាក្យសម្ងាត់)</span></li>
+  <li><b>Checkout</b> → ជ្រើស <b>Delivery</b> <span class="en-inline">(ដឹក)</span> ឬ <b>Pickup</b> <span class="en-inline">(មកយក)</span></li>
+  <li>បំពេញ <b>Full name</b>, <b>Phone</b>, និង <b>Delivery address</b> <span class="en-inline">(បើ Delivery)</span></li>
+  <li>ចុច <b>Place order</b> → ទទួលបានលេខកូដ ដូចជា <code>BKK1-261207-001</code></li>
+</ol>
+
+<h3>តម្លៃ និងការបង់ប្រាក់</h3>
+<table>
+  <tr><th>ចំណុច</th><th>តម្លៃ</th></tr>
+  <tr><td>ពន្ធ / tax</td><td>8% នៃតម្លៃមុខម្ហូប</td></tr>
+  <tr><td>ថ្លៃដឹក / delivery</td><td>$2.00 (តែ Delivery)</td></tr>
+  <tr><td>មកយកដោយខ្លួនឯង / pickup</td><td>ឥតគិតថ្លៃ</td></tr>
+  <tr><td>ការបង់ប្រាក់</td><td>សាច់ប្រាក់ពេលទទួល — គ្មានការកាត់លុយតាមអនឡាញ</td></tr>
+  <tr><td>ពិន្ទុ Sushi Club</td><td>1 ពិន្ទុ ក្នុង 1 ដុល្លារនៃតម្លៃសរុប (បង្គត់ចុះ)</td></tr>
+</table>
+<p class="en">Example: one $10.90 dish → delivery $13.77 (13 points), pickup $11.77 (11 points).</p>
+<div class="box">
+  <b>លេខកូដបញ្ជាទិញ</b> — <code>BKK1-261207-001</code> មានន័យថា: សាខា <b>BKK1</b> · ថ្ងៃ <b>26 ធ្នូ 2026</b> · លេខរៀង <b>ទី1</b> នៃថ្ងៃនោះ។
+  <p class="en">Branch · date (yy mm dd) · that branch's running number for the day.</p>
+</div>
+
+<!-- ===================== 4 ===================== -->
+<h2 class="page-break"><span class="n">4.</span>ផ្ទះបាយ — ការងារប្រចាំថ្ងៃនៅលើ Telegram</h2>
+<p class="en">The kitchen's whole job is one card and one button at a time.</p>
+
+<h3>4.1 កាតការបញ្ជាទិញបង្ហាញអ្វី</h3>
+<ul>
+  <li>លេខកូដ · Delivery/Pickup · តម្លៃសរុប</li>
+  <li>មុខម្ហូប និងចំនួន</li>
+  <li>👤 ឈ្មោះ និងលេខទូរស័ព្ទអតិថិជន</li>
+  <li>🏪 សាខា</li>
+  <li>📍 អាសយដ្ឋាន <span class="en-inline">(តែ Delivery)</span></li>
+</ul>
+
+<h3>4.2 ប៊ូតុង — ចុចតាមលំដាប់</h3>
+<table>
+  <tr><th style="width:56mm">ប៊ូតុង</th><th>អតិថិជនឃើញ</th></tr>
+  <tr><td><b>🍳 Start preparing</b><br><span class="en">start cooking</span></td><td>កំពុងធ្វើ / In the kitchen</td></tr>
+  <tr><td><b>📦 Packed</b> · <b>✅ Ready for pickup</b></td><td>រួចរាល់ / Packed</td></tr>
+  <tr><td><b>🛵 Out for delivery</b> <span class="en-inline">(Delivery)</span></td><td>កំពុងដឹក / On the way</td></tr>
+  <tr><td><b>🏁 Complete</b></td><td>បានបញ្ចប់ / Delivered · Collected</td></tr>
+</table>
+<p>ចុចប៊ូតុងតែម្តង — កាតដដែលនឹងផ្លាស់ប្តូរ <span class="en-inline">(មិនបង្កើតកាតថ្មី)</span>។</p>
+
+<div class="box box--warn">
+  <b>ចំណាំសំខាន់:</b> ពេលចុច <b>🍳 Start preparing</b> រួចហើយ ការបញ្ជាទិញ<b>មិនអាចលុបបានទេ</b> —
+  ម្ហូបកំពុងធ្វើហើយ។
+  <p class="en">Once you press Start preparing, nobody can cancel that order — not the customer, not the owner.</p>
+</div>
+
+<h3>4.3 បញ្ជាពីរដែលមានប្រយោជន៍</h3>
+<ul>
+  <li><code>/whoami</code> — បង្ហាញថាក្រុមនេះជាសាខាណា <span class="en-inline">(which branch this group is)</span></li>
+  <li><code>/orders</code> — ការបញ្ជាទិញដែលកំពុងបើក របស់សាខានេះតែម្តង</li>
+</ul>
+<p class="en">You cannot move another branch's order: pressing a button in the wrong group is refused, and ordinary chat in the group gets no bot reply.</p>
+
+<!-- ===================== 5 ===================== -->
+<h2><span class="n">5.</span>ការលុបការបញ្ជាទិញ</h2>
+<p class="en">Cancelling is allowed only before the kitchen starts. Everyone gets the same rule.</p>
+<table>
+  <tr><th style="width:44mm">អ្នកលុប</th><th>ធ្វើយ៉ាងណា</th></tr>
+  <tr><td><b>អតិថិជន</b></td><td>ក្នុងកម្មវិធី <b>Orders → Cancel order</b> — បានតែនៅពេល
+      <i>Order confirmed</i></td></tr>
+  <tr><td><b>អ្នកគ្រប់គ្រង</b></td><td><b>Orders → Cancel</b> ក្នុងផ្ទាំងគ្រប់គ្រង</td></tr>
+</table>
+<p>ពេលលុប ពិន្ទុដែលបានបន្ថែមនឹង<b>ដកវិញស្វ័យប្រវត្តិ</b>។ បើអតិថិជនឃើញ <b>“Too late to cancel”</b>
+មានន័យថាផ្ទះបាយចុច <b>Start preparing</b> រួចហើយ។</p>
+<p class="en">Points come back automatically. “Too late to cancel” means the kitchen already started.</p>
+
+<!-- ===================== 6 ===================== -->
+<h2><span class="n">6.</span>ប្តូរតម្លៃ · បន្ថែមម្ហូប · បន្ថែមរូបភាព</h2>
+<p class="en">Owner work in the panel. A saved price is live on every screen immediately.</p>
+<ol class="steps">
+  <li><b>Items</b> → ជ្រើសម្ហូប → ប្តូរ <b>Price</b> → <b>Save</b></li>
+  <li><b>New item</b> → ឈ្មោះអង់គ្លេស និងខ្មែរ, តម្លៃ, ប្រភេទ <span class="en-inline">(Category)</span></li>
+  <li>រូបភាព: PNG ឬ JPG ទំហំមិនលើស <b>4 MB</b></li>
+  <li><b>Categories</b> → បន្ថែម ឬប្តូរឈ្មោះប្រភេទ</li>
+</ol>
+<div class="box">
+  បើសាខាណាមួយមិនទទួលកាត សូមពិនិត្យ <b>Branches → Telegram group</b>:
+  បើឃើញសរសេរ <b>BOT MISSING</b> មានន័យថាបូតមិនត្រូវបានបន្ថែមក្នុងក្រុមនោះទេ។
+  <p class="en">If a branch gets no cards, check Branches → Telegram group. “BOT MISSING” means the bot is not in that group.</p>
+</div>
+
+<!-- ===================== 7 ===================== -->
+<h2><span class="n">7.</span>ពិន្ទុ Sushi Club និងរង្វាន់</h2>
+<ul>
+  <li>បន្ថែមពិន្ទុ<b>ពេលអតិថិជនបញ្ជាទិញ</b> <span class="en-inline">(មិនមែនពេលដឹកជូន)</span></li>
+  <li>1 ពិន្ទុ = 1 ដុល្លារនៃតម្លៃសរុប បង្គត់ចុះ</li>
+  <li>រង្វាន់ 50 ដល់ 250 ពិន្ទុ — អតិថិជនចុច <b>Redeem</b> ហើយបង្ហាញលេខកូដនៅកៅនព័រ</li>
+  <li>បើលុបការបញ្ជាទិញ ពិន្ទុត្រូវដកវិញ</li>
+</ul>
+
+<!-- ===================== 8 ===================== -->
+<h2><span class="n">8.</span>បញ្ហាញឹកញាប់</h2>
+<table>
+  <tr><th style="width:62mm">អ្វីដែលឃើញ</th><th>ដោះស្រាយ</th></tr>
+  <tr><td>មិនឃើញកាតក្នុងក្រុម</td>
+      <td>ពិនិត្យ <b>Branches → Telegram group</b> និង <b>BOT MISSING</b></td></tr>
+  <tr><td>ចុចប៊ូតុងមិនដើរ</td><td>កាតនោះជារបស់សាខាផ្សេង</td></tr>
+  <tr><td>“closed now”</td><td>ក្រៅម៉ោង 08:00–22:00 (ចុងក្រោយ 21:30)</td></tr>
+  <tr><td>ចូលផ្ទាំងគ្រប់គ្រងមិនបាន</td><td>លេខសម្ងាត់ខុស 5 ដង = ចាក់សោ 15 នាទី។ ម្ចាស់ហាងអាចផ្តល់ <b>Reset link</b></td></tr>
+  <tr><td>ពិន្ទុខុស</td><td>ពិន្ទុបន្ថែមពេលបញ្ជាទិញ — បើលុប វាដកវិញ</td></tr>
+  <tr><td>អតិថិជនបញ្ជាទិញមិនបាន</td><td>ត្រូវចូលដោយ Telegram សិន (គ្មាន SMS)</td></tr>
+</table>
+
+<!-- ===================== 9 ===================== -->
+<h2><span class="n">9.</span>លេខទំនាក់ទំនង</h2>
+<p>KAKNNEA · <b>+855 16 264 343</b> · <b>kaknnea@gmail.com</b></p>
+<p class="en">Sushi Chef Cambodia — Operations guide, version 1.0, 7 December 2026.
+An English edition with more detail is the separate User Guide.</p>
+
+</body>
+</html>
