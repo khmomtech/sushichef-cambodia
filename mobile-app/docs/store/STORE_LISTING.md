@@ -56,7 +56,7 @@ OUR BRANCHES
 • Boeng Kok — Khalandale Mall
 • BKK1 — #39, Street 352
 • Toul Tompoung — #28EO, Street 460
-All open 11:00–22:00. Last order is 21:30 (22:00 at Toul Kok).
+All open 08:00–22:00. Last order is 21:30 (22:00 at Toul Kok).
 
 HOW SIGN-IN WORKS
 Ordering needs a verified phone number. We send a six-digit code by SMS, or you
@@ -134,7 +134,7 @@ reviewer cannot do, so this build also accepts one dedicated review number:
 
 ### Two things the reviewer must know
 
-- **Orders are only accepted 11:00–21:30 (Phnom Penh).** Outside those hours
+- **Orders are only accepted 08:00–21:30 (Phnom Penh).** Outside those hours
   checkout answers "this branch is closed" on purpose — a restaurant taking no
   orders after the kitchen closes. The menu, cart and account are fully usable
   at any hour; only the final *Place order* is gated.

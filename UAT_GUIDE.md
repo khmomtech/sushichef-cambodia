@@ -23,9 +23,9 @@ every numbered expectation holds.
 | Android app | release build with `API_BASE=https://sushichef.kaknnea.com` | Customer |
 | Staff Telegram | one group per branch (BKK1, Boeng Kok, Toul Kok, Toul Tompoung) | Branch staff |
 
-**Opening hours are part of the test.** Branches open 11:00, close 22:00, last
+**Opening hours are part of the test.** Branches open 08:00, close 22:00, last
 order 21:30. Outside those times checkout answers `store_closed` and the branch
-dropdown says “closed now”. Plan most cases for 11:00–21:30, and run **C-08**
+dropdown says “closed now”. Plan most cases for 08:00–21:30, and run **C-08**
 deliberately outside it.
 
 ### Accounts
@@ -214,7 +214,7 @@ stays `In the kitchen`.
 - Result: ____________
 
 ### C-08 Outside opening hours
-1. After 22:00 (or before 11:00), fill a cart and press **Place order**.
+1. After 22:00 (or before 08:00), fill a cart and press **Place order**.
 **Expect:** an inline alert saying the branch is closed — not a silent failure —
 and no order is created. Branch dropdown labels read “closed now”.
 - Result: ____________
@@ -401,7 +401,7 @@ re-reads instead of showing a stale status.
 | Branch map has no pins | `Store.lat/lng` are not set yet | to do |
 | Branch names show in English in the Khmer UI | `Store.nameKm/addressKm` are not filled in | to do |
 | No rate limiting on public endpoints | only the per-phone OTP throttle and 5 login attempts / 15 min | accepted for launch |
-| “Closed now” labels need a reload after 11:00 | labels are fetched on page load | cosmetic |
+| “Closed now” labels need a reload after 08:00 | labels are fetched on page load | cosmetic |
 
 ---
 
