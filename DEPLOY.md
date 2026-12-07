@@ -121,6 +121,18 @@ ALERT_CHATS=246575332 HEALTH_TEST=1 /opt/sushichef/deploy/healthcheck.sh  # one 
 crontab -e   # */5 * * * * /opt/sushichef/deploy/healthcheck.sh >> /var/log/sushichef-health.log 2>&1
 ```
 
+Close-of-day summary: `backend/scripts/daily-summary.ts` posts the day's revenue,
+order count, split by mode and branch, the best-selling dish and any order left
+un-completed, to `TELEGRAM_CHAT_IDS`. Revenue counts every order that was not
+cancelled, whatever its status — an order placed at 21:29 is still money. Run it
+by hand any time:
+
+```bash
+cd /opt/sushichef && docker compose -f docker-compose.yml -f deploy/docker-compose.vps.yml \
+  run --rm -v /opt/sushichef/backend/scripts:/app/scripts:ro api npx tsx scripts/daily-summary.ts
+# cron: 15 22 * * * (same command) >> /var/log/sushichef-summary.log 2>&1
+```
+
 ## Nightly backup (add to the host's crontab)
 
 ```bash
