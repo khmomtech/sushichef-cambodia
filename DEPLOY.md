@@ -108,6 +108,19 @@ Two nginx traps already paid for here:
 Backups: `deploy/backup.sh` (MySQL dump + uploads volume, 30-day retention),
 cron `15 3 * * *`, output in `/var/log/sushichef-backup.log`.
 
+Monitoring: `deploy/healthcheck.sh` runs every 5 minutes, fetching the public
+`/health` through nginx and TLS — the same path a customer uses. It messages the
+staff chats when the answer fails **or when the body is not the API's own JSON**
+(a proxy serving the SPA's `index.html` with 200 is the failure mode a plain
+status check misses), and messages again when the site recovers. Alerts repeat at
+most every 30 minutes; a quiet log means nothing is wrong.
+
+```bash
+install -m 755 deploy/healthcheck.sh /opt/sushichef/deploy/healthcheck.sh
+ALERT_CHATS=246575332 HEALTH_TEST=1 /opt/sushichef/deploy/healthcheck.sh  # one test message
+crontab -e   # */5 * * * * /opt/sushichef/deploy/healthcheck.sh >> /var/log/sushichef-health.log 2>&1
+```
+
 ## Nightly backup (add to the host's crontab)
 
 ```bash
