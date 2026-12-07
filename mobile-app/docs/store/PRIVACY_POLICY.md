@@ -16,10 +16,12 @@ Phnom Penh, Cambodia. Contact: kaknnea@gmail.com.
 
 **What we collect**
 
-- **Phone number** — required to create an account. We send a one-time code by
-  SMS; we do not use passwords.
+- **Phone number** — optional. You can add it to your profile so we can reach
+  you about an order. Sign-in is by Telegram, not by SMS, and there is no
+  password.
 - **Name** — optional, used on your account and to greet you.
-- **Delivery address** — only when you place a delivery order.
+- **Delivery address** — only when you place a delivery order, and it stays
+  with that order's record.
 - **Order details** — what you ordered, the branch, the amount, and the status
   history. Kept so you can see your orders and so we can run the Sushi Club
   points programme.
@@ -54,9 +56,14 @@ transfers rely on their standard contractual terms.
 **How long we keep it**
 
 Orders and wallet/points history are kept while your account exists, because
-they are our sales records. When you delete your account, we remove your name,
-phone number, sign-in identifiers and notification tokens immediately; order
-records stay on file with the personal details removed.
+they are our sales records. When you delete your account we immediately remove
+your name, phone number, sign-in identifiers and notification tokens, and your
+points and balance.
+
+The order records themselves are kept for **10 years**, as Cambodian accounting
+and tax rules require. A past order keeps the name and phone number that were
+used to deliver it, because it is the record of a sale; nothing else about you
+is kept.
 
 **Your choices**
 
@@ -71,8 +78,9 @@ accounts for children.
 
 **Security**
 
-All traffic between the app and our servers uses HTTPS. Account access is
-protected by a one-time code sent to your phone.
+All traffic between the app and our servers uses HTTPS. Sign-in uses Telegram
+confirmation or a one-time code sent to your phone; there are no passwords to
+leak, and notifications are delivered through Google Firebase Cloud Messaging.
 
 **Changes**
 
@@ -97,9 +105,14 @@ page:
 
 You can delete your account inside the app: open **Account**, scroll to *Close
 your account*, and confirm. Your name, phone number, sign-in identifiers and
-notification tokens are removed immediately and you are signed out. Order
-records are kept with the personal details removed, because they are our sales
-records.
+notification tokens are removed immediately, your points and balance are
+cleared, and you are signed out. Order records are kept for 10 years as our
+sales records; a past order keeps the name and phone used to deliver it, and is
+no longer linked to any account.
 
 If you cannot open the app, email **kaknnea@gmail.com** from any address with
-the phone number you used, and we will delete the account within 30 days.
+the phone number (or Telegram name) you used, and we will delete the account
+within 30 days.
+
+The live page is `frontend` route `/account-deletion`, served at
+https://sushichef.kaknnea.com/account-deletion — use that URL in the Play Console.
