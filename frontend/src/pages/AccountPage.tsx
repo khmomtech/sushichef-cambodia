@@ -36,7 +36,7 @@ export function AccountPage(){
   const navigate=useNavigate();
   const [params]=useSearchParams();
   const next=params.get('next')||'/orders';
-  const {token,user,ready,available,requestCode,signIn,signInWithTelegram,refreshUser,signOut}=useAuth();
+  const {token,user,ready,available,methodsReady,requestCode,signIn,signInWithTelegram,refreshUser,signOut}=useAuth();
   const cart=useCart();
   const navigateTo=useNavigate();
 
@@ -120,9 +120,15 @@ export function AccountPage(){
     return <div className="account"><div className="container account__gate">
       <span className="eyebrow">{t('accountEyebrow')}</span>
       <h1>{t('signInTitle')}</h1>
-      <p>{t('signInIntro')}</p>
+      <p>{available.phone?t('signInIntro'):t('signInIntroTelegram')}</p>
 
-      {step===STEPS.phone?<form className="account__form" onSubmit={async e=>{
+      {/* The phone form is only rendered when the API says it can actually send a
+          code. Production has no SMS provider, and a "Send code" button that
+          answers otp_unavailable is worse than no button at all. */}
+      {!methodsReady
+        ? <p className="account__muted">{t('loadingMoment')}</p>
+        : <>
+      {available.phone?(step===STEPS.phone?<form className="account__form" onSubmit={async e=>{
         e.preventDefault();
         setBusy(true);setError(null);
         try{
@@ -157,17 +163,22 @@ export function AccountPage(){
         <Input label={t('sixDigitCode')} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="123456"/>
         <Button variant="primary" size="lg" type="submit" disabled={busy||code.length!==6}>{busy?t('checking'):t('signIn')}</Button>
         <button type="button" className="account__link" onClick={()=>{setStep(STEPS.phone);setCode('');setDevCode(null);setError(null);}}>{t('useDifferentNumber')}</button>
-      </form>}
+      </form>):null}
 
-      {step===STEPS.phone&&available.telegram?<>
-        <p className="account__muted account__or">{t('or')}</p>
+      {available.telegram?<>
+        {available.phone?<p className="account__muted account__or">{t('or')}</p>:null}
         <Button variant="outline" size="lg" type="button" fullWidth onClick={signInWithTg} disabled={busy}>
           {busy?t('waitingForTelegram'):t('continueWithTelegram')}
         </Button>
         <p className="account__muted">{t('telegramNoCode')}</p>
       </>:null}
 
+      {!available.phone&&!available.telegram
+        ? <p className="account__error" role="alert">{t('errOtpUnavailable')}</p>
+        : null}
+
       {error?<p className="account__error" role="alert">{error}</p>:null}
+      </>}
     </div></div>;
   }
 

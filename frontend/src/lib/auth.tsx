@@ -21,6 +21,8 @@ type AuthContextValue={
   user:ApiUser|null;
   ready:boolean;
   available:AuthAvailability;
+  /** False until /health has answered: before that, "no method" means "unknown". */
+  methodsReady:boolean;
   requestCode:(phone:string)=>Promise<string|null>;
   signIn:(phone:string,code:string)=>Promise<void>;
   /** Opens Telegram (the caller supplies the window) and waits for the bot. */
@@ -121,7 +123,8 @@ export function AuthProvider({children}:{children:ReactNode}){
 
   // Which buttons to show. Fetched once: the answer only changes on redeploy.
   const [available,setAvailable]=useState<AuthAvailability>({phone:false,telegram:false,google:false,facebook:false,apple:false});
-  useEffect(()=>{let alive=true;authAvailability().then(value=>{if(alive)setAvailable(value);});return()=>{alive=false;};},[]);
+  const [methodsReady,setMethodsReady]=useState(false);
+  useEffect(()=>{let alive=true;authAvailability().then(value=>{if(alive){setAvailable(value);setMethodsReady(true);}});return()=>{alive=false;};},[]);
 
   /** Set by the caller's click handler so a popup blocker cannot eat the tab. */
   const waiting=useRef(false);
@@ -159,7 +162,7 @@ export function AuthProvider({children}:{children:ReactNode}){
     setUser(me);
   },[token]);
 
-  const value=useMemo<AuthContextValue>(()=>({token,user,ready,available,requestCode,signIn,signInWithTelegram,refreshUser,signOut,expireSession}),[token,user,ready,available,requestCode,signIn,signInWithTelegram,refreshUser,signOut,expireSession]);
+  const value=useMemo<AuthContextValue>(()=>({token,user,ready,available,methodsReady,requestCode,signIn,signInWithTelegram,refreshUser,signOut,expireSession}),[token,user,ready,available,methodsReady,requestCode,signIn,signInWithTelegram,refreshUser,signOut,expireSession]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
