@@ -387,9 +387,17 @@ const orderRoutes: FastifyPluginAsync = async (app) => {
 
     // The status flip is claimed inside the transaction (see cancel.ts), so two
     // concurrent cancels cannot both refund: the loser gets count === 0 and
-    // moves no money. The check above is only the friendly early answer.
+    // moves no money. The check above is only the friendly early answer. The
+    // actor rides along so the panel shows "cancelled by <customer>" instead of
+    // an order that went CANCELLED on its own.
     const updated = await db
-      .$transaction((tx) => cancelOrderInTx(tx, order))
+      .$transaction((tx) =>
+        cancelOrderInTx(tx, order, {
+          id: 'customer',
+          name: order.contactName || 'Customer',
+          role: 'CUSTOMER',
+        }),
+      )
       .catch((error: unknown) => {
         if (error instanceof TooLateToCancelError) return null;
         throw error;

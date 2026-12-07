@@ -123,3 +123,21 @@ test('cancelling an order the kitchen already started moves no money', async (t)
     await cleanup([{ userId: user.id, orderId: order.id, storeId }]);
   }
 });
+
+test('a customer cancel records who walked away', async (t) => {
+  if (!(await dbReady())) return t.skip('MySQL not reachable');
+  const { user, order, storeId } = await makeOrder({ status: 'CONFIRMED' });
+  try {
+    await db.$transaction((tx) =>
+      cancelOrderInTx(tx, order, { id: 'customer', name: 'Sok Dara', role: 'CUSTOMER' }),
+    );
+    const events = await db.orderEvent.findMany({ where: { orderId: order.id } });
+    assert.equal(events.length, 1, 'one history row for one cancel');
+    assert.equal(events[0].actorRole, 'CUSTOMER');
+    assert.equal(events[0].actorName, 'Sok Dara');
+    assert.equal(events[0].fromStatus, 'CONFIRMED');
+    assert.equal(events[0].toStatus, 'CANCELLED');
+  } finally {
+    await cleanup([{ userId: user.id, orderId: order.id, storeId }]);
+  }
+});

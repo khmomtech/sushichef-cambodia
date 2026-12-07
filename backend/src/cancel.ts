@@ -34,14 +34,42 @@ type CancellableOrder = {
   paidWithBalance: boolean;
 };
 
+/**
+ * Who pressed cancel. The panel writes its own event from the signed-in
+ * principal; the customer route passes this so a self-service cancel is not a
+ * blank line in the kitchen's history — an order that quietly reads CANCELLED
+ * with no author looks like a database glitch, and the kitchen still needs to
+ * know the customer walked away before it starts cooking.
+ */
+export type CancelActor = { id: string; name: string; role: string };
+
 /** Cancels one order inside an existing transaction and returns it, fully loaded. */
-export async function cancelOrderInTx(tx: Prisma.TransactionClient, order: CancellableOrder) {
+export async function cancelOrderInTx(
+  tx: Prisma.TransactionClient,
+  order: CancellableOrder,
+  actor?: CancelActor,
+) {
   const claim = await tx.order.updateMany({
     where: { id: order.id, status: { in: CANCELLABLE } },
     data: { status: 'CANCELLED' },
   });
   // Lost the race (or the check outside the transaction was stale): no refund.
   if (claim.count === 0) throw new TooLateToCancelError();
+
+  // Same transaction as the status flip, so the trail can never disagree with
+  // the order. CANCELLABLE holds only CONFIRMED, so that is the `from` status.
+  if (actor) {
+    await tx.orderEvent.create({
+      data: {
+        orderId: order.id,
+        actorId: actor.id,
+        actorName: actor.name.slice(0, 80),
+        actorRole: actor.role.slice(0, 10),
+        fromStatus: CANCELLABLE[0],
+        toStatus: 'CANCELLED',
+      },
+    });
+  }
 
   if (order.paidWithBalance) {
     await tx.user.update({
