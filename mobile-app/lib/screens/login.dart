@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
 import '../auth/telegram.dart';
+import '../i18n.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -75,7 +76,7 @@ class _LoginScreenState extends State<LoginScreen> {
       });
     } on ApiException catch (error) {
       if (!mounted) return;
-      setState(() => _error = _phoneError(error));
+      setState(() => _error = _phoneError(error, context.appLang));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -98,7 +99,7 @@ class _LoginScreenState extends State<LoginScreen> {
       await _finish(result);
     } on ApiException catch (error) {
       if (!mounted) return;
-      setState(() => _error = _codeError(error));
+      setState(() => _error = _codeError(error, context.appLang));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -119,7 +120,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!opened) {
         if (!mounted) return;
         setState(() {
-          _error = 'Could not open Telegram. Install Telegram, then try again.';
+          _error = tr('login.errTelegram', context.appLang);
         });
         return;
       }
@@ -176,22 +177,20 @@ class _LoginScreenState extends State<LoginScreen> {
     Navigator.of(context).pop();
   }
 
-  String _phoneError(ApiException error) => switch (error.code) {
-    'invalid_phone' => 'Enter a valid Cambodian phone number.',
-    'too_many_requests' =>
-      'Too many codes requested. Please wait a few minutes and try again.',
+  String _phoneError(ApiException error, Lang lang) => switch (error.code) {
+    'invalid_phone' => tr('login.errInvalidPhone', lang),
+    'too_many_requests' => tr('login.errTooManyRequests', lang),
     // Only point at Telegram when this deployment actually offers it.
     'otp_unavailable' =>
       _available.telegram
-          ? 'Phone sign-in is unavailable right now. Use Telegram, or try later.'
-          : 'Phone sign-in is unavailable right now. Please try again later.',
+          ? tr('login.errOtpUseTelegram', lang)
+          : tr('login.errOtpUnavailable', lang),
     _ => error.message,
   };
 
-  String _codeError(ApiException error) => switch (error.code) {
-    'invalid_code' => 'That code is wrong or expired.',
-    'too_many_attempts' =>
-      'Too many wrong attempts. Send a new code to continue.',
+  String _codeError(ApiException error, Lang lang) => switch (error.code) {
+    'invalid_code' => tr('login.errInvalidCode', lang),
+    'too_many_attempts' => tr('login.errTooManyAttempts', lang),
     _ => error.message,
   };
 
@@ -204,7 +203,10 @@ class _LoginScreenState extends State<LoginScreen> {
         backgroundColor: AppColors.paper,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        title: Text('Sign in', style: AppText.title),
+        title: Text(
+          tr('account.signIn', context.appLang),
+          style: AppText.title,
+        ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: AppColors.ink),
           onPressed: () => Navigator.of(context).pop(),
@@ -216,21 +218,27 @@ class _LoginScreenState extends State<LoginScreen> {
           const BrandWordmark(),
           const SizedBox(height: 20),
           Text(
-            AppText.upper(_sent ? 'Enter your code' : 'What is your number?'),
+            AppText.upper(
+              _sent
+                  ? tr('login.enterCode', context.appLang)
+                  : tr('login.whatNumber', context.appLang),
+            ),
             style: AppText.displayXl,
           ),
           const SizedBox(height: 8),
           Text(
             _sent
-                ? 'We sent a 6-digit code to ${_phone.text.trim()}.'
-                : 'We use your number to find your account, points and wallet.',
+                ? fill(tr('login.codeSent', context.appLang), {
+                    'phone': _phone.text.trim(),
+                  })
+                : tr('login.phonePitch', context.appLang),
             style: AppText.body,
           ),
           const SizedBox(height: 22),
-          Text('Phone number', style: AppText.label),
+          Text(tr('cart.phone', context.appLang), style: AppText.label),
           const SizedBox(height: 6),
           Semantics(
-            label: 'Phone number',
+            label: tr('cart.phone', context.appLang),
             child: TextField(
               controller: _phone,
               enabled: !_sent && !_busy,
@@ -243,10 +251,10 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           if (_sent) ...[
             const SizedBox(height: 16),
-            Text('Verification code', style: AppText.label),
+            Text(tr('login.code', context.appLang), style: AppText.label),
             const SizedBox(height: 6),
             Semantics(
-              label: 'Verification code, six digits',
+              label: tr('login.codeField', context.appLang),
               child: TextField(
                 controller: _code,
                 keyboardType: TextInputType.number,
@@ -265,7 +273,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
-                  'Development mode — code pre-filled for you.',
+                  tr('login.devMode', context.appLang),
                   style: AppText.caption,
                 ),
               ),
@@ -280,7 +288,9 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           const SizedBox(height: 22),
           PrimaryButton(
-            label: _sent ? 'Verify and continue' : 'Send code',
+            label: _sent
+                ? tr('login.verify', context.appLang)
+                : tr('login.sendCode', context.appLang),
             loading: _busy && !_waitingForTelegram,
             onPressed: _busy ? null : (_sent ? _verify : _sendCode),
           ),
@@ -288,7 +298,7 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 10),
             Center(
               child: TextAction(
-                'Use a different number',
+                tr('login.differentNumber', context.appLang),
                 onTap: () {
                   setState(() {
                     _sent = false;
@@ -302,10 +312,10 @@ class _LoginScreenState extends State<LoginScreen> {
           ],
           if (showProviders) ...[
             const SizedBox(height: 26),
-            _Divider(label: 'or'),
+            _Divider(label: tr('login.or', context.appLang)),
             const SizedBox(height: 18),
             _ProviderButton(
-              label: 'Continue with Telegram',
+              label: tr('login.withTelegram', context.appLang),
               busy: _waitingForTelegram,
               onPressed: _busy ? null : _continueWithTelegram,
             ),
@@ -325,12 +335,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Waiting for Telegram… press Start in the chat.',
+                    tr('login.telegramWaiting', context.appLang),
                     style: AppText.caption,
                   ),
                 ),
                 TextAction(
-                  'Cancel',
+                  tr('login.cancel', context.appLang),
                   onTap: () => setState(() => _cancelRequested = true),
                   trailing: null,
                 ),
@@ -342,7 +352,7 @@ class _LoginScreenState extends State<LoginScreen> {
           if (_availabilityLoaded && !_available.any && _error == null) ...[
             const SizedBox(height: 20),
             Text(
-              'Sign-in is temporarily unavailable. Please try again later.',
+              tr('login.unavailable', context.appLang),
               style: AppText.caption,
             ),
           ],

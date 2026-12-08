@@ -258,49 +258,71 @@ class _AccountScreenState extends State<AccountScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // BROWN splits the member header into two equal stats. We keep the
+            // plum card because it is our brand, but adopt the split so the
+            // balance no longer swallows the whole card.
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 26,
-                  height: 26,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr('rewards.cashBalance', context.appLang),
+                        style: AppText.ui(
+                          12.5,
+                          400,
+                          color: Colors.white.withValues(alpha: 0.8),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        formatMoney(user.balanceCents),
+                        style: AppText.ui(
+                          28,
+                          700,
+                          height: 1.15,
+                          letterSpacing: -0.5,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
                   ),
-                  alignment: Alignment.center,
-                  child: const BrandIcon('membership', size: 14),
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  'SUSHI CLUB MEMBER',
-                  style: AppText.ui(
-                    10.5,
-                    600,
-                    letterSpacing: 1.6,
-                    color: Colors.white,
+                Container(
+                  width: 1,
+                  height: 46,
+                  color: Colors.white.withValues(alpha: 0.18),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr('rewards.points', context.appLang),
+                        style: AppText.ui(
+                          12.5,
+                          400,
+                          color: Colors.white.withValues(alpha: 0.8),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${user.points}',
+                        style: AppText.ui(
+                          28,
+                          700,
+                          height: 1.15,
+                          letterSpacing: -0.5,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              tr('rewards.cashBalance', context.appLang),
-              style: AppText.ui(
-                12.5,
-                400,
-                color: Colors.white.withValues(alpha: 0.8),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              formatMoney(user.balanceCents),
-              style: AppText.ui(
-                40,
-                700,
-                height: 1.05,
-                letterSpacing: -1,
-                color: Colors.white,
-              ),
             ),
             const SizedBox(height: 18),
             Material(
@@ -338,7 +360,7 @@ class _AccountScreenState extends State<AccountScreen> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Text(
-                        'Top up ›',
+                        '${tr('account.topUp', context.appLang)} ›',
                         style: AppText.ui(14, 600, color: Colors.white)
                             .copyWith(
                               decoration: TextDecoration.underline,
@@ -360,14 +382,6 @@ class _AccountScreenState extends State<AccountScreen> {
                     ),
                   ),
                 const Spacer(),
-                Text(
-                  '${user.points} points',
-                  style: AppText.ui(
-                    13,
-                    600,
-                    color: Colors.white.withValues(alpha: 0.9),
-                  ),
-                ),
               ],
             ),
           ],
@@ -521,6 +535,14 @@ class _AccountScreenState extends State<AccountScreen> {
         value: tr('account.chatTelegram', context.appLang),
         onTap: _openSupport,
       ),
+      // Same page the store listing points at. Play asks for it to be
+      // reachable inside the app as well, not only from the listing.
+      _SettingsRow(
+        icon: 'settings',
+        label: tr('account.privacy', context.appLang),
+        value: 'sushichef.kaknnea.com',
+        onTap: _openPrivacy,
+      ),
       const SizedBox(height: 18),
       OutlineButton(
         label: tr('account.signOut', context.appLang),
@@ -587,6 +609,19 @@ class _AccountScreenState extends State<AccountScreen> {
     }
     if (!mounted) return;
     showAppSnack(context, 'Open Telegram and search for “Sushi Chef Ops”.');
+  }
+
+  /// The policy page the Play listing also links to.
+  Future<void> _openPrivacy() async {
+    final uri = Uri.parse('https://sushichef.kaknnea.com/privacy');
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (opened) return;
+    } on PlatformException {
+      // No browser on this device; the customers can still read the listing.
+    }
+    if (!mounted) return;
+    showAppSnack(context, 'Open sushichef.kaknnea.com/privacy in a browser.');
   }
 
   /// Required by the Play Store, and it has to be reachable from inside the app.

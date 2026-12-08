@@ -97,6 +97,9 @@ const Map<String, Map<Lang, String>> appStrings = {
     Lang.en: 'Chat on Telegram',
     Lang.km: 'ជជែកតាម Telegram',
   },
+  // Play requires the store's privacy policy to be reachable *inside* the app
+  // too, and the delete-account page spells out what is kept.
+  'account.privacy': {Lang.en: 'Privacy policy', Lang.km: 'គោលការណ៍ភាពឯកជន'},
   'account.signOut': {Lang.en: 'Sign out', Lang.km: 'ចាកចេញ'},
   'account.delete': {Lang.en: 'Delete my account', Lang.km: 'លុបគណនីរបស់ខ្ញុំ'},
   'account.decorations': {

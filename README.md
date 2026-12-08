@@ -4,6 +4,9 @@
 
 | Document | Who reads it | What it covers |
 |---|---|---|
+| [Implementation plan and tracker](docs/commercial/IMPLEMENTATION_PLAN.md) | project owner and delivery team | priorities, owners, dependencies, evidence and launch gates |
+| [Complete project document](docs/commercial/PROJECT_DOCUMENT.md) | project owner and client | scope, deliverables, US$900 package, deposit proposal, acceptance and handover |
+| [Project terms and deposit](docs/commercial/PROJECT_TERMS_AND_DEPOSIT.md) | project owner and client | US$900 total, first-year developer accounts included, proposed first deposit |
 | `docs/uat/SushiChef-User-Guide.html` / `.pdf` | the client and their staff | every flow, customer → app → Telegram → panel, plus a quick reference (v1.1, 7 Dec 2026) |
 | `docs/uat/SushiChef-Operations-Guide-KM.html` / `.pdf` | the client’s staff, in Khmer | the kitchen’s daily work, cancelling, prices, the six panel accounts |
 | `UAT_GUIDE.md` | whoever signs off the launch | the test cases with expected results (C, S, M, O, P, N), and the accounts to run them with |

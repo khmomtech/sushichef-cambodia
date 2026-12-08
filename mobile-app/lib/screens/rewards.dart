@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../i18n.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -47,7 +48,10 @@ class _RewardsScreenState extends State<RewardsScreen> {
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: Text('Reward unlocked', style: AppText.title),
+          title: Text(
+            tr('rewards.unlocked', context.appLang),
+            style: AppText.title,
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,14 +77,17 @@ class _RewardsScreenState extends State<RewardsScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              Text('Show this code at the counter.', style: AppText.caption),
+              Text(
+                tr('rewards.showCode', context.appLang),
+                style: AppText.caption,
+              ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
               child: Text(
-                'Done',
+                tr('rewards.done', context.appLang),
                 style: AppText.ui(14, 600, color: AppColors.plum700),
               ),
             ),
@@ -100,11 +107,10 @@ class _RewardsScreenState extends State<RewardsScreen> {
     final session = AppScope.of(context).session;
 
     if (!session.isSignedIn) {
-      return const EmptyState(
+      return EmptyState(
         icon: 'rewards',
-        title: 'Join Sushi Club',
-        message:
-            'Sign in from the Account tab to collect points and redeem rewards.',
+        title: tr('rewards.joinTitle', context.appLang),
+        message: tr('rewards.joinBody', context.appLang),
       );
     }
 
@@ -120,10 +126,12 @@ class _RewardsScreenState extends State<RewardsScreen> {
           final error = snapshot.error;
           return EmptyState(
             icon: 'cancel',
-            title: 'Rewards unavailable',
-            message: error is ApiException ? error.message : 'Unknown error',
+            title: tr('rewards.unavailable', context.appLang),
+            message: error is ApiException
+                ? error.message
+                : tr('rewards.unknown', context.appLang),
             action: OutlineButton(
-              label: 'Try again',
+              label: tr('orders.retry', context.appLang),
               onPressed: _load,
               expand: false,
             ),
@@ -144,17 +152,14 @@ class _RewardsScreenState extends State<RewardsScreen> {
               const BrandBar(page: 'rewards'),
               Text('SUSHI CLUB', style: AppText.displayXl),
               const SizedBox(height: 4),
-              Text(
-                'Collect a point for every dollar. Redeem for sushi.',
-                style: AppText.body,
-              ),
+              Text(tr('rewards.pitch', context.appLang), style: AppText.body),
               const SizedBox(height: 16),
               _PointsCard(
                 points: points,
                 balanceCents: session.user?.balanceCents ?? 0,
               ),
               const SizedBox(height: 22),
-              SectionHeader(title: 'Redeem your points'),
+              SectionHeader(title: tr('rewards.redeemHeader', context.appLang)),
               const SizedBox(height: 6),
               for (final reward in rewards)
                 Padding(
@@ -168,7 +173,9 @@ class _RewardsScreenState extends State<RewardsScreen> {
                 ),
               if (redemptions.isNotEmpty) ...[
                 const Hairline(vertical: 18),
-                SectionHeader(title: 'Your reward codes'),
+                SectionHeader(
+                  title: tr('rewards.codesHeader', context.appLang),
+                ),
                 const SizedBox(height: 6),
                 for (final redemption in redemptions)
                   Padding(
@@ -245,7 +252,7 @@ class _PointsCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                'SUSHI CLUB MEMBER',
+                tr('home.member', context.appLang),
                 style: AppText.ui(
                   10.5,
                   600,
@@ -269,11 +276,11 @@ class _PointsCard extends StatelessWidget {
                   color: Colors.white,
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.only(left: 8, bottom: 6),
+              Padding(
+                padding: const EdgeInsets.only(left: 8, bottom: 6),
                 child: Text(
-                  'points',
-                  style: TextStyle(color: Colors.white, fontSize: 15),
+                  tr('rewards.points', context.appLang),
+                  style: const TextStyle(color: Colors.white, fontSize: 15),
                 ),
               ),
             ],
@@ -284,7 +291,7 @@ class _PointsCard extends StatelessWidget {
           Row(
             children: [
               Text(
-                'Cash balance',
+                tr('rewards.cashBalance', context.appLang),
                 style: AppText.ui(
                   12.5,
                   400,
@@ -385,7 +392,7 @@ class _RewardRow extends StatelessWidget {
                         vertical: 9,
                       ),
                       child: Text(
-                        'Redeem',
+                        tr('rewards.redeem', context.appLang),
                         style: AppText.ui(
                           12.5,
                           600,

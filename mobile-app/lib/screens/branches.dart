@@ -86,8 +86,7 @@ class _BranchesScreenState extends State<BranchesScreen> {
                 _BranchCard(
                   store: store,
                   selected: cart.store?.id == store.id,
-                  onCall: () =>
-                      _openUrl(store.dialUrl, 'branches.callFailed'),
+                  onCall: () => _openUrl(store.dialUrl, 'branches.callFailed'),
                   onDirections: () =>
                       _openUrl(store.directionsUrl, 'branches.mapFailed'),
                   onOrder: () {
@@ -218,11 +217,7 @@ class _StatusPill extends StatelessWidget {
 }
 
 class _Action extends StatelessWidget {
-  const _Action({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
+  const _Action({required this.icon, required this.label, required this.onTap});
 
   final IconData icon;
   final String label;
@@ -240,10 +235,7 @@ class _Action extends StatelessWidget {
           children: [
             Icon(icon, size: 17, color: AppColors.plum700),
             const SizedBox(width: 6),
-            Text(
-              label,
-              style: AppText.ui(12.5, 600, color: AppColors.plum700),
-            ),
+            Text(label, style: AppText.ui(12.5, 600, color: AppColors.plum700)),
           ],
         ),
       ),
